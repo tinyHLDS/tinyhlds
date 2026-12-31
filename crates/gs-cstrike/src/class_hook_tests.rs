@@ -64,7 +64,7 @@ fn clip(w: &World) -> i32 {
 }
 
 #[test]
-fn k1_primary_secondary_reload_and_idle_are_events_of_the_weapon() {
+fn primary_secondary_reload_and_idle_are_events_of_the_weapon() {
     for block in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -121,7 +121,7 @@ fn k1_primary_secondary_reload_and_idle_are_events_of_the_weapon() {
 }
 
 #[test]
-fn k1_an_item_is_added_deployed_holstered_and_dropped() {
+fn an_item_is_added_deployed_holstered_and_dropped() {
     let mut w = world();
     let log = Log::default();
     hook!(w, log, false, item_add_to_player, |a| a.item, true);
@@ -189,7 +189,7 @@ fn k1_an_item_is_added_deployed_holstered_and_dropped() {
 }
 
 #[test]
-fn k1_dry_fire_and_a_second_copy_are_events_of_the_weapon() {
+fn dry_fire_and_a_second_copy_are_events_of_the_weapon() {
     for block in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -245,7 +245,7 @@ fn k1_dry_fire_and_a_second_copy_are_events_of_the_weapon() {
 }
 
 #[test]
-fn k1_the_questions_an_item_is_asked() {
+fn the_questions_an_item_is_asked() {
     for block in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -333,7 +333,7 @@ fn entity(w: &mut World, classname: &str) -> u16 {
 }
 
 #[test]
-fn k1_extract_clip_ammo_is_an_event_and_its_answer_is_used() {
+fn extract_clip_ammo_is_an_event_and_its_answer_is_used() {
     for block in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -355,7 +355,7 @@ fn k1_extract_clip_ammo_is_an_event_and_its_answer_is_used() {
 }
 
 #[test]
-fn k1_blood_color_and_trace_bleed_decide_the_blood_of_a_hit() {
+fn blood_color_and_trace_bleed_decide_the_blood_of_a_hit() {
     use crate::combat::trace_attack::{trace_attack, Hit};
     use gs_hooks::surface::TraceResult;
     // The colour a handler answers, or none for the game's own; then whether a breakable,
@@ -396,7 +396,7 @@ fn k1_blood_color_and_trace_bleed_decide_the_blood_of_a_hit() {
 }
 
 #[test]
-fn k1_object_caps_decides_what_a_round_restart_removes() {
+fn object_caps_decides_what_a_round_restart_removes() {
     let mut w = world();
     let e = entity(&mut w, "info_target");
     w.game.state.set_kind(e, crate::kind::Kind::FuncWater);
@@ -424,7 +424,7 @@ fn k1_object_caps_decides_what_a_round_restart_removes() {
 }
 
 #[test]
-fn k1_next_target_delay_and_in_world_answer_for_the_game() {
+fn next_target_delay_and_in_world_answer_for_the_game() {
     let mut w = world();
     let log = Log::default();
     let (a, b) = (entity(&mut w, "path_corner"), entity(&mut w, "path_corner"));
@@ -441,7 +441,7 @@ fn k1_next_target_delay_and_in_world_answer_for_the_game() {
 }
 
 #[test]
-fn k1_an_item_update_and_a_map_restart_can_be_stopped() {
+fn an_item_update_and_a_map_restart_can_be_stopped() {
     let mut w = world();
     let log = Log::default();
     answer!(w, log, item_update_client_data, |a| a.item, ());
@@ -478,7 +478,7 @@ fn k1_an_item_update_and_a_map_restart_can_be_stopped() {
 }
 
 #[test]
-fn k1_the_respawn_of_a_taken_item_and_of_ammo_is_an_event() {
+fn the_respawn_of_a_taken_item_and_of_ammo_is_an_event() {
     for (classname, block) in [
         ("item_battery", false),
         ("item_battery", true),
@@ -513,7 +513,7 @@ fn k1_the_respawn_of_a_taken_item_and_of_ammo_is_an_event() {
 }
 
 #[test]
-fn k1_the_ammo_indexes_of_an_item_are_the_ones_the_game_uses() {
+fn the_ammo_indexes_of_an_item_are_the_ones_the_game_uses() {
     for block in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -542,7 +542,7 @@ fn k1_the_ammo_indexes_of_an_item_are_the_ones_the_game_uses() {
 }
 
 #[test]
-fn k1_item_slot_and_add_weapon_decide_where_a_weapon_goes() {
+fn item_slot_and_add_weapon_decide_where_a_weapon_goes() {
     let mut w = world();
     let log = Log::default();
     answer!(w, log, item_slot, |a| a.item, 2);
@@ -568,7 +568,7 @@ fn k1_item_slot_and_add_weapon_decide_where_a_weapon_goes() {
 }
 
 #[test]
-fn k1_is_usable_and_should_weapon_idle_steer_the_weapon_frame() {
+fn is_usable_and_should_weapon_idle_steer_the_weapon_frame() {
     for yes in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -599,7 +599,7 @@ fn k1_is_usable_and_should_weapon_idle_steer_the_weapon_frame() {
 }
 
 #[test]
-fn k1_a_thing_that_is_no_weapon_keeps_its_ammo_when_it_is_removed() {
+fn a_thing_that_is_no_weapon_keeps_its_ammo_when_it_is_removed() {
     for no in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -623,7 +623,7 @@ fn k1_a_thing_that_is_no_weapon_keeps_its_ammo_when_it_is_removed() {
 }
 
 #[test]
-fn k1_is_net_client_and_team_id_answer_the_callers() {
+fn is_net_client_and_team_id_answer_the_callers() {
     for answer in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -643,7 +643,7 @@ fn k1_is_net_client_and_team_id_answer_the_callers() {
 }
 
 #[test]
-fn k1_should_fade_on_death_removes_a_gibbed_monster() {
+fn should_fade_on_death_removes_a_gibbed_monster() {
     for answer in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -662,7 +662,7 @@ fn k1_should_fade_on_death_removes_a_gibbed_monster() {
 }
 
 #[test]
-fn k1_is_triggered_and_has_target_drive_a_multisource() {
+fn is_triggered_and_has_target_drive_a_multisource() {
     for answer in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -680,7 +680,7 @@ fn k1_is_triggered_and_has_target_drive_a_multisource() {
 }
 
 #[test]
-fn k1_activate_and_the_collision_box_are_events_of_each_entity() {
+fn activate_and_the_collision_box_are_events_of_each_entity() {
     let mut w = world();
     let log = Log::default();
     hook!(w, log, true, set_object_collision_box, |a| a.ent, ());
@@ -696,7 +696,7 @@ fn k1_activate_and_the_collision_box_are_events_of_each_entity() {
 }
 
 #[test]
-fn k1_get_gun_position_is_asked_once_a_shot() {
+fn get_gun_position_is_asked_once_a_shot() {
     for gun in ["weapon_ak47", "weapon_usp"] {
         let mut w = world();
         let log = Log::default();
@@ -708,7 +708,7 @@ fn k1_get_gun_position_is_asked_once_a_shot() {
 }
 
 #[test]
-fn k1_classify_decides_what_the_knife_hits() {
+fn classify_decides_what_the_knife_hits() {
     for answer in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -722,7 +722,7 @@ fn k1_classify_decides_what_the_knife_hits() {
 }
 
 #[test]
-fn k1_the_hot_questions_take_the_answer_of_a_script() {
+fn the_hot_questions_take_the_answer_of_a_script() {
     let mut w = world();
     let log = Log::default();
     answer!(w, log, is_alive, |a| a.ent, false);
@@ -748,7 +748,7 @@ fn k1_the_hot_questions_take_the_answer_of_a_script() {
 }
 
 #[test]
-fn k1_on_controls_decides_whether_a_train_is_driven() {
+fn on_controls_decides_whether_a_train_is_driven() {
     for answer in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -762,7 +762,7 @@ fn k1_on_controls_decides_whether_a_train_is_driven() {
 }
 
 #[test]
-fn k1_the_attack_direction_is_from_the_centres_the_listeners_name() {
+fn the_attack_direction_is_from_the_centres_the_listeners_name() {
     let mut w = world();
     let log = Log::default();
     let other = entity(&mut w, "info_target");
@@ -777,7 +777,7 @@ fn k1_the_attack_direction_is_from_the_centres_the_listeners_name() {
 }
 
 #[test]
-fn k1_hud_texts_go_to_those_the_listeners_call_net_clients() {
+fn hud_texts_go_to_those_the_listeners_call_net_clients() {
     for answer in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -816,7 +816,7 @@ fn k1_hud_texts_go_to_those_the_listeners_call_net_clients() {
 
 /// The message is tested before the activator is asked what it is.
 #[test]
-fn k1_a_trigger_with_no_message_does_not_ask_who_touched_it() {
+fn a_trigger_with_no_message_does_not_ask_who_touched_it() {
     for message in [None, Some("hi")] {
         let mut w = world();
         let log = Log::default();
@@ -841,7 +841,7 @@ fn k1_a_trigger_with_no_message_does_not_ask_who_touched_it() {
 
 /// A dormant player is no valid one, and nobody asks more about it.
 #[test]
-fn k1_a_flash_does_not_ask_about_a_dormant_player() {
+fn a_flash_does_not_ask_about_a_dormant_player() {
     for dormant in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -868,7 +868,7 @@ fn k1_a_flash_does_not_ask_about_a_dormant_player() {
 
 /// The original asks the world too, and an entity that is said to be no brush gets no decal.
 #[test]
-fn k1_a_decal_asks_what_it_lands_on() {
+fn a_decal_asks_what_it_lands_on() {
     for answer in [false, true] {
         let mut w = world();
         let log = Log::default();
@@ -892,7 +892,7 @@ fn k1_a_decal_asks_what_it_lands_on() {
 /// The original asks for the eyes once for each look of the status bar, and twice for each of the
 /// 150 traces of impulse 204.
 #[test]
-fn k1_the_status_bar_and_impulse_204_ask_for_the_eyes() {
+fn the_status_bar_and_impulse_204_ask_for_the_eyes() {
     let mut w = world();
     let log = Log::default();
     hook!(w, log, false, eye_position, |a| a.ent, [0.0; 3]);
@@ -920,7 +920,7 @@ fn k1_the_status_bar_and_impulse_204_ask_for_the_eyes() {
 
 /// IsPlayer first, and IsNetClient only of a player.
 #[test]
-fn k1_a_point_command_asks_who_used_it() {
+fn a_point_command_asks_who_used_it() {
     for player in [false, true] {
         let mut w = world();
         let order = Log::default();
@@ -940,7 +940,7 @@ fn k1_a_point_command_asks_who_used_it() {
 }
 
 #[test]
-fn k1_a_touch_and_a_team_test_ask_who_is_a_player() {
+fn a_touch_and_a_team_test_ask_who_is_a_player() {
     for player in [false, true] {
         let mut w = world();
         let order = Log::default();
@@ -956,7 +956,7 @@ fn k1_a_touch_and_a_team_test_ask_who_is_a_player() {
 }
 
 #[test]
-fn k1_a_plat_asks_whether_who_stands_on_it_lives() {
+fn a_plat_asks_whether_who_stands_on_it_lives() {
     for alive in [false, true] {
         let mut w = world();
         let order = Log::default();
@@ -976,7 +976,7 @@ fn k1_a_plat_asks_whether_who_stands_on_it_lives() {
 }
 
 #[test]
-fn k1_a_pickup_asks_once_whether_the_player_is_a_bot() {
+fn a_pickup_asks_once_whether_the_player_is_a_bot() {
     for bot in [false, true] {
         let mut w = world();
         let order = Log::default();

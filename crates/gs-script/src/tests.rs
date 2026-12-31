@@ -1195,7 +1195,7 @@ fn a_timer_that_restarts_itself_keeps_the_new_one() {
 }
 
 #[test]
-fn k1_precache_is_an_event_of_a_player() {
+fn precache_is_an_event_of_a_player() {
     let (combat, mut eng, lines) = combat_script(
         b"hl.on_class('player', 'precache', function(p) hl.log('precache ' .. p) end)",
     );
@@ -1204,7 +1204,7 @@ fn k1_precache_is_an_event_of_a_player() {
 }
 
 #[test]
-fn s1_shots_and_damage_run_nothing_until_a_plugin_asks_for_statistics() {
+fn shots_and_damage_run_nothing_until_a_plugin_asks_for_statistics() {
     let (sink, _lines) = capture();
     let mut host = PluginHost::<()>::new(HostConfig::default(), sink);
     let mut hooks = GameHooks::<()>::default();

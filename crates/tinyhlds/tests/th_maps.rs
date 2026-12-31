@@ -29,7 +29,7 @@ fn cycle(t: &mut Th) {
 }
 
 #[test]
-fn t3_maps_vote_at_the_end_next_map_and_change() {
+fn maps_vote_at_the_end_next_map_and_change() {
     let files = [(
         "configs/plugins/mapchooser.toml",
         "vote_time = 5\nchoices = 2\n",
@@ -66,7 +66,7 @@ fn t3_maps_vote_at_the_end_next_map_and_change() {
 }
 
 #[test]
-fn t3_nextmap_follows_the_cycle_after_a_limit() {
+fn nextmap_follows_the_cycle_after_a_limit() {
     // The vote before the last round has one map to choose.
     let files = [("configs/plugins/mapchooser.toml", "maps = [\"de_aztec\"]\n")];
     let Some(mut t) = Th::start_with("maps-limit", &[BOSS, USER], &files, 32) else {
@@ -90,7 +90,7 @@ fn t3_nextmap_follows_the_cycle_after_a_limit() {
 }
 
 #[test]
-fn t3_time_and_messages() {
+fn time_and_messages() {
     let files = [("configs/plugins/imessage.toml", "frequency = 1\n")];
     let Some(mut t) = Th::start_with("maps-time", &[BOSS], &files, 32) else {
         return;
@@ -113,7 +113,7 @@ fn t3_time_and_messages() {
 }
 
 #[test]
-fn t3_menus_for_maps_and_teleport() {
+fn menus_for_maps_and_teleport() {
     let Some(mut t) = Th::start("maps-menus", &[BOSS, MOD, USER]) else {
         return;
     };
@@ -157,7 +157,7 @@ fn extend(t: &mut Th) {
 }
 
 #[test]
-fn t3_an_extension_lasts_for_its_map() {
+fn an_extension_lasts_for_its_map() {
     let files = [(
         "configs/plugins/mapchooser.toml",
         "vote_time = 5\nchoices = 2\n",
@@ -229,21 +229,21 @@ fn fades_around_a_change(how: &str, leave: fn(&mut Th)) {
 }
 
 #[test]
-fn t3_the_screen_fades_at_the_end_of_a_map() {
+fn the_screen_fades_at_the_end_of_a_map() {
     fades_around_a_change("limit", |t| {
         t.server_command("mp_chattime 3; mp_timelimit 0.01; echo short", "short");
     });
 }
 
 #[test]
-fn t3_the_screen_fades_when_an_admin_changes_the_map() {
+fn the_screen_fades_when_an_admin_changes_the_map() {
     fades_around_a_change("admin", |t| {
         t.run(BOSS, "th_map de_dust2", "changes the map to de_dust2");
     });
 }
 
 #[test]
-fn t3_the_screen_fades_after_a_vote_for_a_map() {
+fn the_screen_fades_after_a_vote_for_a_map() {
     fades_around_a_change("vote", |t| {
         t.run(BOSS, "th_votemap de_dust2", "started a vote");
         t.run(BOSS, "menuselect 1", "Do it?");
@@ -252,7 +252,7 @@ fn t3_the_screen_fades_after_a_vote_for_a_map() {
 }
 
 #[test]
-fn t3_no_fade_when_it_is_set_to_nothing() {
+fn no_fade_when_it_is_set_to_nothing() {
     let files = [(
         "configs/plugins/mapfade.toml",
         "fade_out = 0\nfade_in = 0\n",

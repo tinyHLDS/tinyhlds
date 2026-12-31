@@ -1,8 +1,0 @@
-{ "classname" "worldspawn" "wad" "testmap.wad" }
-{ "classname" "info_player_start" "origin" "200 -200 32" "angles" "0 180 0" }
-{ "classname" "info_player_deathmatch" "origin" "200 -200 32" "angles" "0 180 0" }
-{ "classname" "info_player_deathmatch" "origin" "-200 200 32" "angles" "0 180 0" }
-{ "classname" "func_pushable" "model" "*2" "origin" "0 -200 0" "spawnflags" "128" "health" "5000" "material" "6" "size" "0" "friction" "50" }
-{ "classname" "func_tank" "model" "*1" "origin" "-200 -200 60" "angles" "0 0 0" "spawnflags" "1" "firerate" "10" "yawrate" "360" "pitchrate" "360" "barrel" "0" "barrely" "0" "barrelz" "0" "yawrange" "360" "yawtolerance" "360" "pitchrange" "90" "pitchtolerance" "90" "persistence" "100" "bullet" "1" "bullet_damage" "7" "firespread" "2" }
-{ "classname" "env_explosion" "targetname" "computer_blast" "origin" "40 -200 40" "iMagnitude" "40" "spawnflags" "2" }
-{ "classname" "multi_manager" "targetname" "game_playerspawn" "computer_blast" "0.5" "computer_blast#1" "1.1" "computer_blast#2" "1.7" "computer_blast#3" "2.3" "computer_blast#4" "2.9" "computer_blast#5" "3.5" "computer_blast#6" "4.1" "computer_blast#7" "4.7" "computer_blast#8" "5.3" "computer_blast#9" "5.9" "computer_blast#10" "6.5" "computer_blast#11" "7.1" }

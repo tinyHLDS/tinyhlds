@@ -1,7 +1,0 @@
-{ "classname" "worldspawn" "wad" "testmap.wad" }
-{ "classname" "info_player_start" "origin" "200 -200 32" "angles" "0 180 0" }
-{ "classname" "info_player_deathmatch" "origin" "200 -200 32" "angles" "0 180 0" }
-{ "classname" "info_player_deathmatch" "origin" "-200 200 32" "angles" "0 180 0" }
-{ "classname" "func_tank" "targetname" "tank" "model" "*1" "origin" "-200 -200 32" "spawnflags" "32" "firerate" "1" "yawrate" "30" "pitchrate" "30" "yawrange" "30" "pitchrange" "30" "bullet" "1" }
-{ "classname" "player_weaponstrip" "targetname" "strip" }
-{ "classname" "multi_manager" "targetname" "game_playerspawn" "strip" "1" "tank" "2" "tank#1" "3.5" }

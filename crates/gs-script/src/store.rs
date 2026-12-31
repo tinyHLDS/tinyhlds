@@ -360,7 +360,7 @@ mod tests {
     }
 
     #[test]
-    fn o1_a_write_that_was_cut_short_keeps_the_older_data() {
+    fn a_write_that_was_cut_short_keeps_the_older_data() {
         let top = std::env::temp_dir().join(format!("th-store-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&top);
         let log: Sink = Arc::new(|_, _| ());

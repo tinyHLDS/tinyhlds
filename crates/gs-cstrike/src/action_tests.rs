@@ -1393,7 +1393,7 @@ fn a_respawn_with_a_blocked_spawn_spot_stays_where_the_player_died() {
 }
 
 #[test]
-fn k1_item_info_changes_the_class_and_tells_the_clients() {
+fn item_info_changes_the_class_and_tells_the_clients() {
     let (mut w, ..) = argument_world();
     let usp = || text("weapon_usp");
     w.eng.sent.clear();

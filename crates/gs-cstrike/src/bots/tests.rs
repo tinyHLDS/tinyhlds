@@ -1968,7 +1968,7 @@ fn a_bot_takes_the_better_rifle_on_the_ground_once_the_fight_is_over() {
 
 /// OnTouchingWeapon stopped by a listener: the bot keeps the rifle it has.
 #[test]
-fn k1_a_stopped_on_touching_weapon_keeps_the_bots_rifle() {
+fn a_stopped_on_touching_weapon_keeps_the_bots_rifle() {
     let mut server = Server::start(Some(&eight()), &[("bot_quota", "2")]);
     server.run(6.0);
     server.give(1, "weapon_ak47");
@@ -3368,7 +3368,7 @@ fn no_bot_does_its_upkeep_while_the_map_is_learned() {
 }
 
 #[test]
-fn k1_fvec_visible_decides_where_a_grenade_toss_stops() {
+fn fvec_visible_decides_where_a_grenade_toss_stops() {
     use super::senses::{Paths, Senses};
     use gs_hooks::{Status, PRIORITY_DEFAULT};
     // SAFETY: zero is a value of each field.

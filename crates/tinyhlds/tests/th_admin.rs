@@ -24,7 +24,7 @@ fn refused(t: &mut Th, commands: &[&str]) {
 }
 
 #[test]
-fn t2_kick_slay_and_slap_check_right_immunity_and_argument() {
+fn kick_slay_and_slap_check_right_immunity_and_argument() {
     let immune = "hl.plugin{name = 'bots'}
         hl.command{name = 'zz_immune', places = {'server'}, run = function()
           for _, bot in ipairs(hl.players{ bots = true }) do
@@ -69,7 +69,7 @@ fn t2_kick_slay_and_slap_check_right_immunity_and_argument() {
 }
 
 #[test]
-fn t2_bans_are_checked_and_stay() {
+fn bans_are_checked_and_stay() {
     let Some(mut t) = Th::start("ban", &[BOSS, MOD, USER]) else {
         return;
     };
@@ -128,7 +128,7 @@ fn stored_bans(count: usize) -> String {
 }
 
 #[test]
-fn t2_a_thousand_stored_bans_are_all_there_after_a_map_start() {
+fn a_thousand_stored_bans_are_all_there_after_a_map_start() {
     let stored = stored_bans(1000);
     let files = [("data/.store/th_bans.store", stored.as_str())];
     let Some(mut t) = Th::start_with("manybans", &[BOSS], &files, 32) else {
@@ -162,7 +162,7 @@ fn a_ban_that_the_full_store_cannot_keep_is_told() {
 }
 
 #[test]
-fn t2_banip_drops_the_player_and_lists_the_address() {
+fn banip_drops_the_player_and_lists_the_address() {
     let Some(mut t) = Th::start("banip", &[BOSS, USER]) else {
         return;
     };
@@ -193,7 +193,7 @@ fn connects(t: &mut Th, name: &str, answer: &str) {
 }
 
 #[test]
-fn t2_a_banned_id_is_refused_when_it_joins() {
+fn a_banned_id_is_refused_when_it_joins() {
     let Some(mut t) = Th::start_with("banid", &[BOSS, "victim", "other"], &[IDS], 32) else {
         return;
     };
@@ -237,7 +237,7 @@ fn a_ban_whose_plugin_is_unloaded_in_its_frame_is_not_lost() {
 }
 
 #[test]
-fn t2_addadmin_takes_an_address_as_it_is_and_searches_nobody() {
+fn addadmin_takes_an_address_as_it_is_and_searches_nobody() {
     let Some(mut t) = Th::start("addliteral", &[BOSS, "10.9.8.7"]) else {
         return;
     };
@@ -248,7 +248,7 @@ fn t2_addadmin_takes_an_address_as_it_is_and_searches_nobody() {
 }
 
 #[test]
-fn t2_map_nick_leave_and_lists() {
+fn map_nick_leave_and_lists() {
     let Some(mut t) = Th::start("maps", &[BOSS, MOD, USER]) else {
         return;
     };
@@ -288,7 +288,7 @@ fn t2_map_nick_leave_and_lists() {
 }
 
 #[test]
-fn t2_cvar_and_rcon_keep_passwords_to_the_highest_right() {
+fn cvar_and_rcon_keep_passwords_to_the_highest_right() {
     let Some(mut t) = Th::start("cvar", &[BOSS, MOD, USER]) else {
         return;
     };
@@ -379,7 +379,7 @@ fn t2_cvar_and_rcon_keep_passwords_to_the_highest_right() {
 }
 
 #[test]
-fn t1_chat_of_and_to_the_admins() {
+fn chat_of_and_to_the_admins() {
     let Some(mut t) = Th::start("chat", &[BOSS, MOD, USER]) else {
         return;
     };
@@ -428,7 +428,7 @@ fn t1_chat_of_and_to_the_admins() {
 }
 
 #[test]
-fn t1_flood_protection_holds_fast_chat_back() {
+fn flood_protection_holds_fast_chat_back() {
     let Some(mut t) = Th::start("flood", &[BOSS, USER]) else {
         return;
     };
@@ -444,7 +444,7 @@ fn t1_flood_protection_holds_fast_chat_back() {
 }
 
 #[test]
-fn t1_reserved_slots_keep_room_and_never_drop_an_admin() {
+fn reserved_slots_keep_room_and_never_drop_an_admin() {
     let Some(mut t) = Th::start_with(
         "slots",
         &[USER, USER],

@@ -1345,9 +1345,7 @@ fn map_change_sends_the_connected_client_the_shutdown_packet_before_closing() {
 }
 
 /// `SV_ActivateServer` queues serverinfo for a connected one-slot client after `SV_SpawnServer` has
-/// called `NET_Config(FALSE)`. The closed descriptor must not deliver those later packets. This
-/// guard already passed before round 7; it protects existing behavior rather than proving the
-/// deferred-close repair.
+/// called `NET_Config(FALSE)`. The closed descriptor must not deliver those later packets.
 #[test]
 fn one_slot_changelevel_keeps_activate_server_packets_off_the_closed_socket() {
     let test = "one_slot_changelevel_keeps_activate_server_packets_off_the_closed_socket";

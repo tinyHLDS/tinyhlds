@@ -1,6 +1,0 @@
-{ "classname" "worldspawn" "wad" "testmap.wad" }
-{ "classname" "info_player_start" "origin" "200 -200 32" "angles" "0 180 0" }
-{ "classname" "info_player_deathmatch" "origin" "200 -200 32" "angles" "0 180 0" }
-{ "classname" "info_player_deathmatch" "origin" "-200 200 32" "angles" "0 180 0" }
-{ "classname" "func_tankmortar" "model" "*1" "origin" "-200 -200 32" "angles" "0 0 0" "spawnflags" "17" "firerate" "3" "yawrate" "360" "pitchrate" "360" "barrel" "0" "barrely" "0" "barrelz" "0" "yawrange" "360" "yawtolerance" "360" "pitchrange" "90" "pitchtolerance" "90" "persistence" "1" "bullet" "1" "bullet_damage" "7" "firespread" "4" "iMagnitude" "60" }
-{ "classname" "env_explosion" "targetname" "game_playerspawn" "origin" "150 -200 40" "iMagnitude" "60" }

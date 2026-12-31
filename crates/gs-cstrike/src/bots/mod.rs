@@ -343,11 +343,6 @@ impl BotManager {
     }
 
     /// `event` counts from EVENT_START_RADIO_1, which is no message itself.
-    pub fn radio_message_timestamp(&self, event: usize, team: Team) -> f32 {
-        let last = self.radio_timestamps.get(event).filter(|_| event > 0);
-        last.map_or(0.0, |times| times[radio_team(team)])
-    }
-
     pub fn radio_message_interval(&self, now: f32, event: usize, team: Team) -> f32 {
         let last = self.radio_timestamps.get(event).filter(|_| event > 0);
         last.map_or(99_999_999.9, |times| now - times[radio_team(team)])

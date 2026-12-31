@@ -37,7 +37,7 @@ fi
 mkdir -p "$MAPS" "$WADS"
 python3 -I "$HERE/make_testwad.py" "$WADS/testmap.wad"
 
-for name in testroom wedge watertest laddertest training_round2; do
+for name in testroom wedge watertest laddertest; do
     dir="$WORK/$name"
     rm -rf "$dir"
     mkdir -p "$dir"

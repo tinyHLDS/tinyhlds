@@ -262,7 +262,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn o3_escape_keeps_text_inside_its_quotes() {
+    fn escape_keeps_text_inside_its_quotes() {
         let config = |kind| Config {
             kind,
             connect_timeout: Duration::from_secs(1),

@@ -232,7 +232,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn k1_every_event_names_hooks_that_scripts_can_bind() {
+    fn every_event_names_hooks_that_scripts_can_bind() {
         for (event, hooks) in EVENTS {
             for post in [false, true] {
                 let found = bindings(event, post).unwrap_or_default();

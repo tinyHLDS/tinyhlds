@@ -741,7 +741,7 @@ mod tests {
     }
 
     #[test]
-    fn s1_a_hit_and_a_kill_are_counted_once_in_every_scope() {
+    fn a_hit_and_a_kill_are_counted_once_in_every_scope() {
         let mut t = Tracker::default();
         let (a, v) = (who(1, 1), who(2, 2));
         t.shot(a, 28);
@@ -770,7 +770,7 @@ mod tests {
     }
 
     #[test]
-    fn s1_team_kills_suicides_and_a_reused_slot() {
+    fn team_kills_suicides_and_a_reused_slot() {
         let mut t = Tracker::default();
         let (a, v) = (who(1, 1), who(2, 1));
         assert!(Tracker::team_attack(a, v, false));
@@ -791,7 +791,7 @@ mod tests {
     }
 
     #[test]
-    fn s1_bots_are_left_out_until_the_owner_counts_them() {
+    fn bots_are_left_out_until_the_owner_counts_them() {
         let mut t = Tracker::default();
         let (a, mut v) = (who(1, 1), who(2, 2));
         v.bot = true;
@@ -804,7 +804,7 @@ mod tests {
     }
 
     #[test]
-    fn s2_a_record_reads_back() {
+    fn a_record_reads_back() {
         let mut c = Counts::default();
         c.bump(KILLS, 3);
         c.bump(BODY + 7, 9);
@@ -814,7 +814,7 @@ mod tests {
     }
 
     #[test]
-    fn s2_the_ranking_keeps_its_order_as_records_change() {
+    fn the_ranking_keeps_its_order_as_records_change() {
         let row = |i: u32, score: u32| {
             let key = format!("n:{i:03}").into_bytes();
             let row = Row {

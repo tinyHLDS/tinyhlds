@@ -472,7 +472,7 @@ mod tests {
     }
 
     #[test]
-    fn d1_only_a_validated_steam_id_has_the_rights_of_its_entry() {
+    fn only_a_validated_steam_id_has_the_rights_of_its_entry() {
         let text = "[[admin]]\nsteam_id = \"STEAM_0:1:12345\"\ncan = [\"kick\"]\n";
         let (entries, everyone, bad) = parse_admins(text).expect("toml");
         assert!(bad.is_empty(), "{bad:?}");

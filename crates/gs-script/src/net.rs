@@ -788,7 +788,7 @@ mod tests {
     }
 
     #[test]
-    fn q2_private_addresses_need_their_own_entry_mapped_ones_too() {
+    fn private_addresses_need_their_own_entry_mapped_ones_too() {
         let inside = [
             "127.0.0.1",
             "10.1.2.3",
@@ -827,7 +827,7 @@ mod tests {
     }
 
     #[test]
-    fn q2_the_checked_address_is_the_only_one_handed_on() {
+    fn the_checked_address_is_the_only_one_handed_on() {
         let list = rules(&["*.example.test"]);
         let mut asked = 0;
         let got = checked(&list, "A.Example.Test", 80, |_, _| {

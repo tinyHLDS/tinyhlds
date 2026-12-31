@@ -62,7 +62,7 @@ fn a_bad_script_is_logged_and_skipped() {
 }
 
 #[test]
-fn t12_a_description_file_in_the_scripts_folder_is_not_run() {
+fn a_description_file_in_the_scripts_folder_is_not_run() {
     let Some(game) = common::game_dir_or_skip("t12_a_description_file_in_the_scripts_folder")
     else {
         return;

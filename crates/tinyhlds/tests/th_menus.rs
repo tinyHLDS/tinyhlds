@@ -14,7 +14,7 @@ use th::{Th, BOSS, MOD, USER};
 const DENIED: &str = "You have no access to that command.";
 
 #[test]
-fn t1_menus_check_right_and_run_the_command_with_immunity() {
+fn menus_check_right_and_run_the_command_with_immunity() {
     let Some(mut t) = Th::start("menu-right", &[BOSS, MOD, USER]) else {
         return;
     };
@@ -56,7 +56,7 @@ fn t1_menus_check_right_and_run_the_command_with_immunity() {
 }
 
 #[test]
-fn t2_a_menu_never_hits_who_took_the_place() {
+fn a_menu_never_hits_who_took_the_place() {
     let Some(mut t) = Th::start("menu-slot", &[BOSS, USER]) else {
         return;
     };
@@ -77,7 +77,7 @@ fn t2_a_menu_never_hits_who_took_the_place() {
 }
 
 #[test]
-fn t1_settings_and_command_menus() {
+fn settings_and_command_menus() {
     let Some(mut t) = Th::start("menu-cvar", &[BOSS, MOD]) else {
         return;
     };
@@ -98,7 +98,7 @@ fn t1_settings_and_command_menus() {
 }
 
 #[test]
-fn t1_help_lists_what_the_player_may_do() {
+fn help_lists_what_the_player_may_do() {
     let Some(mut t) = Th::start("help", &[BOSS, USER]) else {
         return;
     };
@@ -112,7 +112,7 @@ fn t1_help_lists_what_the_player_may_do() {
 }
 
 #[test]
-fn t1_menus_of_everybody_languages_and_added_entries() {
+fn menus_of_everybody_languages_and_added_entries() {
     let german = ("lang/de.toml", "x = \"y\"\n");
     let Some(mut t) = Th::start_with("menu-client", &[USER], &[german], 32) else {
         return;
@@ -128,7 +128,7 @@ fn t1_menus_of_everybody_languages_and_added_entries() {
 }
 
 #[test]
-fn t1_pausing_plugins_holds_over_a_restart() {
+fn pausing_plugins_holds_over_a_restart() {
     let Some(mut t) = Th::start("pause", &[BOSS]) else {
         return;
     };

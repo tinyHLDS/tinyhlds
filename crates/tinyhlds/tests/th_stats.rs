@@ -39,7 +39,7 @@ end }
 );
 
 #[test]
-fn t4_statistics_are_shown_and_logged() {
+fn statistics_are_shown_and_logged() {
     let Some(mut t) = Th::start_with("stats-show", &[BOSS, USER], &[ASK, BY_NAME], 32) else {
         return;
     };
@@ -77,7 +77,7 @@ fn t4_statistics_are_shown_and_logged() {
 }
 
 #[test]
-fn t4_announcement_settings_check_right_and_argument() {
+fn announcement_settings_check_right_and_argument() {
     let Some(mut t) = Th::start("stats-cfg", &[BOSS, MOD, USER]) else {
         return;
     };
@@ -112,7 +112,7 @@ hl.on_info_key_value(function() stats.ranked() end)
 /// A handler of an id or a name that calls `hl.stats` while a player is
 /// saved, and in the calls that save.
 #[test]
-fn t4_a_handler_that_reads_statistics_during_a_save_does_not_hang() {
+fn a_handler_that_reads_statistics_during_a_save_does_not_hang() {
     th::within(60, || {
         let files = [ASK, BY_NAME, NOSY];
         let Some(mut t) = Th::start_with("stats-nosy", &[BOSS, USER], &files, 32) else {

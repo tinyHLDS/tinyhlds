@@ -9,7 +9,7 @@ use gs_hooks::surface::EngineApi;
 
 use super::util::echo;
 use crate::entvars::atof_f64;
-use crate::weapons::alias::{alias_to_weapon_id, weapon_class, weapon_id_to_alias, WeaponClass};
+use crate::weapons::alias::{alias_to_weapon_id, weapon_class, WeaponClass};
 
 /// g_flBotFullThinkInterval: a bot decides ten times a second.
 pub(crate) const FULL_THINK_INTERVAL: f32 = 0.1;
@@ -90,10 +90,6 @@ impl Default for BotProfile {
 }
 
 impl BotProfile {
-    pub fn weapon_preference_alias(&self, i: usize) -> Option<&'static str> {
-        weapon_id_to_alias(*self.weapon_preference.get(i)?)
-    }
-
     pub fn has_primary_preference(&self) -> bool {
         self.weapon_preference.iter().any(|&id| {
             matches!(

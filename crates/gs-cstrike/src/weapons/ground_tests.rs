@@ -232,7 +232,7 @@ fn under_water_the_switch_goes_to_a_weapon_that_fires_there() {
 }
 
 #[test]
-fn k1_the_respawn_of_a_taken_weapon_is_an_event() {
+fn the_respawn_of_a_taken_weapon_is_an_event() {
     for block in [false, true] {
         let (mut game, mut eng) = one_player();
         if block {

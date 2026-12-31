@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the two test maps (Valve 220 format) from original geometry.
+"""Write the test maps (Valve 220 format) from original geometry.
 
 Stdlib only. Usage: make_testmaps.py OUT_DIR WAD_NAME
 
@@ -9,8 +9,6 @@ Stdlib only. Usage: make_testmaps.py OUT_DIR WAD_NAME
   laddertest.map the shell with a ledge, and brush entities: a func_ladder
                 against the north wall, a func_wall, a func_water pool and a
                 func_door turned by its angles
-  training_round2.map a small room with button, damage and buy-zone brushes;
-                its entity lump is the one-player training trace's fixture
 
 Brushes are convex: each face is a polygon, and its outward side is found from
 the brush centre, so the winding does not need to be right by hand.
@@ -118,7 +116,6 @@ def build(out_dir, wad_name):
         "wedge": floor + walls,
         "watertest": pool + walls,
         "laddertest": floor + walls,
-        "training_round2": floor + walls,
     }
     variants = {
         "testroom": [("centre_box", box_polys((-32, -32, 0), (32, 32, 64)), "TESTBLU")],
@@ -126,7 +123,6 @@ def build(out_dir, wad_name):
         "watertest": [("pool_water", box_polys((-128, -128, -80), (128, 128, -16)), "!TESTWATER")],
         # laddertest: the ledge is world geometry, so the ladder climbs onto it.
         "laddertest": [("ledge", box_polys((-64, 160, 0), (64, 240, 128)), "TESTBLU")],
-        "training_round2": [],
     }
     # Brush entities, each its own submodel (*N). Keys are the ones the physent
     # list reads: "skin" sets a func_door's contents (the func_water skin, -3).
@@ -138,15 +134,6 @@ def build(out_dir, wad_name):
             ("func_wall", [], [("block", box_polys((96, -32, 0), (160, 32, 64)), "TESTBLU")]),
             ("func_water", [("skin", "-3")], [("pool", box_polys((-160, -96, 0), (-96, -32, 64)), "!TESTWATER")]),
             ("func_door", [("angles", "0 45 0")], [("turned", box_polys((-32, -160, 0), (32, -128, 96)), "TESTRED")]),
-        ],
-        # These four submodels are assigned their gameplay classes by training_round2.ent.
-        # Their separate bounds let a one-slot trace enter a buy zone, kill a hostage with
-        # world damage, and end with the player's reload-only trigger without sharing a brush.
-        "training_round2": [
-            ("func_button", [], [("button", box_polys((-40, 40, 0), (40, 88, 64)), "TESTBLU")]),
-            ("trigger_hurt", [], [("player_hurt", box_polys((-216, -216, 0), (-152, -152, 72)), "TESTRED")]),
-            ("func_buyzone", [], [("buy", box_polys((112, 112, 0), (208, 208, 72)), "TESTBLU")]),
-            ("trigger_hurt", [], [("hostage_hurt", box_polys((128, -208, 0), (208, -128, 72)), "TESTRED")]),
         ],
     }
     entities = [

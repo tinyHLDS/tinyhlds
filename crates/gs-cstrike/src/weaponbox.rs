@@ -168,12 +168,6 @@ impl WeaponBox {
             self.give_ammo(name, count, max);
         }
     }
-
-    /// , true when no item and no ammo is left.
-    #[allow(dead_code)] // The original never calls it either.
-    fn is_empty(&self) -> bool {
-        self.items.iter().all(Option::is_none) && self.ammo.iter().all(Option::is_none)
-    }
 }
 
 /// The map entity starts as a toss trigger with an empty hull and the weaponbox model. Its

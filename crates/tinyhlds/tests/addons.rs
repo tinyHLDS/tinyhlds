@@ -151,7 +151,7 @@ fn errors(lines: &[(bool, String)]) -> Vec<&String> {
 }
 
 #[test]
-fn a1_a_server_without_addons_makes_the_folder_and_runs() {
+fn a_server_without_addons_makes_the_folder_and_runs() {
     let Some(game) = Game::new_or_skip("a1") else {
         return;
     };
@@ -181,7 +181,7 @@ fn a1_a_server_without_addons_makes_the_folder_and_runs() {
 }
 
 #[test]
-fn a2_plugin_folder_loads_at_start() {
+fn plugin_folder_loads_at_start() {
     let Some(game) = Game::new_or_skip("a2") else {
         return;
     };
@@ -203,7 +203,7 @@ fn a2_plugin_folder_loads_at_start() {
 }
 
 #[test]
-fn a3_the_folder_named_file_or_main_starts() {
+fn the_folder_named_file_or_main_starts() {
     let Some(game) = Game::new_or_skip("a3") else {
         return;
     };
@@ -228,7 +228,7 @@ fn a3_the_folder_named_file_or_main_starts() {
 }
 
 #[test]
-fn a3_require_stays_inside_the_plugin() {
+fn require_stays_inside_the_plugin() {
     let Some(game) = Game::new_or_skip("a3-require") else {
         return;
     };
@@ -266,7 +266,7 @@ fn a3_require_stays_inside_the_plugin() {
 }
 
 #[test]
-fn a4_another_game_folder_uses_its_own_addons() {
+fn another_game_folder_uses_its_own_addons() {
     let Some(game) = Game::named_or_skip("a4", "czero") else {
         return;
     };
@@ -281,7 +281,7 @@ fn a4_another_game_folder_uses_its_own_addons() {
 }
 
 #[test]
-fn a5_an_unlisted_plugin_runs_and_enabled_false_turns_one_off() {
+fn an_unlisted_plugin_runs_and_enabled_false_turns_one_off() {
     let Some(game) = Game::new_or_skip("a5") else {
         return;
     };
@@ -303,7 +303,7 @@ fn a5_an_unlisted_plugin_runs_and_enabled_false_turns_one_off() {
 }
 
 #[test]
-fn a6_the_owners_files_are_never_overwritten() {
+fn the_owners_files_are_never_overwritten() {
     let Some(game) = Game::new_or_skip("a6") else {
         return;
     };
@@ -329,7 +329,7 @@ fn a6_the_owners_files_are_never_overwritten() {
 }
 
 #[test]
-fn b1_reload_restarts_one_plugin_and_removes_what_it_had() {
+fn reload_restarts_one_plugin_and_removes_what_it_had() {
     let Some(game) = Game::new_or_skip("b1") else {
         return;
     };
@@ -361,7 +361,7 @@ fn b1_reload_restarts_one_plugin_and_removes_what_it_had() {
 }
 
 #[test]
-fn b2_a_failed_reload_keeps_the_old_plugin() {
+fn a_failed_reload_keeps_the_old_plugin() {
     let Some(game) = Game::new_or_skip("b2") else {
         return;
     };
@@ -382,7 +382,7 @@ fn b2_a_failed_reload_keeps_the_old_plugin() {
 }
 
 #[test]
-fn b3_th_plugins_shows_name_version_author_state_and_time() {
+fn th_plugins_shows_name_version_author_state_and_time() {
     let Some(game) = Game::new_or_skip("b3") else {
         return;
     };
@@ -413,7 +413,7 @@ fn b3_th_plugins_shows_name_version_author_state_and_time() {
 }
 
 #[test]
-fn b4_pause_stops_events_and_the_plugin_is_told() {
+fn pause_stops_events_and_the_plugin_is_told() {
     let Some(game) = Game::new_or_skip("b4") else {
         return;
     };
@@ -444,7 +444,7 @@ fn b4_pause_stops_events_and_the_plugin_is_told() {
 }
 
 #[test]
-fn b5_a_map_change_ends_loads_configs_and_starts() {
+fn a_map_change_ends_loads_configs_and_starts() {
     let Some(game) = Game::new_or_skip("b5") else {
         return;
     };
@@ -470,7 +470,7 @@ fn b5_a_map_change_ends_loads_configs_and_starts() {
 }
 
 #[test]
-fn b6_a_missing_needed_plugin_stops_the_load_and_is_named() {
+fn a_missing_needed_plugin_stops_the_load_and_is_named() {
     let Some(game) = Game::new_or_skip("b6") else {
         return;
     };
@@ -494,7 +494,7 @@ fn b6_a_missing_needed_plugin_stops_the_load_and_is_named() {
 }
 
 #[test]
-fn b7_errors_and_endless_loops_are_logged_and_the_rest_goes_on() {
+fn errors_and_endless_loops_are_logged_and_the_rest_goes_on() {
     let Some(game) = Game::new_or_skip("b7") else {
         return;
     };
@@ -523,7 +523,7 @@ fn b7_errors_and_endless_loops_are_logged_and_the_rest_goes_on() {
 }
 
 #[test]
-fn b7_a_plugin_that_stops_itself_at_the_configs_hears_no_start() {
+fn a_plugin_that_stops_itself_at_the_configs_hears_no_start() {
     let Some(game) = Game::new_or_skip("b7stop") else {
         return;
     };
@@ -548,7 +548,7 @@ fn b7_a_plugin_that_stops_itself_at_the_configs_hears_no_start() {
 }
 
 #[test]
-fn b8_precaching_works_at_map_load_and_the_limit_is_an_error() {
+fn precaching_works_at_map_load_and_the_limit_is_an_error() {
     let Some(game) = Game::new_or_skip("b8") else {
         return;
     };
@@ -587,7 +587,7 @@ fn b8_precaching_works_at_map_load_and_the_limit_is_an_error() {
 }
 
 #[test]
-fn c1_a_declared_setting_writes_its_file_with_the_description() {
+fn a_declared_setting_writes_its_file_with_the_description() {
     let Some(game) = Game::new_or_skip("c1") else {
         return;
     };
@@ -618,7 +618,7 @@ fn c1_a_declared_setting_writes_its_file_with_the_description() {
 }
 
 #[test]
-fn c2_a_value_outside_the_limits_gives_the_default_and_a_log() {
+fn a_value_outside_the_limits_gives_the_default_and_a_log() {
     let Some(game) = Game::new_or_skip("c2") else {
         return;
     };
@@ -649,7 +649,7 @@ fn c2_a_value_outside_the_limits_gives_the_default_and_a_log() {
 }
 
 #[test]
-fn c3_the_map_file_beats_the_prefix_file_beats_the_plugin_file() {
+fn the_map_file_beats_the_prefix_file_beats_the_plugin_file() {
     let Some(game) = Game::new_or_skip("c3") else {
         return;
     };
@@ -679,7 +679,7 @@ fn c3_the_map_file_beats_the_prefix_file_beats_the_plugin_file() {
 }
 
 #[test]
-fn c4_reload_configs_applies_new_values_and_tells_the_plugin() {
+fn reload_configs_applies_new_values_and_tells_the_plugin() {
     let Some(game) = Game::new_or_skip("c4") else {
         return;
     };
@@ -701,7 +701,7 @@ fn c4_reload_configs_applies_new_values_and_tells_the_plugin() {
 }
 
 #[test]
-fn c5_a_broken_file_keeps_the_last_good_values() {
+fn a_broken_file_keeps_the_last_good_values() {
     let Some(game) = Game::new_or_skip("c5") else {
         return;
     };
@@ -724,11 +724,11 @@ fn c5_a_broken_file_keeps_the_last_good_values() {
 }
 
 #[test]
-fn a2_deathmatch_starts_from_the_addon_folder() {
+fn deathmatch_starts_from_the_addon_folder() {
     let Some(game) = Game::new_or_skip("deathmatch") else {
         return;
     };
-    if play::game_with_bots("a2_deathmatch_starts_from_the_addon_folder").is_none() {
+    if play::game_with_bots("deathmatch_starts_from_the_addon_folder").is_none() {
         return;
     }
     game.plugin(
@@ -761,7 +761,7 @@ fn a2_deathmatch_starts_from_the_addon_folder() {
     );
 }
 
-// Lane T2: rights, commands and server settings.
+// Rights, commands and server settings.
 
 /// The errors of a run, without the lines about a slow frame of a debug build.
 fn failures(lines: &[(bool, String)]) -> Vec<&String> {
@@ -842,7 +842,7 @@ end }
 "#;
 
 #[test]
-fn d1_an_admin_has_the_rights_of_its_entries_and_groups() {
+fn an_admin_has_the_rights_of_its_entries_and_groups() {
     let Some(game) = Game::new_or_skip("d1") else {
         return;
     };
@@ -865,7 +865,7 @@ fn d1_an_admin_has_the_rights_of_its_entries_and_groups() {
 }
 
 #[test]
-fn d2_a_protected_name_takes_its_password() {
+fn a_protected_name_takes_its_password() {
     let Some(game) = Game::new_or_skip("d2") else {
         return;
     };
@@ -891,7 +891,7 @@ fn d2_a_protected_name_takes_its_password() {
 }
 
 #[test]
-fn d3_a_command_without_its_right_only_says_no_access() {
+fn a_command_without_its_right_only_says_no_access() {
     let Some(game) = Game::new_or_skip("d3") else {
         return;
     };
@@ -927,7 +927,7 @@ end }
 "#;
 
 #[test]
-fn d4_immunity_holds_unless_the_admin_may_ignore_it() {
+fn immunity_holds_unless_the_admin_may_ignore_it() {
     let Some(game) = Game::new_or_skip("d4") else {
         return;
     };
@@ -949,7 +949,7 @@ fn d4_immunity_holds_unless_the_admin_may_ignore_it() {
 }
 
 #[test]
-fn d5_commands_toml_and_admins_apply_at_reload_configs() {
+fn commands_toml_and_admins_apply_at_reload_configs() {
     let Some(game) = Game::new_or_skip("d5") else {
         return;
     };
@@ -979,7 +979,7 @@ fn d5_commands_toml_and_admins_apply_at_reload_configs() {
 }
 
 #[test]
-fn d6_a_source_takes_the_place_of_the_file_and_gives_it_back() {
+fn a_source_takes_the_place_of_the_file_and_gives_it_back() {
     let Some(game) = Game::new_or_skip("d6") else {
         return;
     };
@@ -1016,7 +1016,7 @@ fn d6_a_source_takes_the_place_of_the_file_and_gives_it_back() {
 }
 
 #[test]
-fn d7_a_script_reads_adds_and_removes_rights_and_lists_admins() {
+fn a_script_reads_adds_and_removes_rights_and_lists_admins() {
     let Some(game) = Game::new_or_skip("d7") else {
         return;
     };
@@ -1055,7 +1055,7 @@ fn d7_a_script_reads_adds_and_removes_rights_and_lists_admins() {
 }
 
 #[test]
-fn e1_a_command_gets_the_player_and_each_argument() {
+fn a_command_gets_the_player_and_each_argument() {
     let Some(game) = Game::new_or_skip("e1") else {
         return;
     };
@@ -1101,7 +1101,7 @@ fn e1_a_command_gets_the_player_and_each_argument() {
 }
 
 #[test]
-fn e2_a_target_is_one_player_or_nobody() {
+fn a_target_is_one_player_or_nobody() {
     let Some(game) = Game::new_or_skip("e2") else {
         return;
     };
@@ -1135,7 +1135,7 @@ fn e2_a_target_is_one_player_or_nobody() {
 }
 
 #[test]
-fn e3_a_group_target_reaches_all_but_the_immune() {
+fn a_group_target_reaches_all_but_the_immune() {
     if play::game_with_bots("e3").is_none() {
         return;
     }
@@ -1174,7 +1174,7 @@ fn e3_a_group_target_reaches_all_but_the_immune() {
 }
 
 #[test]
-fn e4_help_lists_the_commands_a_player_may_use_by_page() {
+fn help_lists_the_commands_a_player_may_use_by_page() {
     let Some(game) = Game::new_or_skip("e4") else {
         return;
     };
@@ -1201,7 +1201,7 @@ fn e4_help_lists_the_commands_a_player_may_use_by_page() {
 }
 
 #[test]
-fn e5_a_script_runs_commands_and_text_cannot_start_a_second() {
+fn a_script_runs_commands_and_text_cannot_start_a_second() {
     let Some(game) = Game::new_or_skip("e5") else {
         return;
     };
@@ -1247,7 +1247,7 @@ end }
 "#;
 
 #[test]
-fn g1_a_value_outside_the_limits_is_held_at_the_limit() {
+fn a_value_outside_the_limits_is_held_at_the_limit() {
     let Some(game) = Game::new_or_skip("g1") else {
         return;
     };
@@ -1270,7 +1270,7 @@ fn g1_a_value_outside_the_limits_is_held_at_the_limit() {
 }
 
 #[test]
-fn g2_scripts_read_and_write_cvars_and_listeners_hear_it() {
+fn scripts_read_and_write_cvars_and_listeners_hear_it() {
     let Some(game) = Game::new_or_skip("g2") else {
         return;
     };
@@ -1296,7 +1296,7 @@ fn question(data: &[u8], name: &str) -> Option<i32> {
 }
 
 #[test]
-fn g3_a_client_answers_a_cvar_question_or_leaves() {
+fn a_client_answers_a_cvar_question_or_leaves() {
     let Some(game) = Game::new_or_skip("g3") else {
         return;
     };
@@ -1329,7 +1329,7 @@ fn g3_a_client_answers_a_cvar_question_or_leaves() {
 }
 
 #[test]
-fn g4_th_cvars_lists_a_plugins_settings_and_limits() {
+fn th_cvars_lists_a_plugins_settings_and_limits() {
     let Some(game) = Game::new_or_skip("g4") else {
         return;
     };
@@ -1352,7 +1352,7 @@ fn g4_th_cvars_lists_a_plugins_settings_and_limits() {
 }
 
 #[test]
-fn e1_the_example_of_the_guide_runs() {
+fn the_example_of_the_guide_runs() {
     let Some(game) = Game::new_or_skip("e1-guide") else {
         return;
     };
@@ -1373,7 +1373,7 @@ fn e1_the_example_of_the_guide_runs() {
 // Players, time, menus, texts and languages.
 
 #[test]
-fn n1_the_players_example_of_the_guide_runs() {
+fn the_players_example_of_the_guide_runs() {
     let Some(game) = Game::new_or_skip("n1-guide") else {
         return;
     };
@@ -1465,7 +1465,7 @@ local function bot() return hl.players{ bot = true }[1] end
 "##;
 
 #[test]
-fn i1_a_list_holds_exactly_the_matching_players() {
+fn a_list_holds_exactly_the_matching_players() {
     let source = RUN.to_string()
         + r#"
 run("list", function()
@@ -1493,7 +1493,7 @@ end)
 }
 
 #[test]
-fn i2_a_players_facts_are_told() {
+fn a_players_facts_are_told() {
     let source = RUN.to_string()
         + r#"
 run("facts", function()
@@ -1525,7 +1525,7 @@ end)
 }
 
 #[test]
-fn i3_player_values_are_set_and_seen_at_once() {
+fn player_values_are_set_and_seen_at_once() {
     let source = RUN.to_string()
         + r#"
 run("set", function()
@@ -1563,7 +1563,7 @@ end)
 }
 
 #[test]
-fn i4_knives_and_the_maps_things_are_read_and_set() {
+fn knives_and_the_maps_things_are_read_and_set() {
     let source = RUN.to_string()
         + r#"
 local function knife() return hl.find_by_owner("weapon_knife", bot()) ~= nil end
@@ -1615,7 +1615,7 @@ end)
 }
 
 #[test]
-fn i5_a_stopped_purchase_keeps_the_money() {
+fn a_stopped_purchase_keeps_the_money() {
     let source = RUN.to_string()
         + r#"
 local tried = 0
@@ -1654,7 +1654,7 @@ end)
 }
 
 #[test]
-fn i6_punishments_act_and_are_logged() {
+fn punishments_act_and_are_logged() {
     let source = RUN.to_string()
         + r#"
 run("slap", function() hl.slap(bot(), 5) end)
@@ -1690,7 +1690,7 @@ run("dokick", function() hl.kick(1, "enough") end)
 }
 
 #[test]
-fn l1_named_timers_run_that_often_and_are_found_changed_and_stopped() {
+fn named_timers_run_that_often_and_are_found_changed_and_stopped() {
     let source = RUN.to_string()
         + r#"
 local n, m, e = 0, 0, 0
@@ -1723,7 +1723,7 @@ end)
 }
 
 #[test]
-fn l2_a_players_timer_stops_when_they_leave() {
+fn a_players_timer_stops_when_they_leave() {
     let source = RUN.to_string()
         + r#"
 local n = 0
@@ -1751,7 +1751,7 @@ run("drop", function() hl.kick(1) end)
 }
 
 #[test]
-fn l3_dates_and_the_time_left_are_the_servers() {
+fn dates_and_the_time_left_are_the_servers() {
     let source = RUN.to_string()
         + r#"
 run("when", function()
@@ -1787,7 +1787,7 @@ run("show", function(a) menu:show(1, tonumber(a[1])) end)
 "#;
 
 #[test]
-fn f1_a_long_menu_has_pages_and_gives_the_chosen_entry() {
+fn a_long_menu_has_pages_and_gives_the_chosen_entry() {
     let source = RUN.to_string() + MENU;
     let Some((_game, mut t)) = game_with_players("f1", &source, &["alfa"], 0) else {
         return;
@@ -1811,7 +1811,7 @@ fn f1_a_long_menu_has_pages_and_gives_the_chosen_entry() {
 }
 
 #[test]
-fn f1_a_page_size_leaves_the_keys_that_turn_the_page() {
+fn a_page_size_leaves_the_keys_that_turn_the_page() {
     let source = RUN.to_string()
         + r#"
 run("show", function()
@@ -1834,7 +1834,7 @@ end)
 }
 
 #[test]
-fn f2_entries_without_the_right_or_the_condition_are_grey_or_hidden() {
+fn entries_without_the_right_or_the_condition_are_grey_or_hidden() {
     let source = RUN.to_string()
         + r#"
 run("show", function()
@@ -1863,7 +1863,7 @@ end)
 }
 
 #[test]
-fn f3_a_closed_menu_tells_the_script_once_why() {
+fn a_closed_menu_tells_the_script_once_why() {
     let source = RUN.to_string()
         + MENU
         + r#"
@@ -1896,7 +1896,7 @@ run("drop", function() hl.kick(bot()) end)
 }
 
 #[test]
-fn f4_a_choice_does_not_hit_who_took_the_listed_players_slot() {
+fn a_choice_does_not_hit_who_took_the_listed_players_slot() {
     let source = RUN.to_string()
         + r#"
 run("show", function()
@@ -1921,7 +1921,7 @@ run("drop", function() hl.kick(2) end)
 }
 
 #[test]
-fn m1_every_kind_of_text_reaches_the_client() {
+fn every_kind_of_text_reaches_the_client() {
     let source = RUN.to_string()
         + r#"
 run("texts", function()
@@ -1960,7 +1960,7 @@ end)
 }
 
 #[test]
-fn m2_named_hud_slots_of_two_plugins_do_not_erase_each_other() {
+fn named_hud_slots_of_two_plugins_do_not_erase_each_other() {
     let source = RUN.to_string()
         + r#"run("first", function() hl.hud(1, "from the first", { slot = "score" }) end)"#;
     let Some(game) = Game::new_or_skip("m2") else {
@@ -1998,7 +1998,7 @@ end
 }
 
 #[test]
-fn m3_admin_activity_shows_the_name_as_the_owner_set() {
+fn admin_activity_shows_the_name_as_the_owner_set() {
     let source =
         RUN.to_string() + r#"run("act", function() hl.show_activity(1, "kicked somebody") end)"#;
     for (mode, expect) in [
@@ -2025,7 +2025,7 @@ fn m3_admin_activity_shows_the_name_as_the_owner_set() {
 }
 
 #[test]
-fn n1_a_polish_player_reads_polish_and_others_english() {
+fn a_polish_player_reads_polish_and_others_english() {
     let source = RUN.to_string()
         + r#"
 run("hello", function()
@@ -2056,7 +2056,7 @@ end)
 }
 
 #[test]
-fn n2_a_message_to_all_is_read_in_each_players_language() {
+fn a_message_to_all_is_read_in_each_players_language() {
     let source = RUN.to_string()
         + r#"
 hl.command{ name = "amx", right = "kick", run = function() end }
@@ -2085,7 +2085,7 @@ run("announce", function() hl.center_t(0, "round", { n = 3 }) end)
 }
 
 #[test]
-fn h1_a_listener_reads_changes_and_stops_a_message_by_name() {
+fn a_listener_reads_changes_and_stops_a_message_by_name() {
     let source = RUN.to_string()
         + r#"
 hl.on_message("SayText", function(m)
@@ -2151,7 +2151,7 @@ end)
 }
 
 #[test]
-fn h2_a_listener_with_conditions_is_called_only_when_they_match() {
+fn a_listener_with_conditions_is_called_only_when_they_match() {
     let source = RUN.to_string()
         + r#"
 local got = {}
@@ -2184,7 +2184,7 @@ end)
 }
 
 #[test]
-fn h3_log_listeners_get_the_parts_and_may_stop_the_line() {
+fn log_listeners_get_the_parts_and_may_stop_the_line() {
     let source = RUN.to_string()
         + r#"
 hl.on_log(function(e)
@@ -2225,7 +2225,7 @@ end)
 }
 
 #[test]
-fn h4_a_wrong_message_of_a_script_is_an_error_and_is_not_sent() {
+fn a_wrong_message_of_a_script_is_an_error_and_is_not_sent() {
     let source = RUN.to_string()
         + r#"
 local function try(name, ...)
@@ -2282,7 +2282,7 @@ end)
 }
 
 #[test]
-fn h1_a_send_inside_a_listener_reaches_listeners_only_when_asked() {
+fn a_send_inside_a_listener_reaches_listeners_only_when_asked() {
     let source = RUN.to_string()
         + r#"
 local seen, asked = 0, false
@@ -2309,7 +2309,7 @@ end)
 }
 
 #[test]
-fn h1_the_messages_of_a_bot_game_are_read_by_their_layout_and_a_silent_kill_is_silent() {
+fn the_messages_of_a_bot_game_are_read_by_their_layout_and_a_silent_kill_is_silent() {
     let source = RUN.to_string()
         + r#"
 local typed, raw = {}, {}
@@ -2388,7 +2388,7 @@ impl Running {
 // World and objects.
 
 #[test]
-fn j1_traces_say_what_the_game_would() {
+fn traces_say_what_the_game_would() {
     let source = RUN.to_string()
         + r#"
 local function n(x) return string.format("%.0f", x) end
@@ -2429,7 +2429,7 @@ end)
 }
 
 #[test]
-fn j2_objects_are_found_by_what_they_are_and_where() {
+fn objects_are_found_by_what_they_are_and_where() {
     let source = RUN.to_string()
         + r#"
 local made, at = {}, nil
@@ -2486,7 +2486,7 @@ end)
 }
 
 #[test]
-fn j4_a_handle_never_reaches_another_object() {
+fn a_handle_never_reaches_another_object() {
     let source = RUN.to_string()
         + r#"
 local e, ref
@@ -2532,7 +2532,7 @@ end)
 }
 
 #[test]
-fn j3_a_scripts_object_runs_its_callbacks_until_it_is_removed() {
+fn a_scripts_object_runs_its_callbacks_until_it_is_removed() {
     let source = RUN.to_string()
         + r#"
 local e, other, thinks, later = nil, nil, 0, false
@@ -2598,7 +2598,7 @@ end)
 }
 
 #[test]
-fn j5_map_objects_can_be_changed_and_stopped_before_they_appear() {
+fn map_objects_can_be_changed_and_stopped_before_they_appear() {
     let source = RUN.to_string()
         + r#"
 local stopped = 0
@@ -2634,7 +2634,7 @@ end)
 }
 
 #[test]
-fn j6_lights_views_and_decals_reach_the_players_they_are_for() {
+fn lights_views_and_decals_reach_the_players_they_are_for() {
     let source = RUN.to_string()
         + r#"
 local played = 0
@@ -2705,7 +2705,7 @@ end)
 }
 
 #[test]
-fn j6_a_camera_follows_its_player() {
+fn a_camera_follows_its_player() {
     let source = RUN.to_string()
         + r#"
 local function cam()
@@ -2752,7 +2752,7 @@ end)
 }
 
 #[test]
-fn j6_a_script_reads_and_changes_a_players_command() {
+fn a_script_reads_and_changes_a_players_command() {
     let source = RUN.to_string()
         + r#"
 local seen, on = nil, false
@@ -2784,7 +2784,7 @@ end)
 }
 
 #[test]
-fn j6_the_consoles_say_passes_the_message_listeners() {
+fn the_consoles_say_passes_the_message_listeners() {
     let source = RUN.to_string()
         + r#"
 hl.on_message("SayText", function(m) say("listened") end)
@@ -2799,7 +2799,7 @@ hl.on_message("SayText", function(m) say("listened") end)
 }
 
 #[test]
-fn j5_key_values_and_info_buffers_are_set_and_read() {
+fn key_values_and_info_buffers_are_set_and_read() {
     let source = RUN.to_string()
         + r#"
 run("keys", function()
@@ -2829,12 +2829,12 @@ end)
     done(t);
 }
 
-// Lane T6a: engine hooks.
+// Engine hooks.
 
-/// K3: the handler hears only of the player and the object it asked for, reads and writes
+/// The handler hears only of the player and the object it asked for, reads and writes
 /// the fields by name, is refused a wild value, and cannot keep the table.
 #[test]
-fn k3_a_script_changes_what_one_player_is_told() {
+fn a_script_changes_what_one_player_is_told() {
     let source = RUN.to_string()
         + r#"
 local packed, mine, kept = {}, {}, nil
@@ -2883,10 +2883,10 @@ end)
     assert!(count(&lines, "client 2 123 false") > 0, "{lines:?}");
 }
 
-/// K1: a trace handler changes the answer a script and the game get, a trace it makes itself
+/// A trace handler changes the answer a script and the game get, a trace it makes itself
 /// does not come back to it, and only the kind it asked for reaches it.
 #[test]
-fn k1_a_script_reads_and_changes_the_result_of_a_trace() {
+fn a_script_reads_and_changes_the_result_of_a_trace() {
     let source = RUN.to_string()
         + r#"
 local calls, on = 0, false
@@ -2914,9 +2914,9 @@ end)
     done(t);
 }
 
-/// K1: a wrong filter is refused when the plugin loads.
+/// A wrong filter is refused when the plugin loads.
 #[test]
-fn k1_a_wrong_filter_key_or_kind_stops_the_load() {
+fn a_wrong_filter_key_or_kind_stops_the_load() {
     let Some(game) = Game::new_or_skip("k1_filter") else {
         return;
     };
@@ -2937,10 +2937,10 @@ fn k1_a_wrong_filter_key_or_kind_stops_the_load() {
     );
 }
 
-/// K1: the hooks on the engine's calls reach a script, which sees, changes and stops them,
+/// The hooks on the engine's calls reach a script, which sees, changes and stops them,
 /// and the calls a script makes itself pass through the same hooks.
 #[test]
-fn k1_the_engines_calls_reach_a_script() {
+fn the_engines_calls_reach_a_script() {
     let source = RUN.to_string()
         + r#"
 local seen = {}
@@ -2982,7 +2982,7 @@ end)
 
 /// J: what a script asks the engine for, each with its own answer and its argument errors.
 #[test]
-fn k1_a_script_calls_what_the_engine_offers() {
+fn a_script_calls_what_the_engine_offers() {
     let source = RUN.to_string()
         + r#"
 run("help", function()
@@ -3050,7 +3050,7 @@ end)
 /// K: an object that a script walks into a trigger touches it, as SV_LinkEdict does at the
 /// end of the engine's step.
 #[test]
-fn k2_a_walking_object_touches_the_triggers_on_its_way() {
+fn a_walking_object_touches_the_triggers_on_its_way() {
     let source = RUN.to_string()
         + r#"
 local mover, trigger
@@ -3088,7 +3088,7 @@ end)
 /// K: a writer method takes a handle where it takes an object's number, and refuses the
 /// handle of an object that is gone.
 #[test]
-fn k3_a_writer_takes_an_objects_handle() {
+fn a_writer_takes_an_objects_handle() {
     let source = RUN.to_string()
         + r#"
 run("write", function()
@@ -3113,7 +3113,7 @@ end)
     done(t);
 }
 
-// Lane T6b: hooks by class.
+// Hooks by class.
 
 fn give(t: &mut Running, class: &str, want: &str) {
     t.console(&format!("give {class}"));
@@ -3125,7 +3125,7 @@ fn give(t: &mut Running, class: &str, want: &str) {
 /// K1, K2: a hook for one class hears only of that class, acts before it, after it or in
 /// its place, and its handle stops and starts it; the event of players hears of bots.
 #[test]
-fn k2_a_class_hook_hears_only_of_its_class() {
+fn a_class_hook_hears_only_of_its_class() {
     let source = RUN.to_string()
         + r#"
 local heard = {}
@@ -3192,9 +3192,9 @@ end)
     done(t);
 }
 
-/// K1: a script runs the step of a weapon itself, through the hooks or without them.
+/// A script runs the step of a weapon itself, through the hooks or without them.
 #[test]
-fn k1_call_class_runs_an_event_with_and_without_hooks() {
+fn call_class_runs_an_event_with_and_without_hooks() {
     let source = RUN.to_string()
         + r#"
 local heard, asked = 0, 0
@@ -3230,9 +3230,9 @@ end)
     done(t);
 }
 
-/// K1: a script reads and changes the numbers of a weapon class.
+/// A script reads and changes the numbers of a weapon class.
 #[test]
-fn k1_a_script_reads_and_changes_item_info() {
+fn a_script_reads_and_changes_item_info() {
     let source = RUN.to_string()
         + r#"
 run("read", function()
@@ -3283,7 +3283,7 @@ fn guide_blocks(guide: &str) -> Vec<(bool, String, String)> {
 }
 
 #[test]
-fn o4_every_addon_example_of_the_guide_runs() {
+fn every_addon_example_of_the_guide_runs() {
     let Some(game) = Game::new_or_skip("guide_addons") else {
         return;
     };
@@ -3341,7 +3341,7 @@ fn data_run(test: &str, source: &str, last: &str) -> Option<(Game, Vec<(bool, St
 }
 
 #[test]
-fn o1_a_stored_value_is_there_after_a_restart() {
+fn a_stored_value_is_there_after_a_restart() {
     let Some(game) = Game::new_or_skip("o1") else {
         return;
     };
@@ -3373,7 +3373,7 @@ fn o1_a_stored_value_is_there_after_a_restart() {
 }
 
 #[test]
-fn o2_a_query_answers_later_and_a_transaction_is_all_or_nothing() {
+fn a_query_answers_later_and_a_transaction_is_all_or_nothing() {
     let Some((_, lines)) = data_run(
         "o2",
         r#"local db = hl.database("main")
@@ -3399,7 +3399,7 @@ fn o2_a_query_answers_later_and_a_transaction_is_all_or_nothing() {
         "over",
     ) else {
         eprintln!(
-            "skipped o2_a_query_answers_later_and_a_transaction_is_all_or_nothing: no game folder"
+            "skipped a_query_answers_later_and_a_transaction_is_all_or_nothing: no game folder"
         );
         return;
     };
@@ -3418,7 +3418,7 @@ fn o2_a_query_answers_later_and_a_transaction_is_all_or_nothing() {
 }
 
 #[test]
-fn o3_text_of_a_player_cannot_change_a_query() {
+fn text_of_a_player_cannot_change_a_query() {
     let Some(game) = Game::new_or_skip("o3") else {
         return;
     };
@@ -3448,7 +3448,7 @@ fn o3_text_of_a_player_cannot_change_a_query() {
 }
 
 #[test]
-fn o4_files_stay_inside_the_data_folder() {
+fn files_stay_inside_the_data_folder() {
     let Some((game, lines)) = data_run(
         "o4",
         r#"assert(hl.file.mkdir("sub"))
@@ -3470,7 +3470,7 @@ fn o4_files_stay_inside_the_data_folder() {
            hl.log("over")"#,
         "over",
     ) else {
-        eprintln!("skipped o4_files_stay_inside_the_data_folder: no game folder");
+        eprintln!("skipped files_stay_inside_the_data_folder: no game folder");
         return;
     };
     for text in [
@@ -3489,7 +3489,7 @@ fn o4_files_stay_inside_the_data_folder() {
 }
 
 #[test]
-fn o2_an_answer_for_a_plugin_that_is_gone_is_dropped() {
+fn an_answer_for_a_plugin_that_is_gone_is_dropped() {
     let Some(game) = Game::new_or_skip("o2_gone") else {
         return;
     };
@@ -3515,7 +3515,7 @@ fn o2_an_answer_for_a_plugin_that_is_gone_is_dropped() {
 }
 
 #[test]
-fn d6_admins_of_a_database_count_with_the_file_and_stay_when_it_fails() {
+fn admins_of_a_database_count_with_the_file_and_stay_when_it_fails() {
     let Some(game) = Game::new_or_skip("d6_db") else {
         return;
     };
@@ -3564,9 +3564,9 @@ fn d6_admins_of_a_database_count_with_the_file_and_stay_when_it_fails() {
 }
 
 #[test]
-fn o2_queued_writes_are_finished_when_the_server_stops() {
+fn queued_writes_are_finished_when_the_server_stops() {
     let Some(game) = Game::new_or_skip("o2_stop") else {
-        eprintln!("skipped o2_queued_writes_are_finished_when_the_server_stops: no game folder");
+        eprintln!("skipped queued_writes_are_finished_when_the_server_stops: no game folder");
         return;
     };
     game.write(
@@ -3619,7 +3619,7 @@ fn loaded_or_skip(
 }
 
 #[test]
-fn p1_regular_expressions_match_replace_and_stay_within_limits() {
+fn regular_expressions_match_replace_and_stay_within_limits() {
     let source = r##"
         local re = assert(hl.regex([[(?<name>\w+)=(\d+)]], 'i'))
         local m = assert(re:match('set HP=100, ap=50'))
@@ -3653,7 +3653,7 @@ fn p1_regular_expressions_match_replace_and_stay_within_limits() {
 }
 
 #[test]
-fn p1_texts_of_all_alphabets_are_cased_classed_and_cut_whole() {
+fn texts_of_all_alphabets_are_cased_classed_and_cut_whole() {
     let source = r##"
         assert(hl.upper('straße ёж') == 'STRASSE ЁЖ')
         assert(hl.lower('ЁЖ ΔΕΛΤΑ') == 'ёж δελτα')
@@ -3677,7 +3677,7 @@ fn p1_texts_of_all_alphabets_are_cased_classed_and_cut_whole() {
 }
 
 #[test]
-fn p1_hashes_of_texts_and_of_files_of_the_folder() {
+fn hashes_of_texts_and_of_files_of_the_folder() {
     let source = r##"
         assert(hl.hash('md5', 'abc') == '900150983cd24fb0d6963f7d28e17f72')
         assert(hl.hash('sha1', 'abc') == 'a9993e364706816aba3e25717850c26c9cd0d89d')
@@ -3803,7 +3803,7 @@ fn geo_file() -> Vec<u8> {
 }
 
 #[test]
-fn q1_geo_gives_the_place_of_an_address_from_the_owners_file() {
+fn geo_gives_the_place_of_an_address_from_the_owners_file() {
     let source = r##"
         local at = assert(hl.geo('1.2.3.4:27005', 'en'))
         assert(at.code == 'DE' and at.code3 == 'DEU' and at.country == 'Germany')
@@ -3833,7 +3833,7 @@ fn q1_geo_gives_the_place_of_an_address_from_the_owners_file() {
 }
 
 #[test]
-fn q1_geo_without_a_file_is_nil_and_says_so_once() {
+fn geo_without_a_file_is_nil_and_says_so_once() {
     let source = r##"
         for i = 1, 5 do assert(hl.geo('1.2.3.4') == nil) end
         hl.log('q1 none done')
@@ -3869,7 +3869,7 @@ fn echo() -> (u16, std::sync::mpsc::Receiver<String>) {
 }
 
 #[test]
-fn q2_a_socket_needs_the_owner_and_stays_in_the_list() {
+fn a_socket_needs_the_owner_and_stays_in_the_list() {
     let (port, heard) = echo();
     let udp = std::net::UdpSocket::bind("127.0.0.1:0").expect("bind");
     let udp_port = udp.local_addr().expect("address").port();
@@ -3950,7 +3950,7 @@ fn q2_a_socket_needs_the_owner_and_stays_in_the_list() {
 }
 
 #[test]
-fn q2_unloading_a_plugin_closes_its_sockets() {
+fn unloading_a_plugin_closes_its_sockets() {
     let (port, heard) = echo();
     let source = format!(
         r##"
@@ -4016,7 +4016,7 @@ fn web() -> u16 {
 }
 
 #[test]
-fn q2_http_checks_every_redirect_again() {
+fn http_checks_every_redirect_again() {
     let port = web();
     let source = format!(
         r##"
@@ -4174,8 +4174,8 @@ fn https_server(spec: &str) {
 }
 
 #[test]
-fn q2_https_takes_only_a_certificate_that_the_system_trusts() {
-    let test = "q2_https_takes_only_a_certificate_that_the_system_trusts";
+fn https_takes_only_a_certificate_that_the_system_trusts() {
+    let test = "https_takes_only_a_certificate_that_the_system_trusts";
     if let Ok(spec) = std::env::var(HTTPS_CHILD) {
         return https_server(&spec);
     }
@@ -4221,7 +4221,7 @@ fn q2_https_takes_only_a_certificate_that_the_system_trusts() {
 }
 
 #[test]
-fn q2_a_plugin_has_16_connections_and_the_server_64() {
+fn a_plugin_has_16_connections_and_the_server_64() {
     let (port, _heard) = echo();
     let source = format!(
         r##"
@@ -4267,7 +4267,7 @@ fn q2_a_plugin_has_16_connections_and_the_server_64() {
 }
 
 #[test]
-fn q2_a_slow_server_times_out_and_a_long_answer_is_refused() {
+fn a_slow_server_times_out_and_a_long_answer_is_refused() {
     // Takes connections and never says a word.
     let silent = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
     let slow = silent.local_addr().expect("address").port();
@@ -4379,7 +4379,7 @@ impl Mysql {
 }
 
 #[test]
-fn o2_mariadb_gives_values_back_as_they_went_in() {
+fn mariadb_gives_values_back_as_they_went_in() {
     let Some(server) = Mysql::new_or_skip("o2_mariadb_values") else {
         return;
     };
@@ -4460,7 +4460,7 @@ fn o2_mariadb_gives_values_back_as_they_went_in() {
 }
 
 #[test]
-fn o2_mariadb_a_lost_connection_is_an_error_and_the_next_query_connects_again() {
+fn mariadb_a_lost_connection_is_an_error_and_the_next_query_connects_again() {
     let Some(server) = Mysql::new_or_skip("o2_mariadb_lost") else {
         return;
     };
@@ -4518,7 +4518,7 @@ fn o2_mariadb_a_lost_connection_is_an_error_and_the_next_query_connects_again() 
 }
 
 #[test]
-fn r1_a_library_passes_plain_values_and_turns_failures_into_errors() {
+fn a_library_passes_plain_values_and_turns_failures_into_errors() {
     let bank = r##"
         local kept = 0
         hl.provide('bank', {
@@ -4599,7 +4599,7 @@ fn r1_a_library_passes_plain_values_and_turns_failures_into_errors() {
 }
 
 #[test]
-fn r1_time_in_a_library_counts_for_its_provider() {
+fn time_in_a_library_counts_for_its_provider() {
     let library = r##"
         hl.provide('slow', { work = function()
           local x = 0
@@ -4636,7 +4636,7 @@ fn r1_time_in_a_library_counts_for_its_provider() {
 }
 
 #[test]
-fn i1_an_object_takes_another_class() {
+fn an_object_takes_another_class() {
     let source = r##"
         hl.timer(0.1, function()
           local e = hl.create_entity('info_target')
@@ -4664,7 +4664,7 @@ fn i1_an_object_takes_another_class() {
 }
 
 #[test]
-fn r1_needs_decide_the_order_and_a_circle_is_named() {
+fn needs_decide_the_order_and_a_circle_is_named() {
     let Some(game) = Game::new_or_skip("r1_order") else {
         return;
     };
@@ -4690,7 +4690,7 @@ fn r1_needs_decide_the_order_and_a_circle_is_named() {
 }
 
 #[test]
-fn r2_events_shared_values_and_the_list_of_plugins() {
+fn events_shared_values_and_the_list_of_plugins() {
     let first = r##"
         hl.plugin{ name = 'First', version = '1.2' }
         hl.on_event('buy', function(item, n)
@@ -4944,7 +4944,7 @@ end }
 "#;
 
 #[test]
-fn s1_a_bomb_that_explodes_in_a_decided_round_is_nobodys_damage() {
+fn a_bomb_that_explodes_in_a_decided_round_is_nobodys_damage() {
     if play::game_with_bots("s1_late_bomb").is_none() {
         return;
     }
@@ -4988,7 +4988,7 @@ fn s1_a_bomb_that_explodes_in_a_decided_round_is_nobodys_damage() {
 }
 
 #[test]
-fn s1_the_numbers_of_a_bot_game_equal_a_second_count_and_s2_ranks_stay() {
+fn the_numbers_of_a_bot_game_equal_a_second_count_and_s2_ranks_stay() {
     if play::game_with_bots("s1").is_none() {
         return;
     }
@@ -5036,7 +5036,7 @@ fn s1_the_numbers_of_a_bot_game_equal_a_second_count_and_s2_ranks_stay() {
 
     same_numbers(&lines, &["N ", "K ", "E "]);
 
-    // S2: the same table after a restart.
+    // The same table after a restart.
     let before = marked(&lines, "counted", "R ");
     assert!(!before.is_empty(), "{lines:?}");
     let mut server = game.start();
@@ -5056,7 +5056,7 @@ end
 "#;
 
 #[test]
-fn s1_plants_and_defusals_equal_a_second_count_from_the_log() {
+fn plants_and_defusals_equal_a_second_count_from_the_log() {
     if play::game_with_bots("s1_plants").is_none() {
         return;
     }
@@ -5138,7 +5138,7 @@ end }
 "#;
 
 #[test]
-fn s2_every_call_of_the_statistics_answers() {
+fn every_call_of_the_statistics_answers() {
     if play::game_with_bots("s2_calls").is_none() {
         return;
     }
@@ -5262,7 +5262,7 @@ end }
 "#;
 
 #[test]
-fn s1_a_grenade_counts_for_its_thrower_and_for_nobody_after_he_left() {
+fn a_grenade_counts_for_its_thrower_and_for_nobody_after_he_left() {
     if play::game_with_bots("s1_grenades").is_none() {
         return;
     }
@@ -5381,7 +5381,7 @@ end }
 "#;
 
 #[test]
-fn s1_a_defusal_and_one_that_is_broken_off_equal_the_log() {
+fn a_defusal_and_one_that_is_broken_off_equal_the_log() {
     if play::game_with_bots("s1_defuse").is_none() {
         return;
     }
@@ -5456,7 +5456,7 @@ end)
 /// A server that is killed writes nothing more: what is in the file while it runs is all
 /// that is left of it.
 #[test]
-fn s2_a_kill_is_on_the_disk_a_second_later_while_the_server_runs() {
+fn a_kill_is_on_the_disk_a_second_later_while_the_server_runs() {
     if play::game_with_bots("s2_disk").is_none() {
         return;
     }
@@ -5551,7 +5551,7 @@ fn buy_first(t: &mut Running) {
 }
 
 #[test]
-fn t12_an_item_of_another_plugin_is_bought_and_paid_once() {
+fn an_item_of_another_plugin_is_bought_and_paid_once() {
     let Some((_game, mut t)) = sharing("t12_buy", 1) else {
         eprintln!("skipped t12_buy: no bots or game folder");
         return;
@@ -5576,7 +5576,7 @@ fn t12_an_item_of_another_plugin_is_bought_and_paid_once() {
 }
 
 #[test]
-fn t12_a_listener_stops_an_item_and_nothing_is_paid() {
+fn a_listener_stops_an_item_and_nothing_is_paid() {
     let Some((_game, mut t)) = sharing("t12_stop", 1) else {
         eprintln!("skipped t12_stop: no bots or game folder");
         return;
@@ -5593,7 +5593,7 @@ fn t12_a_listener_stops_an_item_and_nothing_is_paid() {
 }
 
 #[test]
-fn t12_antidote_without_zombie_says_what_is_missing() {
+fn antidote_without_zombie_says_what_is_missing() {
     let Some(game) = Game::new_or_skip("t12_needs") else {
         return;
     };
@@ -5622,7 +5622,7 @@ fn antidotes_listed(t: &mut Running) -> usize {
 }
 
 #[test]
-fn t12_a_reload_registers_once_and_an_unload_takes_the_item_away() {
+fn a_reload_registers_once_and_an_unload_takes_the_item_away() {
     let Some((_game, mut t)) = sharing("t12_reload", 1) else {
         eprintln!("skipped t12_reload: no bots or game folder");
         return;
@@ -5655,7 +5655,7 @@ fn t12_a_reload_registers_once_and_an_unload_takes_the_item_away() {
 }
 
 #[test]
-fn t12_a_description_file_is_not_run_and_reloads_nothing() {
+fn a_description_file_is_not_run_and_reloads_nothing() {
     let Some(game) = Game::new_or_skip("t12_described") else {
         return;
     };
@@ -5678,7 +5678,7 @@ fn t12_a_description_file_is_not_run_and_reloads_nothing() {
 }
 
 #[test]
-fn t12_developer_mode_warns_once_when_the_description_differs() {
+fn developer_mode_warns_once_when_the_description_differs() {
     let Some(game) = Game::new_or_skip("t12_differs") else {
         return;
     };
@@ -5703,7 +5703,7 @@ fn t12_developer_mode_warns_once_when_the_description_differs() {
 }
 
 #[test]
-fn t12_an_admin_infects_and_a_zombie_hit_turns_a_human() {
+fn an_admin_infects_and_a_zombie_hit_turns_a_human() {
     let Some((_game, mut t)) = sharing("t12_hit", 2) else {
         eprintln!("skipped t12_hit: no bots or game folder");
         return;

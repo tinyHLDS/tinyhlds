@@ -58,17 +58,17 @@ fn run(test: &str, seconds: u32, mode: &str) {
 }
 
 #[test]
-fn t4_deathmatch_32_bots_for_a_minute() {
+fn deathmatch_32_bots_for_a_minute() {
     run("dm-bots-short", 60, "teams");
 }
 
 #[test]
 #[ignore = "ten minutes"]
-fn t4_deathmatch_32_bots_for_ten_minutes() {
+fn deathmatch_32_bots_for_ten_minutes() {
     run("dm-bots-long", 600, "teams");
 }
 
 #[test]
-fn t4_deathmatch_free_for_all_32_bots_for_a_minute() {
+fn deathmatch_free_for_all_32_bots_for_a_minute() {
     run("dm-bots-ffa", 60, "ffa");
 }

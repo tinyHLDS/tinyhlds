@@ -1,8 +1,7 @@
 //! C ABI for embedding tinyhlds in Android and iOS apps. The header is
 //! `include/tinyhlds.h`; every function here is declared there.
 //!
-//! Panics are caught at each entry point. Build with `--profile release-ffi`: the
-//! workspace release profile aborts on panic, which would skip the catch. Pointers are checked for null. A non-null
+//! Panics are caught at each entry point. Pointers are checked for null. A non-null
 //! pointer must point at a live value (a NUL-terminated string for the `*const c_char`
 //! arguments), and a `TinyHlds` handle is freed by `tinyhlds_stop` and must not be used
 //! after that.

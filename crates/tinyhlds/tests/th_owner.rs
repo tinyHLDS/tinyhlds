@@ -35,7 +35,7 @@ const QUICK: (&str, &str) = (
 );
 
 #[test]
-fn t5_a_fresh_server_with_one_steam_id_has_every_command_and_menu() {
+fn a_fresh_server_with_one_steam_id_has_every_command_and_menu() {
     let files = [OWNER_ONLY, VOUCH, QUICK];
     let Some(mut t) = Th::start_with("t5", &["owner", USER], &files, 32) else {
         return;
@@ -110,7 +110,7 @@ fn t5_a_fresh_server_with_one_steam_id_has_every_command_and_menu() {
 }
 
 #[test]
-fn t5_kick_and_ban_by_the_owner() {
+fn kick_and_ban_by_the_owner() {
     let files = [OWNER_ONLY, VOUCH];
     let Some(mut t) = Th::start_with("t5-ban", &["owner", "victim"], &files, 32) else {
         return;
@@ -126,7 +126,7 @@ fn t5_kick_and_ban_by_the_owner() {
 }
 
 #[test]
-fn t2_hostile_names_run_nothing_and_forge_no_line() {
+fn hostile_names_run_nothing_and_forge_no_line() {
     let Some(mut t) = Th::start("names", &[BOSS]) else {
         return;
     };
@@ -155,7 +155,7 @@ fn t2_hostile_names_run_nothing_and_forge_no_line() {
 }
 
 #[test]
-fn t2_admins_added_in_the_game_stay_and_only_rcon_adds_them() {
+fn admins_added_in_the_game_stay_and_only_rcon_adds_them() {
     let Some(mut t) = Th::start("add-admin", &[BOSS, MOD, USER]) else {
         return;
     };
@@ -206,7 +206,7 @@ fn t2_admins_added_in_the_game_stay_and_only_rcon_adds_them() {
 }
 
 #[test]
-fn t1_mode_two_keeps_out_who_is_not_listed() {
+fn mode_two_keeps_out_who_is_not_listed() {
     let mode = ("configs/plugins/admin.toml", "mode = 2\n");
     let Some(mut t) = Th::start_with("mode", &[BOSS], &[mode], 32) else {
         return;
@@ -222,7 +222,7 @@ fn t1_mode_two_keeps_out_who_is_not_listed() {
 }
 
 #[test]
-fn t5_broken_settings_say_so_and_open_no_rights() {
+fn broken_settings_say_so_and_open_no_rights() {
     let files = [
         ("configs/admins.toml", "[[admin\nsteam_id = "),
         (
@@ -248,7 +248,7 @@ fn t5_broken_settings_say_so_and_open_no_rights() {
 }
 
 #[test]
-fn t1_all_plugins_with_bots_stay_in_the_frame_budget() {
+fn all_plugins_with_bots_stay_in_the_frame_budget() {
     if play::game_with_bots("th-budget").is_none() {
         return;
     }
@@ -287,7 +287,7 @@ fn t1_all_plugins_with_bots_stay_in_the_frame_budget() {
 
 /// With the MariaDB or MySQL server of TINYHLDS_MYSQL, `mysql://user:password@address:port/db`.
 #[test]
-fn d6_th_sqladmins_reads_the_admins_of_a_mariadb() {
+fn th_sqladmins_reads_the_admins_of_a_mariadb() {
     let Ok(url) = std::env::var("TINYHLDS_MYSQL") else {
         eprintln!("skipped d6_th_sqladmins: TINYHLDS_MYSQL is not set");
         return;

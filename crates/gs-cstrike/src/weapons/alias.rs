@@ -115,10 +115,6 @@ pub(crate) fn alias_to_weapon_class(alias: &str) -> WeaponClass {
     row.map_or(WeaponClass::None, |r| r.1)
 }
 
-pub(crate) fn weapon_id_to_alias(id: i32) -> Option<&'static str> {
-    ALIASES.iter().find(|r| r.1 == id).map(|r| r.0)
-}
-
 pub(crate) fn weapon_class(id: i32) -> WeaponClass {
     ALIASES
         .iter()

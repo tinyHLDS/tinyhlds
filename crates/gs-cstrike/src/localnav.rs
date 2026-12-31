@@ -22,9 +22,6 @@ pub(crate) const MAX_NODES: usize = 100;
 pub(crate) const HOSTAGE_STEPSIZE: f32 = 26.0;
 /// MaxUnitZSlope.
 pub(crate) const MAX_UNIT_Z_SLOPE: f32 = 0.7;
-/// CONTENTS_LADDER.
-#[allow(dead_code)] // Only ladder_hit reads it.
-const CONTENTS_LADDER: i32 = -16;
 /// m_flStepSize's initial value (sv_stepsize by default).
 const DEFAULT_STEP_SIZE: f32 = 18.0;
 
@@ -78,12 +75,6 @@ fn add(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
 
 fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-/// Vector operator*(float), componentwise.
-#[allow(dead_code)] // Only ladder_hit calls it.
-fn scale(v: [f32; 3], k: f32) -> [f32; 3] {
-    [v[0] * k, v[1] * k, v[2] * k]
 }
 
 /// The value LocalNav adds to m_NodeValue for a search that ends with `count` nodes in use (the
@@ -632,38 +623,6 @@ impl LocalNav {
         true
     }
 
-    /// `tr` is the trace the step ended on, read before its own PathClear. `source` is unused in
-    /// the original and not taken. PathTraversable never calls this (only the slope and step
-    /// checks), so it is dead code here, as in the original.
-    #[allow(dead_code)]
-    pub(crate) fn ladder_traversable(
-        &mut self,
-        eng: &mut dyn EngineApi,
-        dest: &mut [f32; 3],
-        no_monsters: bool,
-        tr: &TraceResult,
-    ) -> bool {
-        let mut step_start = tr.end_pos;
-        let mut step_dest = step_start;
-        step_dest[2] += HOSTAGE_STEPSIZE;
-
-        let (clear, t) = self.path_clear_tr(eng, step_start, step_dest, no_monsters);
-        if !clear {
-            if t.start_solid {
-                return false;
-            }
-            if length_f64(unrounded(t.end_pos, step_start)) < 1.0 {
-                return false;
-            }
-        }
-
-        step_start = t.end_pos;
-        dest[2] = t.end_pos[2];
-
-        // the original returns the PathTraversAble enum as a BOOL: any kind but EMPTY is TRUE.
-        self.path_traversable(eng, step_start, dest, no_monsters) != PathTraversAble::Empty
-    }
-
     /// A step of at most one step height up and down, from `source` to `dest`.
     pub(crate) fn step_traversable(
         &mut self,
@@ -746,38 +705,6 @@ impl LocalNav {
         }
 
         false
-    }
-
-    /// Whether one of six points around the hit face is ladder contents. `source` and `dest` are
-    /// unused in the original and not taken here. The original never calls it.
-    #[allow(dead_code)]
-    pub(crate) fn ladder_hit(&self, eng: &mut dyn EngineApi, tr: &TraceResult) -> bool {
-        let neg_normal = [
-            -tr.plane_normal[0],
-            -tr.plane_normal[1],
-            -tr.plane_normal[2],
-        ];
-        let angles = vector_angles(neg_normal);
-        let [fwd, right, up] = gs_bsp::mathlib::angle_vectors(angles);
-
-        // The points are summed as the original does: end + fwd*15, then the right and up terms.
-        let at = |r: f32, u: f32| -> [f32; 3] {
-            let base = add(tr.end_pos, scale(fwd, 15.0));
-            let base = add(base, scale(right, r));
-            add(base, scale(up, u))
-        };
-        let points = [
-            at(0.0, 36.0),
-            at(0.0, -36.0),
-            at(16.0, 36.0),
-            at(-16.0, 36.0),
-            at(16.0, -36.0),
-            // the original's sixth point is the fourth one again.
-            at(-16.0, 36.0),
-        ];
-        points
-            .iter()
-            .any(|&p| eng.point_contents(p) == CONTENTS_LADDER)
     }
 }
 

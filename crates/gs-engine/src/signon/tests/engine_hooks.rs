@@ -31,10 +31,10 @@ macro_rules! watch {
     )*};
 }
 
-/// K1: each call of the engine reaches its chain once with its arguments, a handler that
+/// Each call of the engine reaches its chain once with its arguments, a handler that
 /// takes the call over stops the engine's own work, and its answer is the caller's.
 #[test]
-fn k1_every_engine_call_reaches_its_chain_and_takes_the_answer() {
+fn every_engine_call_reaches_its_chain_and_takes_the_answer() {
     let mut world = InWorld::new(Instant::now());
     let seen = Seen::default();
     let done = || Status::Supercede(());
@@ -129,10 +129,10 @@ fn k1_every_engine_call_reaches_its_chain_and_takes_the_answer() {
     }
 }
 
-/// K1: a handler's edit reaches the engine's own work, and one that cannot be kept is
+/// A handler's edit reaches the engine's own work, and one that cannot be kept is
 /// refused.
 #[test]
-fn k1_an_edited_argument_reaches_the_engine_and_a_wild_one_does_not() {
+fn an_edited_argument_reaches_the_engine_and_a_wild_one_does_not() {
     let mut world = InWorld::new(Instant::now());
     let hooks = &mut world.server.engine_hooks;
     hooks.set_origin.on_pre(PRIORITY_DEFAULT, |_, _, a| {
@@ -151,9 +151,9 @@ fn k1_an_edited_argument_reaches_the_engine_and_a_wild_one_does_not() {
     });
 }
 
-/// K1: the voice relay, lag compensation and a fatal error ask their chains.
+/// The voice relay, lag compensation and a fatal error ask their chains.
 #[test]
-fn k1_the_fatal_error_reaches_its_chain_once() {
+fn the_fatal_error_reaches_its_chain_once() {
     let mut world = InWorld::new(Instant::now());
     let seen = Seen::default();
     watch! {world, seen,
@@ -179,9 +179,9 @@ fn heard(handlers: impl FnOnce(&mut InWorld)) -> Vec<u8> {
     world.heard.clone()
 }
 
-/// K4: no handler and a handler that changes nothing send the same bytes.
+/// No handler and a handler that changes nothing send the same bytes.
 #[test]
-fn k4_an_idle_listener_sends_the_same_bytes() {
+fn an_idle_listener_sends_the_same_bytes() {
     let plain = heard(|_| {});
     assert!(!plain.is_empty());
     let idle = heard(|world| {
@@ -196,10 +196,10 @@ fn k4_an_idle_listener_sends_the_same_bytes() {
     assert_eq!(plain, idle);
 }
 
-/// K3: hiding or changing an object acts on the one player the handler names, and the
+/// Hiding or changing an object acts on the one player the handler names, and the
 /// same handler for another player leaves the packet as it was.
 #[test]
-fn k3_one_players_copy_of_an_object_is_changed_or_hidden() {
+fn one_players_copy_of_an_object_is_changed_or_hidden() {
     let plain = heard(|_| {});
     // The test game leaves every object out, so a handler that shows one adds it.
     let edit = |player: u16, shown: bool, amount: i32| {
@@ -242,9 +242,9 @@ fn k3_one_players_copy_of_an_object_is_changed_or_hidden() {
     assert_ne!(speed, plain);
 }
 
-/// K3: a player marked to see through its own body is told so in its own entry only.
+/// A player marked to see through its own body is told so in its own entry only.
 #[test]
-fn k3_a_player_behind_a_camera_sees_its_body_through() {
+fn a_player_behind_a_camera_sees_its_body_through() {
     let shown = |through: u16| {
         heard(move |world| {
             if through > 0 {

@@ -687,7 +687,7 @@ mod tests {
     // Symbolic links need a right that a Windows user lacks; `links_of_windows` is its pair.
     #[cfg(unix)]
     #[test]
-    fn o4_no_path_leaves_the_folder() {
+    fn no_path_leaves_the_folder() {
         let top = std::env::temp_dir().join(format!("th-files-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&top);
         let roots = Roots {
@@ -745,7 +745,7 @@ mod tests {
     }
 
     #[test]
-    fn o4_a_file_opened_for_writing_keeps_the_old_one_until_it_is_closed() {
+    fn a_file_opened_for_writing_keeps_the_old_one_until_it_is_closed() {
         let top = std::env::temp_dir().join(format!("th-atomic-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&top);
         let roots = Roots {

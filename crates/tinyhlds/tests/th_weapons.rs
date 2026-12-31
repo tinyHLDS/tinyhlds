@@ -68,7 +68,7 @@ fn buy(t: &mut Th, commands: &[&str]) {
 }
 
 #[test]
-fn t4_restrictions_check_right_and_argument() {
+fn restrictions_check_right_and_argument() {
     let Some(mut t) = Th::start("rest-rights", &[BOSS, MOD, USER]) else {
         return;
     };
@@ -98,7 +98,7 @@ fn t4_restrictions_check_right_and_argument() {
 }
 
 #[test]
-fn t4_a_restricted_weapon_cannot_be_had() {
+fn a_restricted_weapon_cannot_be_had() {
     let Some(mut t) = Th::start_with("rest-have", &[BOSS], &[ASK], 32) else {
         return;
     };
@@ -128,7 +128,7 @@ fn t4_a_restricted_weapon_cannot_be_had() {
 }
 
 #[test]
-fn t4_bots_get_no_restricted_weapon() {
+fn bots_get_no_restricted_weapon() {
     let Some(mut t) = Th::start_with("rest-bots", &[], &[ASK], 32) else {
         return;
     };

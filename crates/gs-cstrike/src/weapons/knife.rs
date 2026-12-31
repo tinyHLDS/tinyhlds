@@ -212,22 +212,6 @@ pub(crate) fn secondary_attack(
     }
 }
 
-/// A swing that is not the first of a click.
-#[allow(dead_code)] // The original never calls it either.
-pub(crate) fn swing_again(
-    game: &mut GameState,
-    actors: &mut Actors,
-    eng: &mut dyn EngineApi,
-    ent: u16,
-    item: u16,
-) {
-    swing(game, actors, eng, ent, item, false);
-}
-
-/// Its body is DecalGunshot, which CS leaves empty, so nothing needs to call it.
-#[allow(dead_code)]
-pub(crate) fn smack() {}
-
 /// The idle animation comes 20 seconds after the last one, and not while the shield is raised.
 pub(crate) fn weapon_idle(
     game: &mut GameState,

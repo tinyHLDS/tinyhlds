@@ -168,8 +168,8 @@ fn cvars(t: &mut Th) -> String {
 }
 
 #[test]
-fn t4_deathmatch_respawns_everybody_armed_and_unloaded_gives_the_game_back() {
-    let test = "t4_deathmatch_respawns_everybody_armed_and_unloaded_gives_the_game_back";
+fn deathmatch_respawns_everybody_armed_and_unloaded_gives_the_game_back() {
+    let test = "deathmatch_respawns_everybody_armed_and_unloaded_gives_the_game_back";
     if play::game_with_bots(test).is_none() {
         return;
     }
@@ -210,7 +210,7 @@ fn t4_deathmatch_respawns_everybody_armed_and_unloaded_gives_the_game_back() {
 }
 
 #[test]
-fn t4_deathmatch_gun_menus_spawn_place_and_protection() {
+fn deathmatch_gun_menus_spawn_place_and_protection() {
     let Some(mut t) = Th::start_with("dm-menu", &[BOSS], &[ASK, ON, PLACE], 8) else {
         return;
     };
@@ -262,7 +262,7 @@ fn t4_deathmatch_gun_menus_spawn_place_and_protection() {
 }
 
 #[test]
-fn t4_deathmatch_every_plugin_item_mode_and_packs() {
+fn deathmatch_every_plugin_item_mode_and_packs() {
     let settings = set(SETTINGS, "items", "enabled", "false", "true");
     let settings = set(&settings, "items", "drop_packs", "0", "2");
     let settings = set(&settings, "ffa", "enabled", "false", "true");

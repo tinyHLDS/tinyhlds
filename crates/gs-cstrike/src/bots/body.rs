@@ -700,11 +700,6 @@ pub fn active_weapon_ammo_ratio(state: &GameState, player: &Player) -> f32 {
     }
 }
 
-pub fn is_active_weapon_clip_empty(state: &GameState, player: &Player) -> bool {
-    let weapon = player.active.and_then(|item| state.weapons.get(item));
-    weapon.is_some_and(|weapon| weapon.clip == 0)
-}
-
 pub fn is_active_weapon_out_of_ammo(state: &GameState, player: &Player) -> bool {
     let weapon = player.active.and_then(|item| state.weapons.get(item));
     weapon.is_none_or(|weapon| weapon.clip == 0 && spare_ammo(player, weapon) <= 0)

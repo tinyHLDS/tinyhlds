@@ -330,7 +330,7 @@ mod tests {
     }
 
     #[test]
-    fn o2_dates_of_a_prepared_statement_read_as_the_text_of_the_server() {
+    fn dates_of_a_prepared_statement_read_as_the_text_of_the_server() {
         let text = |value, kind, decimals| match cell(value, kind, decimals) {
             Cell::Bytes(b) => String::from_utf8(b).expect("text"),
             _ => panic!("not a text"),
@@ -347,7 +347,7 @@ mod tests {
     }
 
     #[test]
-    fn o2_o3_mysql_sends_values_apart_from_the_query_and_hides_the_password() {
+    fn mysql_sends_values_apart_from_the_query_and_hides_the_password() {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
         let port = listener.local_addr().expect("an address").port();
         let (tx, seen) = channel();

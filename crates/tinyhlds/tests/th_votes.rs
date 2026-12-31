@@ -17,7 +17,7 @@ const QUICK: (&str, &str) = (
 );
 
 #[test]
-fn t2_votes_check_right_immunity_and_argument() {
+fn votes_check_right_immunity_and_argument() {
     let Some(mut t) = Th::start_with("vote-check", &[BOSS, MOD, USER], &[QUICK], 32) else {
         return;
     };
@@ -52,7 +52,7 @@ fn t2_votes_check_right_immunity_and_argument() {
 }
 
 #[test]
-fn t2_a_vote_counts_one_voice_for_each_who_is_still_there() {
+fn a_vote_counts_one_voice_for_each_who_is_still_there() {
     let Some(mut t) = Th::start_with("vote-count", &[BOSS, MOD, USER], &[QUICK], 32) else {
         return;
     };
@@ -79,7 +79,7 @@ fn t2_a_vote_counts_one_voice_for_each_who_is_still_there() {
 }
 
 #[test]
-fn t2_votekick_asks_the_admin_and_hits_only_that_connection() {
+fn votekick_asks_the_admin_and_hits_only_that_connection() {
     let Some(mut t) = Th::start_with("vote-kick", &[BOSS, MOD, USER], &[QUICK], 32) else {
         return;
     };
@@ -121,7 +121,7 @@ fn t2_votekick_asks_the_admin_and_hits_only_that_connection() {
 }
 
 #[test]
-fn t2_votemap_changes_the_map() {
+fn votemap_changes_the_map() {
     let Some(mut t) = Th::start_with("vote-map", &[BOSS], &[QUICK], 32) else {
         return;
     };

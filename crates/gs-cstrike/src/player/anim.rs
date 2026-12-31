@@ -197,23 +197,6 @@ pub(crate) fn lookup_sequence(model: Option<&Model>, label: &str) -> i32 {
         .map_or(ACT_INVALID, |i| i as i32)
 }
 
-/// The sequence with the most actweight for `activity`.
-#[allow(dead_code)] // The original never calls it either.
-pub(crate) fn lookup_activity_heaviest(model: Option<&Model>, activity: i32) -> i32 {
-    let Some(model) = model else {
-        return 0;
-    };
-    let mut weight = 0;
-    let mut seq = ACT_INVALID;
-    for (i, s) in model.sequences().iter().enumerate() {
-        if s.activity == activity && s.actweight > weight {
-            weight = s.actweight;
-            seq = i as i32;
-        }
-    }
-    seq
-}
-
 /// A sequence for `activity`, picked by actweight. A weighted pick draws once from the engine
 /// stream with the total weight; an unweighted pick draws a position among the matches. The draws
 /// are the original ones, in the same order.

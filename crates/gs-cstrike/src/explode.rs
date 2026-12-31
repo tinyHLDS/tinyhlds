@@ -1000,7 +1000,7 @@ mod tests {
     }
 
     #[test]
-    fn k1_body_target_is_the_point_a_blast_aims_at() {
+    fn body_target_is_the_point_a_blast_aims_at() {
         let mut state = GameState::default();
         let mut eng = crate::double::Double::new(16);
         let v = eng.ent_mut(1).expect("a player edict");
