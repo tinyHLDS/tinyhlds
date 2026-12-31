@@ -84,8 +84,7 @@
 //! criterion bench in `benches/chain.rs` measures a direct call, an empty
 //! chain and one native handler, each behind the same wrapper shape.
 //!
-//! The C ABI (tinyhlds-plugin-api) and the Lua bindings (gs-script) are made from the same
-//! hook table.
+//! The Lua bindings (gs-script) are made from the same hook table.
 
 pub use generated::{combat, engine, game_dll, ids, movement, net, studio};
 

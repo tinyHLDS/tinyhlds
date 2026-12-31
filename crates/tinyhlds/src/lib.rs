@@ -1,12 +1,6 @@
 //! Starts and stops a tinyhlds server in this process. The binary and the C ABI in
 //! `tinyhlds-ffi` both start through `start`.
 
-#[cfg(all(
-    feature = "dynplugins",
-    not(any(target_os = "linux", target_os = "android"))
-))]
-compile_error!("the dynplugins feature loads .so files, which needs Linux or Android");
-
 use gs_proto::text::Text as _;
 use std::fs::OpenOptions;
 use std::io::{self, BufReader, Write as _};
@@ -73,7 +67,7 @@ pub use gs_engine::terminal;
 use gs_engine::textconsole::ConsoleInput;
 use gs_engine::version::host_strings;
 use gs_hooks::surface::{CvarRef, GameDll};
-use gs_mod::{HostConfig, Plugin, PluginHost};
+use gs_mod::{HostConfig, PluginHost};
 
 /// The slots of an embedder's server that does not name a number.
 const DEFAULT_MAX_PLAYERS: u8 = 32;
@@ -154,11 +148,8 @@ pub struct Options {
     /// Make `<game>/addons/th` with its folders and default files where missing, and
     /// write its logs. The binary sets it.
     pub make_addons: bool,
-    /// A directory of `*.lua` script plugins, loaded in file name order after the native ones.
+    /// A directory of `*.lua` script plugins, loaded in file name order.
     pub scripts: Option<PathBuf>,
-    /// A directory of `*.so` C ABI plugins, loaded in file name order after the native
-    /// ones and before the scripts. Needs the `dynplugins` feature.
-    pub plugins: Option<PathBuf>,
 }
 
 /// The counters of the last map, and whether `_restart` asked to start the program again.
@@ -661,9 +652,6 @@ impl Boot {
         if opts.scripts.is_some() && !cfg!(feature = "scripts") {
             return Err("--scripts needs a build with the scripts feature".into());
         }
-        if opts.plugins.is_some() && !cfg!(feature = "dynplugins") {
-            return Err("--plugins needs a build with the dynplugins feature".into());
-        }
         let game = opts.game.clone().ok_or("the game folder is required")?;
         let folder = game
             .file_name()
@@ -844,7 +832,7 @@ impl Boot {
             boot.log_listening();
         }
         boot.flush_deferred_start_map_errors();
-        boot.load_plugins(opts)?;
+        boot.load_plugins(opts);
         Ok(boot)
     }
 
@@ -1020,31 +1008,12 @@ impl Boot {
         }
     }
 
-    /// Loads the native plugins, the C ABI plugins and the scripts, in this order.
-    fn load_plugins(&mut self, opts: &Options) -> Result<(), String> {
+    /// Loads the scripts of `--scripts`, then opens `addons/th`.
+    fn load_plugins(&mut self, opts: &Options) {
         let server = &mut self.server;
         let mut plugins = PluginHost::new(HostConfig::default(), Arc::clone(&self.log));
         plugins.set_actions(gs_cstrike::actions::begin);
         plugins.set_menus(gs_cstrike::actions::take_plugin_menu);
-        for plugin in native_plugins() {
-            let mut eng = LoadApi {
-                random: &mut server.random,
-                sv: &mut server.sv,
-                hooks: &server.engine_hooks,
-                cvars: &mut server.cvars,
-                console: &mut server.console,
-            };
-            plugins.load(
-                plugin,
-                &mut server.game_hooks,
-                &mut eng,
-                Some(server.game.combat_hooks_mut()),
-            )?;
-        }
-        #[cfg(feature = "dynplugins")]
-        if let Some(dir) = &opts.plugins {
-            load_dynplugins(dir, &mut plugins, server, &self.log);
-        }
         #[cfg(feature = "scripts")]
         if let Some(dir) = &opts.scripts {
             load_scripts(dir, &mut plugins, server, &self.log);
@@ -1056,11 +1025,10 @@ impl Boot {
             plugins.set_manager(Box::new(addons));
             server.console.add_th_command();
         }
-        #[cfg(not(any(feature = "dynplugins", feature = "scripts")))]
+        #[cfg(not(feature = "scripts"))]
         let _ = opts;
         server.apply_engine_edits();
         self.plugins = Box::new(plugins);
-        Ok(())
     }
 
     /// Runs the waiting console text with no map, up to a `map`, a `quit`, a `wait` or the
@@ -1620,21 +1588,8 @@ fn server_info(
     }
 }
 
-/// The native plugins the features compile in, loaded in this order.
-// Each push is behind a feature, so the list cannot be one vec![].
-#[allow(unused_mut, clippy::vec_init_then_push)]
-fn native_plugins() -> Vec<Box<dyn Plugin<Game>>> {
-    let mut list: Vec<Box<dyn Plugin<Game>>> = Vec::new();
-    #[cfg(feature = "example-hello")]
-    list.push(Box::new(example_hello::Hello::new()));
-    #[cfg(feature = "example-touchlog")]
-    list.push(Box::new(example_touchlog::TouchLog::new()));
-    list
-}
-
-/// Loads every `*.lua` in `dir` as a script plugin, in file name order, through the
-/// same host as the native plugins. A file that cannot be read or is refused is logged
-/// and skipped; the server keeps running.
+/// Loads every `*.lua` in `dir` as a script plugin, in file name order. A file that cannot be
+/// read or is refused is logged and skipped; the server keeps running.
 #[cfg(feature = "scripts")]
 fn load_scripts(dir: &Path, plugins: &mut PluginHost<Game>, server: &mut Server<Game>, log: &Sink) {
     let entries = match std::fs::read_dir(dir) {
@@ -1684,60 +1639,6 @@ fn load_scripts(dir: &Path, plugins: &mut PluginHost<Game>, server: &mut Server<
             Err(e) => log(
                 Level::Error,
                 &format!("tinyhlds: script {} skipped: {e}", path.display()),
-            ),
-        }
-    }
-}
-
-/// Loads every `*.so` in `dir` as a C ABI plugin, in file name order, through the same
-/// host as the native plugins. A file that cannot be opened or is refused is logged and
-/// skipped; the server keeps running.
-#[cfg(feature = "dynplugins")]
-fn load_dynplugins(
-    dir: &Path,
-    plugins: &mut PluginHost<Game>,
-    server: &mut Server<Game>,
-    log: &Sink,
-) {
-    let entries = match std::fs::read_dir(dir) {
-        Ok(entries) => entries,
-        Err(e) => {
-            log(
-                Level::Error,
-                &format!("tinyhlds: cannot read plugins dir {}: {e}", dir.display()),
-            );
-            return;
-        }
-    };
-    let mut files: Vec<PathBuf> = entries
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|x| x == "so"))
-        .collect();
-    files.sort();
-    for path in files {
-        let loaded = gs_mod::DynPlugin::open(&path).and_then(|plugin| {
-            let mut eng = LoadApi {
-                random: &mut server.random,
-                sv: &mut server.sv,
-                hooks: &server.engine_hooks,
-                cvars: &mut server.cvars,
-                console: &mut server.console,
-            };
-            plugins.load(
-                Box::new(plugin),
-                &mut server.game_hooks,
-                &mut eng,
-                Some(server.game.combat_hooks_mut()),
-            )
-        });
-        match loaded {
-            Ok(_) => log(
-                Level::Info,
-                &format!("tinyhlds: C plugin {} loaded", path.display()),
-            ),
-            Err(e) => log(
-                Level::Error,
-                &format!("tinyhlds: C plugin {} skipped: {e}", path.display()),
             ),
         }
     }

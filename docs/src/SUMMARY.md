@@ -38,7 +38,6 @@
 - [Errors and speed](mods/performance.md)
 - [Ready mods](mods/examples.md)
 - [Bringing your scripts over](mods/moving-over.md)
-- [Plugins in C and Rust](mods/native.md)
 
 # Lua API
 

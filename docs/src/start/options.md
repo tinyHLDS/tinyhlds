@@ -24,7 +24,6 @@ Options of tinyhlds alone:
 | `--send-workers <number>` | cores less 2, from 1 to 2 | Threads that prepare the data for the players. |
 | `--pin-sim <core>` | off | Keep the game on this processor core. |
 | `--scripts <folder>` | off | Also load every `.lua` file of a folder, to try scripts. |
-| `--plugins <folder>` | off | Load [C plugins](../mods/native.md). |
 | `--stats` | off | Print frame times. |
 
 ## Frames a second

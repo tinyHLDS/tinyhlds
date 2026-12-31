@@ -84,14 +84,14 @@ jobs:
         include:
           # An old Ubuntu, so that the Linux program runs on older systems too. Its MinGW is too
           # old for the SQLite in the Windows one.
-          - { system: linux, on: ubuntu-22.04, target: x86_64-unknown-linux-gnu, program: tinyhlds, features: "--features dynplugins" }
-          - { system: windows, on: ubuntu-24.04, target: x86_64-pc-windows-gnu, program: tinyhlds.exe, features: "" }
+          - { system: linux, on: ubuntu-22.04, target: x86_64-unknown-linux-gnu, program: tinyhlds }
+          - { system: windows, on: ubuntu-24.04, target: x86_64-pc-windows-gnu, program: tinyhlds.exe }
     steps:
       - uses: actions/checkout@v7
       - run: rustup target add ${{ matrix.target }}
       - if: matrix.system == 'windows'
         run: sudo apt-get update && sudo apt-get install -y mingw-w64
-      - run: cargo build --release --locked -p tinyhlds --target ${{ matrix.target }} ${{ matrix.features }}
+      - run: cargo build --release --locked -p tinyhlds --target ${{ matrix.target }}
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.system }}

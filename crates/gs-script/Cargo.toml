@@ -42,8 +42,6 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage
 
 [dev-dependencies]
 criterion = { version = "0.5", default-features = false }
-example-hello = { path = "../../plugins/example-hello" }
-example-touchlog = { path = "../../plugins/example-touchlog" }
 gs-mod = { path = "../gs-mod", features = ["testing"] }
 toml = "1"
 

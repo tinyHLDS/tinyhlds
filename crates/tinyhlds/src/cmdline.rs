@@ -110,7 +110,6 @@ fn take_own_options(args: Vec<String>, opts: &mut Options) -> Result<Vec<String>
                 opts.send_workers = Some(n);
             }
             "--scripts" => opts.scripts = Some(gs_proto::text::path(&value()?).into_owned()),
-            "--plugins" => opts.plugins = Some(gs_proto::text::path(&value()?).into_owned()),
             "--stats" => opts.stats = true,
             "--hlds-timing" => opts.hlds_timing = true,
             "--debug" => opts.debug = true,
@@ -376,10 +375,8 @@ mod tests {
 
     #[test]
     fn the_options_of_tinyhlds_take_their_values_out_of_the_line() {
-        let (options, hlds) =
-            read("--scripts s --plugins p +sv_gravity --stats --hlds-timing 400 --run-for 5");
+        let (options, hlds) = read("--scripts s +sv_gravity --stats --hlds-timing 400 --run-for 5");
         assert_eq!(options.scripts, Some(PathBuf::from("s")));
-        assert_eq!(options.plugins, Some(PathBuf::from("p")));
         assert!(options.stats && options.hlds_timing);
         assert!(!read("+map x").0.hlds_timing);
         assert_eq!(options.run_for, Some(5));

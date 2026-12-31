@@ -31,7 +31,7 @@ and `meta`: the workflow builds it with `TINYHLDS_VERSION` set to the name.
 |---|---|
 | `plugins/th` | `cstrike/addons/th`, without `configs`: the server writes those itself, so an update never replaces an owner's settings |
 | `dist/cstrike` | `cstrike` |
-| `plugins/scripts`, `plugins/example-c`, `include` | `modding` |
+| `plugins/scripts` | `modding` |
 
 To ship a new file with the next release, such as a sound, a model or a config, put it in
 `dist/cstrike` under the path it has in the game folder, for example
@@ -40,6 +40,6 @@ To ship a new file with the next release, such as a sound, a model or a config, 
 Try the packaging on your own computer:
 
 ```sh
-cargo build --release -p tinyhlds --features dynplugins
+cargo build --release -p tinyhlds
 scripts/package.py --version test --out target/dist --linux target/release/tinyhlds
 ```

@@ -98,3 +98,8 @@ and after the queued actions. So a read can be one tick old, and a player or a
 weapon made this instant cannot be read before the next copy. What an event
 hands you as an argument is always fresh, and a read after your own write gives
 the new value.
+
+A write to an entity works at once. A write to a player, a weapon or the rules is taken with
+the queued actions and wins over a change the game made in between; if the player or weapon is
+gone by then, nothing happens. A write with a wrong name, type or range is an error and changes
+nothing.

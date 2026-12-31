@@ -1,6 +1,6 @@
--- Counts touches per entity class, the same as plugins/example-touchlog. A touch counts
--- under the class of the entity that was touched. `say /touchstats` answers with one
--- chat line per class: "<class> <count>", in name order.
+-- Counts touches per entity class. A touch counts under the class of the entity that was
+-- touched. `say /touchstats` answers with one chat line per class: "<class> <count>", in name
+-- order.
 
 local counts = {}
 

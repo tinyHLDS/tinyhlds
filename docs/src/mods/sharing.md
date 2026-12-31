@@ -13,10 +13,6 @@ Inside an offered function, or a listener of an event, `hl.caller()` names the p
 called or fired. A `<library>.d.lua` file beside the script describes the library to
 editors; [A plugin others add to](library-example.md) is a whole example.
 
-C plugins cannot offer or use these libraries. They are not plugins of `addons/th`:
-they come from `--plugins`, load before the scripts and have no part in `needs` and
-`provides`.
-
 <!-- addon-example: bank | expect: bank: ready -->
 ```lua
 local money = {}

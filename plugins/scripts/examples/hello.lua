@@ -1,8 +1,6 @@
 -- /hellolua: answers the player with a chat line that counts the player's uses this map.
--- The same behaviour as plugins/example-hello, except two differences: the command is
--- /hellolua, so that both can be loaded at once, and the script API
--- has no edict serial, so an edict that is freed and reused keeps its count until the
--- next map. The native plugin keys its counts by edict and serial and does not.
+-- The count belongs to the player's number, so whoever takes a freed number goes on from its
+-- count until the next map.
 
 local uses = {}
 

@@ -1450,7 +1450,7 @@ pub trait EngineApi {
         Err("the server cannot do this now".to_string())
     }
     /// NET_SendPacket: `data` goes to `to`, client or not, after the queued actions of the
-    /// tick. At most 4037 bytes. For native plugins only: it is no action, so that a C or
+    /// tick. At most 4037 bytes. For native plugins only: it is no action, so that a
     /// Lua plugin cannot send to an arbitrary address.
     fn send_packet(&mut self, _to: SocketAddrV4, _data: &[u8]) -> Result<(), String> {
         Err("the server cannot do this now".to_string())

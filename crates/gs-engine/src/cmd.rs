@@ -436,7 +436,7 @@ pub enum Builtin {
     Listip,
     /// `writeip`: SV_WriteIP_f.
     Writeip,
-    /// `meta`: the native plugins. A tinyhlds command, not a port.
+    /// `meta`: the plugins. A tinyhlds command, not a port.
     Meta,
     /// `th`: script plugins. Added only where a manager runs.
     Th,

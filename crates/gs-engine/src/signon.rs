@@ -3431,7 +3431,7 @@ impl gs_hooks::surface::NavFile for crate::fs::NavFile {
     }
 }
 
-/// What the sim thread calls around each tick for the native plugins. The host lives
+/// What the sim thread calls around each tick for the plugins. The host lives
 /// in gs-mod, which depends on this crate, so the server sees only this trait.
 pub trait FrameHost<G>: Send {
     /// Runs the work a plugin finished off the sim thread. Called at the start of a
@@ -3650,7 +3650,7 @@ pub struct SignonServer<G: GameDll + GameView> {
     rules_gen: u64,
     /// Frame-phase histograms, on only with `--stats`.
     frame_stats: Option<FrameStats>,
-    /// The native plugin host, if any plugin is loaded.
+    /// The plugin host, if any plugin is loaded.
     plugins: Option<Box<dyn FrameHost<G>>>,
     /// The command console, if the server has one. See `ConsoleRun`.
     console: Option<ConsoleRun>,
@@ -5748,7 +5748,7 @@ impl<G: GameDll + GameView> SignonServer<G> {
         self
     }
 
-    /// Sets the native plugin host the tick pumps and ends each frame through.
+    /// Sets the plugin host the tick pumps and ends each frame through.
     pub fn with_plugins(mut self, host: Box<dyn FrameHost<G>>) -> Self {
         self.cvars.set_watch(host.cvar_watch());
         self.plugins = Some(host);

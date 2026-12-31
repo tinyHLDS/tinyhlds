@@ -79,42 +79,35 @@ args = [["ent", "u16"], ["kind", "i32"], ["frames", "i32"]]
 [[hook]]
 owner = "GameDll"
 method = "think"
-c_id = 1
 args = [["ent", "u16"]]
 
 [[hook]]
 owner = "GameDll"
 method = "start_frame"
-c_id = 2
 
 [[hook]]
 owner = "GameDll"
 method = "player_pre_think"
-c_id = 12
 args = [["ent", "u16"]]
 
 [[hook]]
 owner = "GameDll"
 method = "player_post_think"
-c_id = 13
 args = [["ent", "u16"]]
 
 [[hook]]
 owner = "GameDll"
 method = "cmd_start"
-c_id = 14
 args = [["ent", "u16"], ["seed", "u32"]]
 
 [[hook]]
 owner = "GameDll"
 method = "cmd_end"
-c_id = 15
 args = [["ent", "u16"]]
 
 [[hook]]
 owner = "GameDll"
 method = "client_kill"
-c_id = 16
 args = [["ent", "u16"]]
 
 [[hook]]
@@ -138,13 +131,11 @@ ret = "u32"
 [[hook]]
 owner = "GameDll"
 method = "key_value"
-c_id = 5
 args = [["ent", "u16"], ["key", "&str"], ["value", "&str"]]
 
 [[hook]]
 owner = "GameDll"
 method = "spawn"
-c_id = 6
 args = [["ent", "u16"]]
 ret = "bool"
 
@@ -162,7 +153,6 @@ ret = "Option<crate::surface::PlayerCmd>"
 [[hook]]
 owner = "GameDll"
 method = "server_activate"
-c_id = 7
 args = [["max_clients", "u8"]]
 
 [[hook]]
@@ -174,7 +164,6 @@ ret = "crate::surface::EntityState"
 [[hook]]
 owner = "GameDll"
 method = "client_command"
-c_id = 8
 args = [["ent", "u16"], ["cmd", "&str"]]
 ret = "bool"
 
@@ -199,7 +188,6 @@ ret = "Option<crate::surface::WeaponDataSet>"
 [[hook]]
 owner = "GameDll"
 method = "client_put_in_server"
-c_id = 9
 args = [["ent", "u16"]]
 
 [[hook]]
@@ -210,13 +198,11 @@ args = [["ent", "u16"]]
 [[hook]]
 owner = "GameDll"
 method = "client_disconnect"
-c_id = 10
 args = [["ent", "u16"]]
 
 [[hook]]
 owner = "GameDll"
 method = "server_deactivate"
-c_id = 11
 args = []
 
 [[hook]]
@@ -234,13 +220,11 @@ ret = "Option<[f32; 3]>"
 [[hook]]
 owner = "GameDll"
 method = "touch"
-c_id = 3
 args = [["touched", "u16"], ["other", "u16"]]
 
 [[hook]]
 owner = "GameDll"
 method = "blocked"
-c_id = 4
 args = [["pusher", "u16"], ["other", "u16"]]
 
 [[hook]]

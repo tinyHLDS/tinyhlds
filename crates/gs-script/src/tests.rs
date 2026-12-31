@@ -1,11 +1,9 @@
 //! What a script author sees: deadlines, the sandbox, load errors, Lua errors, and the
-//! example ports matching the native plugins on the MockEngine.
+//! examples matching the same plugins in Rust on the MockEngine.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use example_hello::Hello;
-use example_touchlog::TouchLog;
 use gs_engine::log::Sink;
 use gs_engine::signon::FrameHost;
 use gs_engine::spawn::{apply_edits, EngineHooks, GameHooks};
@@ -16,6 +14,13 @@ use gs_mod::testutil::MockEngine;
 use gs_mod::{HostConfig, PluginHost};
 
 use crate::ScriptPlugin;
+use hello::Hello;
+use touchlog::TouchLog;
+
+/// hello.lua written in Rust, to compare it with.
+mod hello;
+/// touchlog.lua written in Rust, to compare it with.
+mod touchlog;
 
 type Lines = Arc<Mutex<Vec<String>>>;
 
@@ -482,10 +487,10 @@ fn map_started(host: &mut PluginHost<()>, eng: &mut MockEngine) {
     host.map_start(eng);
 }
 
-/// hello.lua answers `/hellolua` as example-hello answers `/hello`, with the same bytes.
+/// hello.lua answers `/hellolua` as the Rust one answers `/hello`, with the same bytes.
 /// The two names differ so that both can be loaded; the test maps it back.
 #[test]
-fn hello_script_matches_example_hello_byte_for_byte() {
+fn hello_script_matches_the_rust_one_byte_for_byte() {
     let sequence = [
         (3u16, "say /hello"),
         (3, "say /hello"),
@@ -540,10 +545,10 @@ fn hello_script_matches_example_hello_byte_for_byte() {
     assert_eq!(native_msgs, script_msgs);
 }
 
-/// touchlog.lua counts the same classes as example-touchlog. Its `touchstats` command
+/// touchlog.lua counts the same classes as the Rust one. Its `touchstats` command
 /// reads the counts back as chat lines.
 #[test]
-fn touchlog_script_counts_the_same_classes_as_example_touchlog() {
+fn touchlog_script_counts_the_same_classes_as_the_rust_one() {
     let ent = |classname: &str| {
         Some(EntVars {
             classname: classname.to_string(),

@@ -23,7 +23,7 @@ pub struct PluginInfo {
     pub author: &'static str,
 }
 
-/// A native plugin. `G` is the game the host runs; a plugin that does not read
+/// A plugin. `G` is the game the host runs; a plugin that does not read
 /// game state can be generic over it.
 pub trait Plugin<G: 'static>: Send + 'static {
     fn info(&self) -> PluginInfo;

@@ -173,7 +173,6 @@ impl<'a, G: 'static> Registrar<'a, G> {
     ) {
         let ctl = Arc::clone(&self.ctl);
         let stat = self.ctl.stat("client_command");
-        let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
         self.commands.push((
             name.to_string(),
             Box::new(move |eng, ent, args| {
@@ -181,7 +180,6 @@ impl<'a, G: 'static> Registrar<'a, G> {
                     return Status::Ignored;
                 }
                 let t = Timer::start();
-                let _in = actions.enter();
                 let s = f(eng, ent, args);
                 ctl.charge(&stat, t.stop());
                 s
@@ -189,24 +187,22 @@ impl<'a, G: 'static> Registrar<'a, G> {
         ));
     }
 
-    /// Calls `f` with the player and the slot (1 to 10) when a client picks a slot of a
-    /// menu this plugin showed with `show_menu`. The pick does not reach the game.
     /// Whether this host has the Combat and movement hooks; without them a plugin that
     /// adds one fails to load.
     pub fn has_combat(&self) -> bool {
         self.combat.is_some()
     }
 
+    /// Calls `f` with the player and the slot (1 to 10) when a client picks a slot of a
+    /// menu this plugin showed with `show_menu`. The pick does not reach the game.
     pub fn on_menu_select(&mut self, f: impl Fn(&mut dyn EngineApi, u16, u8) + Send + 'static) {
         let ctl = Arc::clone(&self.ctl);
         let stat = self.ctl.stat("menu_select");
-        let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
         self.menus.push(Box::new(move |eng, ent, key| {
             if ctl.paused() {
                 return;
             }
             let t = Timer::start();
-            let _in = actions.enter();
             f(eng, ent, key);
             ctl.charge(&stat, t.stop());
         }));
@@ -235,13 +231,11 @@ macro_rules! hook_sites {
             ) -> HookId {
                 let gate = self.gate();
                 let stat = self.ctl.stat(stringify!($field));
-                let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
                 let id = self.hooks.$field.on_pre(priority, move |g, eng, a| {
                     if gate.shut() {
                         return Status::Ignored;
                     }
                     let t = Timer::start();
-                    let _in = actions.enter();
                     let s = f(g, eng, a);
                     gate.ctl.charge(&stat, t.stop());
                     s
@@ -261,13 +255,11 @@ macro_rules! hook_sites {
             ) -> HookId {
                 let gate = self.gate();
                 let stat = self.ctl.stat(stringify!($field));
-                let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
                 let id = self.hooks.$field.on_post(priority, move |g, eng, a, r| {
                     if gate.shut() {
                         return Status::Ignored;
                     }
                     let t = Timer::start();
-                    let _in = actions.enter();
                     let s = f(g, eng, a, r);
                     gate.ctl.charge(&stat, t.stop());
                     s
@@ -303,13 +295,11 @@ macro_rules! combat_sites {
                     return None;
                 };
                 let stat = self.ctl.stat(stringify!($field));
-                let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
                 let id = combat.$field.on_pre(priority, move |_, eng, a| {
                     if gate.shut() {
                         return Status::Ignored;
                     }
                     let t = Timer::start();
-                    let _in = actions.enter();
                     let s = f(eng, a);
                     gate.ctl.charge(&stat, t.stop());
                     s
@@ -333,13 +323,11 @@ macro_rules! combat_sites {
                     return None;
                 };
                 let stat = self.ctl.stat(stringify!($field));
-                let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
                 let id = combat.$field.on_post(priority, move |_, eng, a, r| {
                     if gate.shut() {
                         return Status::Ignored;
                     }
                     let t = Timer::start();
-                    let _in = actions.enter();
                     let s = f(eng, a, r);
                     gate.ctl.charge(&stat, t.stop());
                     s
@@ -373,7 +361,6 @@ macro_rules! movement_sites {
                     return None;
                 };
                 let stat = self.ctl.stat(stringify!($field));
-                let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
                 let id = combat.movement.$field.on_pre(priority, move |_, host, a| {
                     let Some(eng) = host.engine() else {
                         return Status::Ignored;
@@ -382,7 +369,6 @@ macro_rules! movement_sites {
                         return Status::Ignored;
                     }
                     let t = Timer::start();
-                    let _in = actions.enter();
                     let s = f(eng, a);
                     gate.ctl.charge(&stat, t.stop());
                     s
@@ -406,7 +392,6 @@ macro_rules! movement_sites {
                     return None;
                 };
                 let stat = self.ctl.stat(stringify!($field));
-                let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
                 let id = combat.movement.$field.on_post(priority, move |_, host, a, r| {
                     let Some(eng) = host.engine() else {
                         return Status::Ignored;
@@ -415,7 +400,6 @@ macro_rules! movement_sites {
                         return Status::Ignored;
                     }
                     let t = Timer::start();
-                    let _in = actions.enter();
                     let s = f(eng, a, r);
                     gate.ctl.charge(&stat, t.stop());
                     s
@@ -446,7 +430,6 @@ macro_rules! net_sites {
             ) -> HookId {
                 let gate = self.gate();
                 let stat = self.ctl.stat(stringify!($field));
-                let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
                 let id = HookId::reserve();
                 self.hooks.engine_edits.push(Box::new(move |h: &mut EngineHooks| {
                     h.$field.on_pre_as(id, priority, move |_, eng, a| {
@@ -454,7 +437,6 @@ macro_rules! net_sites {
                             return Status::Ignored;
                         }
                         let t = Timer::start();
-                        let _in = actions.enter();
                         let s = f(eng, a);
                         gate.ctl.charge(&stat, t.stop());
                         s
@@ -477,7 +459,6 @@ macro_rules! net_sites {
             ) -> HookId {
                 let gate = self.gate();
                 let stat = self.ctl.stat(stringify!($field));
-                let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
                 let id = HookId::reserve();
                 self.hooks.engine_edits.push(Box::new(move |h: &mut EngineHooks| {
                     h.$field.on_post_as(id, priority, move |_, eng, a, r| {
@@ -485,7 +466,6 @@ macro_rules! net_sites {
                             return Status::Ignored;
                         }
                         let t = Timer::start();
-                        let _in = actions.enter();
                         let s = f(eng, a, r);
                         gate.ctl.charge(&stat, t.stop());
                         s
@@ -532,7 +512,6 @@ macro_rules! ids_sites {
             ) -> HookId {
                 let gate = self.gate();
                 let stat = self.ctl.stat(stringify!($field));
-                let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
                 let id = HookId::reserve();
                 self.hooks.engine_edits.push(Box::new(move |h: &mut EngineHooks| {
                     h.$field.on_pre_as(id, priority, move |_, a| {
@@ -540,7 +519,6 @@ macro_rules! ids_sites {
                             return Status::Ignored;
                         }
                         let t = Timer::start();
-                        let _in = actions.enter();
                         let s = f(a);
                         gate.ctl.charge(&stat, t.stop());
                         s
@@ -563,7 +541,6 @@ macro_rules! ids_sites {
             ) -> HookId {
                 let gate = self.gate();
                 let stat = self.ctl.stat(stringify!($field));
-                let actions = Actions::new(Arc::clone(&self.hub), self.id, Arc::clone(&self.ctl));
                 let id = HookId::reserve();
                 self.hooks.engine_edits.push(Box::new(move |h: &mut EngineHooks| {
                     h.$field.on_post_as(id, priority, move |_, a, r| {
@@ -571,7 +548,6 @@ macro_rules! ids_sites {
                             return Status::Ignored;
                         }
                         let t = Timer::start();
-                        let _in = actions.enter();
                         let s = f(a, r);
                         gate.ctl.charge(&stat, t.stop());
                         s

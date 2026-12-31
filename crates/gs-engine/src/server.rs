@@ -64,7 +64,7 @@ pub struct Config<G> {
     pub signon: SignonData,
     /// Log the client commands sign-on logs, to stderr.
     pub debug: bool,
-    /// The native plugin host, pumped and ended by each tick.
+    /// The plugin host, pumped and ended by each tick.
     pub plugins: Option<Box<dyn FrameHost<G>>>,
     /// The command console the sim thread runs each tick, if any.
     pub console: Option<ConsoleRun>,

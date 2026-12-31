@@ -23,8 +23,6 @@ build is made on Linux with MinGW (`mingw-w64` and the target `x86_64-pc-windows
 |---|---|---|
 | `scripts` | on | Lua plugins |
 | `database` | on | `hl.database`, with SQLite and MySQL |
-| `dynplugins` | off | [C plugins](../mods/native.md) from `--plugins` (Linux) |
-| `plugins` | off | the Rust example plugins |
 | `mimalloc` | off | another memory allocator |
 
 ## Other systems
@@ -39,7 +37,7 @@ build is made on Linux with MinGW (`mingw-w64` and the target `x86_64-pc-windows
 | `aarch64-linux-android` | Android |
 | `aarch64-apple-ios` | iOS (the library only) |
 
-A static file cannot load C plugins or the Steam library. The comments at the top of the
+A static file cannot load the Steam library. The comments at the top of the
 script name the tools it needs. The Android app is in `platform/android`, with its own
 README.
 

@@ -15,7 +15,7 @@ use gs_hooks::actions::Action;
 use gs_hooks::surface::{CvarHandle, EngineApi};
 use gs_hooks::{CombatHooks, HookId, Status, PRIORITY_DEFAULT};
 
-use crate::actions::{Actions, Hub};
+use crate::actions::Hub;
 use crate::clock::{self, Timer};
 use crate::ctl::Ctl;
 use crate::jobs::{Done, JobPool, Workers};
@@ -97,7 +97,7 @@ pub trait Manager<G: 'static>: Send + 'static {
     ) -> String;
 }
 
-/// The loaded native plugins, owned by the sim thread beside the game's hooks.
+/// The loaded plugins, owned by the sim thread beside the game's hooks.
 pub struct PluginHost<G: 'static> {
     slots: Vec<Slot<G>>,
     next: u16,
@@ -230,12 +230,8 @@ impl<G: 'static> PluginHost<G> {
             self.log.clone(),
             Arc::clone(&self.hub),
         );
-        let actions = reg.actions();
         self.hub.loading.store(true, Relaxed);
-        let loaded = {
-            let _in = actions.enter();
-            plugin.load(&mut reg)
-        };
+        let loaded = plugin.load(&mut reg);
         self.hub.loading.store(false, Relaxed);
         let Registrar {
             removers,
@@ -401,9 +397,7 @@ impl<G: 'static> PluginHost<G> {
             if slot.ctl.paused() {
                 continue;
             }
-            let actions = Actions::new(Arc::clone(&self.hub), slot.id, Arc::clone(&slot.ctl));
             let t = Timer::start();
-            let _in = actions.enter();
             slot.plugin.map_start(eng);
             slot.ctl.charge_time(t.stop());
         }
@@ -415,9 +409,7 @@ impl<G: 'static> PluginHost<G> {
             if slot.ctl.paused() {
                 continue;
             }
-            let actions = Actions::new(Arc::clone(&self.hub), slot.id, Arc::clone(&slot.ctl));
             let t = Timer::start();
-            let _in = actions.enter();
             slot.plugin.map_end(eng);
             slot.ctl.charge_time(t.stop());
         }
@@ -444,9 +436,7 @@ impl<G: 'static> PluginHost<G> {
             if slot.ctl.paused() {
                 continue;
             }
-            let actions = Actions::new(Arc::clone(&self.hub), slot.id, Arc::clone(&slot.ctl));
             let t = Timer::start();
-            let _in = actions.enter();
             (done.run)(eng);
             slot.ctl.charge_time(t.stop());
         }

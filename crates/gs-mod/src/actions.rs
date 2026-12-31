@@ -5,7 +5,6 @@
 //! physics and before the messages of the tick go to the clients. An action whose hooks
 //! ask for another action counts one level deeper, up to [`MAX_DEPTH`].
 
-use std::cell::Cell;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -95,37 +94,9 @@ pub struct Actions {
     pub(crate) ctl: Arc<Ctl>,
 }
 
-thread_local! {
-    static CURRENT: Cell<*const Actions> = const { Cell::new(std::ptr::null()) };
-}
-
-/// Restores the previous plugin when a call of a plugin ends.
-pub(crate) struct Entered<'a>(*const Actions, std::marker::PhantomData<&'a Actions>);
-
-impl Drop for Entered<'_> {
-    fn drop(&mut self) {
-        CURRENT.set(self.0);
-    }
-}
-
 impl Actions {
     pub(crate) fn new(hub: Arc<Hub>, id: PluginId, ctl: Arc<Ctl>) -> Actions {
         Actions { hub, id, ctl }
-    }
-
-    /// Marks this plugin as the running one until the answer drops, for the C calls,
-    /// which name no plugin.
-    pub(crate) fn enter(&self) -> Entered<'_> {
-        Entered(CURRENT.replace(self), std::marker::PhantomData)
-    }
-
-    /// The plugin whose code runs now on this thread.
-    #[cfg(any(target_os = "linux", target_os = "android"))]
-    pub(crate) fn current() -> Option<Actions> {
-        let p = CURRENT.get();
-        // SAFETY: a non-null pointer is set by `enter`, whose guard borrows the handle
-        // and clears the pointer before that borrow ends.
-        unsafe { p.as_ref() }.cloned()
     }
 
     /// Runs or queues `action`. An error says which argument is wrong.
@@ -264,10 +235,7 @@ impl Hub {
                 continue;
             };
             let started = clock::Timer::start();
-            {
-                let _in = who.enter();
-                f(eng, &who);
-            }
+            f(eng, &who);
             who.ctl.charge_time(started.stop());
             let mut t = lock(&self.timers);
             let clock = t.clock;
@@ -317,10 +285,7 @@ impl Hub {
                 // What the listener asks for counts one level deeper.
                 self.depth.store(depth, Relaxed);
                 let started = clock::Timer::start();
-                {
-                    let _in = who.enter();
-                    f(eng, &who, change);
-                }
+                f(eng, &who, change);
                 who.ctl.charge_time(started.stop());
                 self.depth.store(0, Relaxed);
                 // Gone when the listener removed itself.

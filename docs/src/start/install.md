@@ -27,7 +27,7 @@ archive has these parts:
 | `tinyhlds` | the server |
 | `cstrike/addons/th` | the ready plugins |
 | `cstrike/game.cfg`, `game_init.cfg`, `BotProfile.db` | game settings and the bots |
-| `modding` | examples, editor help and the C header, for writing mods |
+| `modding` | examples and editor help, for writing mods |
 
 You can also [build it yourself](../contributing/building.md).
 

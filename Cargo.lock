@@ -445,24 +445,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
-name = "example-hello"
-version = "0.1.0"
-dependencies = [
- "gs-engine",
- "gs-hooks",
- "gs-mod",
-]
-
-[[package]]
-name = "example-touchlog"
-version = "0.1.0"
-dependencies = [
- "gs-engine",
- "gs-hooks",
- "gs-mod",
-]
-
-[[package]]
 name = "fallible-iterator"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -636,12 +618,10 @@ dependencies = [
 name = "gs-mod"
 version = "0.1.0"
 dependencies = [
- "criterion",
  "gs-engine",
  "gs-hooks",
  "gs-proto",
  "libc",
- "tinyhlds-plugin-api",
 ]
 
 [[package]]
@@ -681,8 +661,6 @@ version = "0.1.0"
 dependencies = [
  "crc32fast",
  "criterion",
- "example-hello",
- "example-touchlog",
  "gs-bsp",
  "gs-engine",
  "gs-hooks",
@@ -1863,8 +1841,6 @@ dependencies = [
 name = "tinyhlds"
 version = "0.1.0"
 dependencies = [
- "example-hello",
- "example-touchlog",
  "gs-cstrike",
  "gs-engine",
  "gs-hooks",
@@ -1884,14 +1860,6 @@ name = "tinyhlds-ffi"
 version = "0.1.0"
 dependencies = [
  "tinyhlds",
-]
-
-[[package]]
-name = "tinyhlds-plugin-api"
-version = "0.1.0"
-dependencies = [
- "serde",
- "toml",
 ]
 
 [[package]]

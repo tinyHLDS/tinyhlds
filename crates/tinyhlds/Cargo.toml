@@ -9,16 +9,10 @@ publish = false
 default = ["scripts", "database"]
 # Sets the global allocator to mimalloc. Off by default; see docs/src/contributing/speed.md.
 mimalloc = ["dep:mimalloc"]
-# The native plugins compiled in. `plugins` selects both examples.
-example-hello = ["dep:example-hello"]
-example-touchlog = ["dep:example-touchlog"]
-plugins = ["example-hello", "example-touchlog"]
 # Lua script plugins from `<game>/addons/th` and `--scripts DIR` (docs/src/mods).
 scripts = ["dep:gs-script"]
 # `hl.database` in scripts: SQLite, built in, and MySQL servers.
 database = ["gs-script?/database"]
-# C ABI plugins (`.so`) from `--plugins DIR`, dlopen'd. Off by default; Linux only.
-dynplugins = []
 
 [dependencies]
 gs-cstrike = { path = "../gs-cstrike" }
@@ -26,8 +20,6 @@ gs-engine = { path = "../gs-engine" }
 gs-hooks = { path = "../gs-hooks" }
 gs-mod = { path = "../gs-mod" }
 gs-proto = { path = "../gs-proto" }
-example-hello = { path = "../../plugins/example-hello", optional = true }
-example-touchlog = { path = "../../plugins/example-touchlog", optional = true }
 gs-script = { path = "../gs-script", optional = true, default-features = false }
 mimalloc = { version = "0.1", optional = true }
 

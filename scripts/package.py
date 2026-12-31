@@ -32,7 +32,7 @@ How to install, start and write mods:
 https://tinyhlds.github.io/tinyhlds/
 
 cstrike   copy it into the server folder: plugins, game settings, bots
-modding   examples, editor help and the C header, for writing your own mods
+modding   examples and editor help, for writing your own mods
 
 Your own settings are in cstrike/addons/th/configs. The server writes that folder on its first
 start, and it is not in this archive, so an update leaves it alone.
@@ -57,15 +57,13 @@ def content():
     plugins = tree("plugins/th", "cstrike/addons/th")
     files |= {k: v for k, v in plugins.items() if not k.startswith("cstrike/addons/th/configs/")}
     files |= tree("plugins/scripts", "modding")
-    files |= tree("plugins/example-c", "modding/example-c")
-    files |= tree("include", "modding/include")
     files |= {name: ROOT / name for name in ("LICENSE", "NOTICE.md")}
     return files
 
 
 def third_party(target):
     """The licenses of the libraries inside the program for one system."""
-    cmd = ["cargo", "metadata", "--format-version", "1", "--locked", "--features", "dynplugins"]
+    cmd = ["cargo", "metadata", "--format-version", "1", "--locked"]
     data = json.loads(subprocess.check_output([*cmd, "--filter-platform", target], cwd=ROOT))
     packages = {p["id"]: p for p in data["packages"]}
     nodes = {n["id"]: n for n in data["resolve"]["nodes"]}

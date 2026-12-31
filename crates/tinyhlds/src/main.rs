@@ -15,7 +15,7 @@ use tinyhlds::{start, terminal, Level, SYS_ERROR_EXIT};
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 const USAGE: &str =
-    "usage: tinyhlds [-game DIR] [-port N] [-maxplayers N] [--game DIR] [--pin-sim CORE] [--send-workers N] [--stats] [--hlds-timing] [--debug] [--scripts DIR] [--plugins DIR] [+maxfps N] [+command value]...
+    "usage: tinyhlds [-game DIR] [-port N] [-maxplayers N] [--game DIR] [--pin-sim CORE] [--send-workers N] [--stats] [--hlds-timing] [--debug] [--scripts DIR] [+maxfps N] [+command value]...
        tinyhlds --version | --help | -h
        The - options and + commands are the ones of hlds_linux. An unknown one is ignored.
        +maxfps N: N frames a second, in place of sys_ticrate

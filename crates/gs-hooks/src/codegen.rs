@@ -47,10 +47,6 @@ struct HookSpec {
     fixed: Vec<String>,
     #[serde(default = "unit")]
     ret: String,
-    /// The C ABI hook id, read by tinyhlds-plugin-api's build.rs. Ignored here.
-    #[serde(default)]
-    #[allow(dead_code)]
-    c_id: Option<u32>,
 }
 
 fn unit() -> String {

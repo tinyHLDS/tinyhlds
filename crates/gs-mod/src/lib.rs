@@ -1,4 +1,4 @@
-//! The native plugin host.
+//! The plugin host. The Lua plugins of gs-script run on it.
 //!
 //! A plugin is a value that registers its handlers in `load`. The host owns
 //! the plugins on the sim thread and keeps, for each one, the handles of the
@@ -19,8 +19,6 @@ mod actions;
 mod bench;
 mod clock;
 mod ctl;
-#[cfg(any(target_os = "linux", target_os = "android"))]
-mod dynlib;
 mod host;
 mod jobs;
 mod plugin;
@@ -31,8 +29,6 @@ mod side;
 pub mod testutil;
 
 pub use actions::{Actions, CvarFn, TimerFn, MAX_DEPTH};
-#[cfg(any(target_os = "linux", target_os = "android"))]
-pub use dynlib::DynPlugin;
 pub use gs_hooks::{HookId, Priority, Status};
 pub use host::{Ctx, HostConfig, Manager, PluginHost};
 pub use jobs::JobPool;

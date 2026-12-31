@@ -1,8 +1,7 @@
 # Game data plugins read and write by name.
 #
 # crates/gs-hooks/build.rs generates the accessors of gs_hooks::gamedata from this
-# file, and crates/tinyhlds-plugin-api/build.rs the ids of the C header. The id of a
-# row is its place here: add rows at the end.
+# file.
 #
 # [[entity]]  one field of the entvars.
 #   name    what plugins call it.

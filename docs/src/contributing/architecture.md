@@ -17,9 +17,8 @@ crates/
   gs-proto             packets: bits, deltas, checksums; no input or output
   gs-nav               the map knowledge of bots and hostages
   gs-hooks             the border between engine, game and plugins
-  gs-mod               the plugin host, for Rust and C plugins
+  gs-mod               the plugin host: hooks, timers, time limits
   gs-script            Lua plugins and everything in the hl table
-  tinyhlds-plugin-api  the C interface (include/tinyhlds_plugin.h)
   gs-steam             the connection to Steam
   gs-identity          who a player is
   gs-voice             voice conversion
@@ -47,9 +46,7 @@ The engine and the game do not know each other. Both sides speak through two tra
 ## Events
 
 `hooks.toml` has one row for every step a plugin can watch. The build makes a typed chain from
-each row, for Rust, C and Lua at once, so an event that exists for one exists for all (a few
-exceptions are named in [Plugins in C and Rust](../mods/native.md)). A step with no listener
-costs one check.
+each row, and Lua plugins listen to it as `hl.on_...`. A step with no listener costs one check.
 
 A plugin cannot change the game while the game is in the middle of a step. What it asks for is
 queued and done at a fixed point of the frame. This is why an action "happens a moment later".
