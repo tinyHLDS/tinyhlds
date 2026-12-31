@@ -1,8 +1,10 @@
 name: release
 
-# Builds the server for Windows and Linux and publishes it with the plugins, by hand: Actions
-# tab, Run workflow. docs/src/contributing/releases.md explains it.
+# Builds the server for Windows and Linux and publishes it with the plugins: on the first day of
+# each month when something changed, and by hand. docs/src/contributing/releases.md explains it.
 on:
+  schedule:
+    - cron: "0 6 1 * *"
   workflow_dispatch:
     inputs:
       version:
@@ -29,6 +31,7 @@ jobs:
     outputs:
       version: ${{ steps.name.outputs.version }}
       last: ${{ steps.name.outputs.last }}
+      go: ${{ steps.name.outputs.go }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,10 +52,17 @@ jobs:
             echo "::error::A version looks like v2027.01.01"
             exit 1
           fi
-          { echo "version=$version"; echo "last=$last"; } >> "$GITHUB_OUTPUT"
+          go=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$last" ] &&
+             [ "$(git rev-parse "$last^{commit}")" = "$GITHUB_SHA" ]; then
+            echo "Nothing changed since $last: no release."
+            go=false
+          fi
+          { echo "version=$version"; echo "last=$last"; echo "go=$go"; } >> "$GITHUB_OUTPUT"
 
   check:
     needs: plan
+    if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -64,6 +74,7 @@ jobs:
 
   build:
     needs: plan
+    if: needs.plan.outputs.go == 'true'
     env:
       TINYHLDS_VERSION: ${{ needs.plan.outputs.version }}
     runs-on: ${{ matrix.on }}
@@ -107,7 +118,7 @@ jobs:
         with:
           name: release
           path: dist-out
-      - if: inputs.publish
+      - if: github.event_name == 'schedule' || inputs.publish
         run: |
           cat > notes.md <<'TEXT'
           | Download | For |

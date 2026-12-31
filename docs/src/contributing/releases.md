@@ -14,8 +14,10 @@ The Linux build runs on any system with glibc 2.35 or later (Ubuntu 22.04, Debia
 
 ## When
 
-A release is made by hand: open the Actions tab, choose `release` and press "Run workflow". Leave
-the version empty for the usual name. Switch "Publish it" off to only try the build.
+The `release` workflow runs on the first day of each month, and makes no release when nothing has
+changed since the last one. To release at another time, open the Actions tab, choose `release` and
+press "Run workflow". Leave the version empty for the usual name. Switch "Publish it" off to only
+try the build.
 
 A release is named by its date, such as `v2027.01.01`; a second one on the same day gets `-2`.
 The text of a release lists the changes since the last one.
