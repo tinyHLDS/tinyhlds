@@ -19,6 +19,7 @@ mod cmds;
 mod data;
 mod db;
 mod extras;
+mod fast;
 mod files;
 mod geo;
 mod helpers;

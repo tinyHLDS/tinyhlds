@@ -64,8 +64,8 @@ use crate::cvars::{engine_cvar, Cvars, HOST_KILLTIME, SV_CHEATS, SYS_TIMESCALE};
 use crate::decals;
 use crate::dlfile;
 use crate::edict::{
-    find_by_string, find_in_sphere, BackwardsBounds, Edict, EdictTable, FL_PROXY, MOVETYPE_FOLLOW,
-    MOVETYPE_NOCLIP, MOVETYPE_NONE, MOVETYPE_WALK,
+    entities_in_sphere, find_by_string, find_in_sphere, BackwardsBounds, Edict, EdictTable,
+    FL_PROXY, MOVETYPE_FOLLOW, MOVETYPE_NOCLIP, MOVETYPE_NONE, MOVETYPE_WALK,
 };
 use crate::entity_image::{baseline_state, entity_image, ENTITY_IMAGE_MAX};
 use crate::events::EventRecord;
@@ -2036,6 +2036,12 @@ impl SignonApi<'_> {
         self.msgs.print_notices(self.user_msgs, self.cvars);
     }
 
+    /// Whether a slot holds a client that is in the game, or a fake one.
+    fn is_client(&self, slot: usize) -> bool {
+        self.active.get(slot).copied().unwrap_or(false)
+            || self.infos.get(slot).is_some_and(|info| info.fake)
+    }
+
     /// Whether edict `ent` belongs to a fake client.
     fn is_fake(&self, ent: u16) -> bool {
         usize::from(ent)
@@ -2681,6 +2687,48 @@ impl EngineApi for SignonApi<'_> {
         })
     }
 
+    fn is_plain(&self, call: gs_hooks::surface::HostCall) -> bool {
+        use gs_hooks::surface::HostCall;
+        let hooks = gs_hooks::NetState::net_hooks(self);
+        match call {
+            HostCall::TraceLine => hooks.trace_line.is_empty(),
+            HostCall::Near => hooks.find_entity_in_sphere.is_empty(),
+            HostCall::PointContents => hooks.point_contents.is_empty(),
+            HostCall::Message(kind) => !self.cvars.taps.wants(kind),
+        }
+    }
+
+    fn info_bytes(&self, client: u16, key: &[u8]) -> Option<&[u8]> {
+        if !gs_hooks::NetState::net_hooks(self)
+            .info_key_value
+            .is_empty()
+        {
+            return None;
+        }
+        let slot = slot_of(client, self.max_clients)?;
+        Some(info_value_for_key(&self.infos[slot].ident.userinfo, key))
+    }
+
+    fn entities_in_sphere(&mut self, start: u16, org: [f32; 3], radius: f32) -> Vec<u16> {
+        let hooks = gs_hooks::NetState::net_hooks(self);
+        if hooks.find_entity_in_sphere.is_empty() {
+            return entities_in_sphere(
+                &*self.edicts,
+                |slot| self.is_client(slot),
+                Some(start),
+                org,
+                radius,
+            )
+            .collect();
+        }
+        let (mut out, mut at) = (Vec::new(), start);
+        while let Some(e) = self.find_entity_in_sphere(Some(at), org, radius) {
+            out.push(e);
+            at = e;
+        }
+        out
+    }
+
     fn trace_line(
         &mut self,
         start: [f32; 3],
@@ -3174,10 +3222,7 @@ impl SignonApi<'_> {
     ) -> Option<u16> {
         find_in_sphere(
             &*self.edicts,
-            |slot| {
-                self.active.get(slot).copied().unwrap_or(false)
-                    || self.infos.get(slot).is_some_and(|info| info.fake)
-            },
+            |slot| self.is_client(slot),
             start,
             org,
             radius,

@@ -184,10 +184,15 @@ pub fn generate(text: &str) -> Result<String, String> {
                 format!("if let Value::{kind}(x) = x {{ {place} = x }}"),
             ),
         };
+        let text = match kind {
+            "Text" => format!("|v| Some(&{place})"),
+            _ => "|_| None".to_string(),
+        };
         let number = |n: Option<f64>, or: &str| n.map_or(or.to_string(), |n| format!("{n:?}"));
         rows.push_str(&format!(
             "Field {{ name: {name:?}, kind: Kind::{kind}, read_only: {:?}, min: {}, max: {}, \
-             mask: {:?}, rule: Rule::{rule}, get: |v| {get}, put: |v, x| {put} }},\n",
+             mask: {:?}, rule: Rule::{rule}, get: |v| {get}, text: {text}, \
+             put: |v, x| {put} }},\n",
             r.ro,
             number(r.min, "-MAX_NUMBER"),
             number(r.max, "MAX_NUMBER"),

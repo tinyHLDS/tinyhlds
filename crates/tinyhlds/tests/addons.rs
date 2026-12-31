@@ -4599,6 +4599,52 @@ fn a_library_passes_plain_values_and_turns_failures_into_errors() {
 }
 
 #[test]
+fn handles_and_words_in_use_follow_a_reload() {
+    // Called often enough that all of it runs as compiled code before the reload.
+    let user = r##"
+        local words, asked = hl.use('words'), hl.event('ask')
+        local last
+        hl.on_start_frame(function()
+          local now
+          for i = 1, 60 do
+            local ok, said = pcall(words.say, 'x')
+            local answers = asked:fire(i)
+            local first = answers[1] and answers[1].value or 'none'
+            now = (ok and said or 'gone') .. ' ' .. first .. ' ' .. hl.t(0, 'word')
+          end
+          if now ~= last then hl.log('heard ' .. now) last = now end
+        end)
+    "##;
+    let words = |n: u32| {
+        format!(
+            "hl.provide('words', {{ say = function(s) return s .. {n} end }})
+             hl.on_event('ask', function(i) return 'answer{n}' end)"
+        )
+    };
+    let Some(game) = Game::new_or_skip("r1_reload") else {
+        return;
+    };
+    game.plugin("user", user);
+    game.plugin("words", &words(1));
+    game.write("lang/en.toml", "word = \"yes\"\n");
+    game.write("lang/de.toml", "word = \"ja\"\n");
+    let mut t = game.start();
+    t.wait("heard x1 answer1 yes");
+    t.run();
+    game.plugin("words", &words(2));
+    t.console("th reload words");
+    t.wait("heard x2 answer2 yes");
+    t.run();
+    game.write("configs/th.toml", "language = \"de\"\n");
+    t.console("th reload configs");
+    t.wait("heard x2 answer2 ja");
+    t.run();
+    t.console("th pause words");
+    t.wait("none ja");
+    t.stop();
+}
+
+#[test]
 fn time_in_a_library_counts_for_its_provider() {
     let library = r##"
         hl.provide('slow', { work = function()

@@ -15,6 +15,9 @@ pub const PLAYER_BASE: usize = 1000;
 /// The ids of [`WEAPON`] rows start here.
 pub const WEAPON_BASE: usize = 2000;
 
+/// The most players a server has.
+pub const MAX_CLIENTS: usize = 32;
+
 /// One row of the player, weapon and rules groups of `gamedata.toml`. A bool is an `Int`.
 pub struct Data {
     pub name: &'static str,
@@ -201,6 +204,8 @@ pub fn rules_set(eng: &mut dyn EngineApi, id: usize, value: Value) -> Result<Act
     Ok(queued(0, 0, RULES_BASE + id, &value))
 }
 
+use std::sync::OnceLock;
+
 use crate::actions::{Action, Value, MAX_TEXT};
 use crate::surface::{EngineApi, EntVars};
 
@@ -263,6 +268,8 @@ pub struct Field {
     pub mask: Option<i32>,
     pub rule: Rule,
     get: fn(&EntVars) -> Value,
+    /// The text of a text row, borrowed.
+    text: fn(&EntVars) -> Option<&str>,
     put: fn(&mut EntVars, Value),
 }
 
@@ -319,6 +326,188 @@ pub fn get(eng: &dyn EngineApi, e: u16, id: usize) -> Result<Value, String> {
     }
     let field = row(id)?;
     Ok((field.get)(vars(eng, e)?))
+}
+
+/// The words of player or weapon row `id` of the live subject at `e`, without a message
+/// for what is missing.
+fn quick(eng: &dyn EngineApi, e: u16, id: usize) -> Option<(&Subject, u32)> {
+    let data = eng.plugin_data()?;
+    let (list, i) = match id.checked_sub(WEAPON_BASE) {
+        Some(i) => (&data.weapons, i),
+        None => (&data.players, id - PLAYER_BASE),
+    };
+    let s = list.get(usize::from(e)).filter(|s| s.live)?;
+    let same = identity(eng, e, id < WEAPON_BASE) == Some(s.identity);
+    same.then_some((s, *s.values.get(i)?))
+}
+
+/// Which players [`EngineApi::players`] lists.
+pub struct Players {
+    /// Alive or not. One without data of the game is not alive.
+    pub alive: Option<bool>,
+    /// The number of the team.
+    pub team: Option<i32>,
+    /// Also those who have no data of the game yet.
+    pub connecting: bool,
+}
+
+/// What [`EngineApi::players`] does. Generic, so that an engine's own reads need no
+/// call each.
+pub(crate) fn players(
+    eng: &(impl EngineApi + ?Sized),
+    ask: &Players,
+    out: &mut [u8; MAX_CLIENTS],
+) -> usize {
+    static TEAM: OnceLock<Option<usize>> = OnceLock::new();
+    let team = *TEAM.get_or_init(|| PLAYER.iter().position(|row| row.name == "player_team"));
+    let data = eng.plugin_data().map_or(&[][..], |data| &data.players);
+    let mut count = 0;
+    for p in 1..=eng.max_clients().min(MAX_CLIENTS as u16) {
+        let subject = data.get(usize::from(p)).filter(|s| s.live);
+        if subject.is_none() && !ask.connecting {
+            continue;
+        }
+        let userid = eng.player_userid(p);
+        let subject = subject.filter(|s| s.identity == userid && !s.values.is_empty());
+        if userid <= 0 || subject.is_none() && !ask.connecting {
+            continue;
+        }
+        if let Some(alive) = ask.alive {
+            let vars = subject.and_then(|_| eng.ent(p));
+            if vars.is_some_and(|v| v.health > 0.0 && v.deadflag == 0) != alive {
+                continue;
+            }
+        }
+        if ask.team.is_some() {
+            let theirs = subject.and_then(|s| s.values.get(team?));
+            if theirs.map(|bits| *bits as i32) != ask.team {
+                continue;
+            }
+        }
+        out[count] = p as u8;
+        count += 1;
+    }
+    count
+}
+
+/// What a write that [`put_number`] or [`put_vector`] took still needs.
+pub enum Put {
+    Done,
+    /// The game takes the value from this action, which is checked.
+    Queue(Action),
+}
+
+/// The row of a write that is no more than a value: it runs nothing of the engine and
+/// nothing of a plugin, and has only its range to check.
+fn plain_row(e: u16, id: usize) -> Option<&'static Field> {
+    let plain =
+        |f: &&Field| e != 0 && f.rule == Rule::None && f.read_only.is_none() && f.mask.is_none();
+    FIELDS.get(id).filter(plain)
+}
+
+/// [`set`] of a row that is one number and has no rule. None leaves everything as it was,
+/// for [`set`] to do or to refuse.
+pub fn put_number(eng: &mut dyn EngineApi, e: u16, id: usize, n: f64) -> Option<Put> {
+    let whole = |n: f64| Some(n as i32).filter(|&i| f64::from(i) == n);
+    if id >= PLAYER_BASE {
+        let (_, i, row) = data_row(id)?;
+        if row.read_only.is_some() {
+            return None;
+        }
+        let bits = match row.kind {
+            Kind::Num => (n as f32).to_bits(),
+            Kind::Int => whole(n)? as u32,
+            _ => return None,
+        };
+        let x = if row.kind == Kind::Num {
+            f64::from(n as f32)
+        } else {
+            n
+        };
+        if !(row.min..=row.max).contains(&x) {
+            return None;
+        }
+        let identity = quick(eng, e, id)?.0.identity;
+        let data = eng.plugin_data_mut()?;
+        let list = if id >= WEAPON_BASE {
+            &mut data.weapons
+        } else {
+            &mut data.players
+        };
+        *list.get_mut(usize::from(e))?.values.get_mut(i)? = bits;
+        return Some(Put::Queue(Action::SetData {
+            ent: e,
+            identity,
+            field: id as i32,
+            bits: bits as i32,
+        }));
+    }
+    let field = plain_row(e, id)?;
+    let value = match field.kind {
+        Kind::Num => {
+            let x = n as f32;
+            let fits = x.is_finite() && (field.min..=field.max).contains(&f64::from(x));
+            fits.then_some(Value::Num(x))?
+        }
+        Kind::Int => {
+            let x = whole(n)?;
+            let ranged = field.min > -MAX_NUMBER || field.max < MAX_NUMBER;
+            (!ranged || (field.min..=field.max).contains(&n)).then_some(Value::Int(x))?
+        }
+        _ => return None,
+    };
+    (field.put)(eng.ent_mut(e)?, value);
+    Some(Put::Done)
+}
+
+/// [`put_number`] of a row that is a vector.
+pub fn put_vector(eng: &mut dyn EngineApi, e: u16, id: usize, v: [f32; 3]) -> Option<()> {
+    let field = plain_row(e, id).filter(|f| f.kind == Kind::Vec3)?;
+    let fits = |c: f32| c.is_finite() && (field.min..=field.max).contains(&f64::from(c));
+    if !v.into_iter().all(fits) {
+        return None;
+    }
+    (field.put)(eng.ent_mut(e)?, Value::Vec3(v));
+    Some(())
+}
+
+/// [`get`] of a row that is one number, None for whatever else [`get`] answers.
+pub fn get_number(eng: &dyn EngineApi, e: u16, id: usize) -> Option<f64> {
+    if id < PLAYER_BASE {
+        return match (FIELDS.get(id)?.get)(eng.ent(e)?) {
+            Value::Num(n) => Some(f64::from(n)),
+            Value::Int(n) => Some(f64::from(n)),
+            _ => None,
+        };
+    }
+    let (_, _, row) = data_row(id)?;
+    let (_, bits) = quick(eng, e, id)?;
+    match row.kind {
+        Kind::Num => Some(f64::from(f32::from_bits(bits))),
+        Kind::Text => None,
+        _ => Some(f64::from(bits as i32)),
+    }
+}
+
+/// [`get`] of a row that is a vector.
+pub fn get_vector(eng: &dyn EngineApi, e: u16, id: usize) -> Option<[f32; 3]> {
+    match (FIELDS.get(id)?.get)(eng.ent(e)?) {
+        Value::Vec3(v) => Some(v),
+        _ => None,
+    }
+}
+
+/// [`get`] of a row that is a text, borrowed.
+pub fn get_text(eng: &dyn EngineApi, e: u16, id: usize) -> Option<&str> {
+    if id < PLAYER_BASE {
+        return (FIELDS.get(id)?.text)(eng.ent(e)?);
+    }
+    let (_, _, row) = data_row(id)?;
+    let (s, bits) = quick(eng, e, id)?;
+    if row.kind != Kind::Text {
+        return None;
+    }
+    s.texts.get(bits as usize).map(String::as_str)
 }
 
 /// The value in the field's type, or why the row refuses it for entity `e`.

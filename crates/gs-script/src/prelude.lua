@@ -46,6 +46,7 @@ end
 -- Players.
 
 local TEAMS = { "t", "ct", "spectator" }
+local TEAM_NUMBERS = { t = 1, ct = 2, spectator = 3 }
 
 function hl.player_info(player)
   local i = core.info(player)
@@ -85,7 +86,26 @@ local function fits(p, filter, playing, part)
   return part == nil or i.name:lower():find(part, 1, true) ~= nil
 end
 
-function hl.players(filter)
+-- Whether the filter asks no more than what `core.players` knows.
+-- The `...` here and below: see fast.lua.
+local function is_simple(f, ...)
+  return (f.alive == nil or f.alive == true or f.alive == false)
+    and f.bot == nil and f.userid == nil and f.name == nil and f.part == nil and f.hltv == nil
+    and f.steam_id == nil and f.ip == nil and (f.team == nil or TEAM_NUMBERS[f.team] ~= nil)
+end
+
+local quick_players = core.players
+
+function hl.players(filter, ...)
+  if quick_players then
+    local list
+    if filter == nil then
+      list = quick_players()
+    elseif is_simple(filter) then
+      list = quick_players(filter.alive, filter.team and TEAM_NUMBERS[filter.team], filter.connecting)
+    end
+    if list then return list end
+  end
   filter = filter or {}
   local part = filter.part and filter.part:lower()
   local list = {}
@@ -189,7 +209,11 @@ end
 function hl.weapon_info(which)
   local w = WEAPONS[type(which) == "string" and which:lower() or which]
   if not w then return nil end
-  return { id = w.id, name = w.name, alias = w.alias, cost = w.cost, class = w.class, slot = w.slot }
+  -- Constants first: `fast.lua` says why.
+  local copy = { id = 0, name = "", alias = "", cost = 0, class = "", slot = 0 }
+  copy.id, copy.name, copy.alias = w.id, w.name, w.alias
+  copy.cost, copy.class, copy.slot = w.cost, w.class, w.slot
+  return copy
 end
 
 function hl.find_by_owner(classname, owner)
@@ -220,9 +244,25 @@ local function minus(a, b) return { a[1] - b[1], a[2] - b[2], a[3] - b[3] } end
 
 function hl.length(v) return length(v) end
 
-function hl.distance(a, b) return length(minus(point(a), point(b))) end
+local function coordinates(p)
+  if type(p) == "table" then return p[1], p[2], p[3] end
+  return get(p, "origin")
+end
+
+function hl.distance(a, b)
+  local ax, ay, az = coordinates(a)
+  local bx, by, bz = coordinates(b)
+  local x, y, z = ax - bx, ay - by, az - bz
+  return sqrt(x * x + y * y + z * z)
+end
+
+local quick_forward = core.forward
 
 function hl.velocity_by_aim(ent, speed)
+  if quick_forward then
+    local x, y, z = quick_forward(ent)
+    if x then return { x * speed, y * speed, z * speed } end
+  end
   local f = angle_vectors(vec(ent, "v_angle"))
   return { f[1] * speed, f[2] * speed, f[3] * speed }
 end
@@ -609,16 +649,29 @@ end
 
 local own_phrases, own_count = {}, 0
 
+-- The phrases of the languages that have any: the files are read once.
+local file_phrases = {}
+
 local function phrase(code, key)
-  local o = own_phrases[code]
-  if o and o[key] then return o[key] end
-  local f = core.phrases(code)
-  return f and f[key]
+  local own = own_phrases[code]
+  if own and own[key] then return own[key] end
+  local file = file_phrases[code]
+  if file == nil then
+    file = core.phrases(code) or false
+    file_phrases[code] = file
+  end
+  return file and file[key] or nil
 end
 
+-- `core.settings` is there for compiled code only.
+local language_set, set_at = nil, nil
+
 local function default_language()
+  local at = core.settings and core.settings()
+  if at and at == set_at then return language_set end
   local d = core.setting("language")
-  return type(d) == "string" and d:lower() or "en"
+  language_set, set_at = type(d) == "string" and d:lower() or "en", at
+  return language_set
 end
 
 function hl.languages()
@@ -636,7 +689,13 @@ function hl.languages()
 end
 
 function hl.has_language(code)
-  return core.phrases(code) ~= nil or own_phrases[code] ~= nil
+  if own_phrases[code] ~= nil then return true end
+  local file = file_phrases[code]
+  if file == nil then
+    file = core.phrases(code) or false
+    file_phrases[code] = file
+  end
+  return file ~= false
 end
 
 function hl.has_phrase(key, code)
@@ -658,22 +717,51 @@ end
 
 function hl.language(player)
   if player ~= 0 then
-    local code = core.user_info(player, "lang"):lower()
-    if code ~= "" and hl.has_language(code) then return code end
+    local code = core.user_info(player, "lang")
+    if code ~= "" then
+      code = code:lower()
+      if hl.has_language(code) then return code end
+    end
   end
   return default_language()
 end
 
+-- A text with places, as { text, name, text, name, ..., text }.
+local MAX_TEMPLATES = 512
+local templates, template_count = {}, 0
+
+local function template(text)
+  local parts, at = {}, 1
+  for from, name, to in text:gmatch("(){([%w_]+)}()") do
+    parts[#parts + 1], parts[#parts + 2] = text:sub(at, from - 1), name
+    at = to
+  end
+  parts[#parts + 1] = text:sub(at)
+  if template_count == MAX_TEMPLATES then templates, template_count = {}, 0 end
+  templates[text], template_count = parts, template_count + 1
+  return parts
+end
+
 local function translate(code, key, ...)
   local text = phrase(code, key) or phrase(default_language(), key) or phrase("en", key) or key
+  if type(text) == "number" then text = tostring(text) end
+  if not text:find("{", 1, true) then return text end
   local args, n = { ... }, select("#", ...)
   local named = n == 1 and type(args[1]) == "table" and args[1]
-  return (text:gsub("{([%w_]+)}", function(name)
-    local v
+  local parts = templates[text] or template(text)
+  local out = parts[1]
+  for i = 2, #parts, 2 do
+    local name, v = parts[i], nil
     if named then v = named[tonumber(name) or name] else v = args[tonumber(name)] end
-    if v == nil then return nil end
-    return (tostring(v):gsub("[%z\1-\4]", ""))
-  end))
+    if v == nil then
+      v = "{" .. name .. "}"
+    else
+      v = tostring(v)
+      if v:find("[%z\1-\4]") then v = v:gsub("[%z\1-\4]", "") end
+    end
+    out = out .. v .. parts[i + 1]
+  end
+  return out
 end
 
 function hl.t(player, key, ...)
@@ -1196,7 +1284,7 @@ function hl.player_menu(spec)
 end
 
 -- A menu is built and drawn once for a key: the JIT would cost more than it saves.
-for _, fn in ipairs({ hl.players, hl.player_info, hl.player_menu, hl.menu, Menu.show, render,
+for _, fn in ipairs({ hl.player_info, hl.player_menu, hl.menu, Menu.show, render,
   item_text, allowed, label, cut }) do
   core.interpret(fn)
 end

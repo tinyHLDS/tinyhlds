@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 
 use luajit_sys::*;
 use regex::bytes::{Captures, Regex, RegexBuilder};
+use regex_automata::util::{primitives::NonMaxUsize, syntax};
+use regex_automata::{meta, Anchored, Input};
 use sha2::Digest;
 
 use crate::api::{arg_bytes, guarded_raw};
@@ -26,20 +28,119 @@ const MAX_OUTPUT: usize = 1 << 20;
 const MAX_TIME: Duration = Duration::from_millis(5);
 
 #[derive(Default)]
-pub(crate) struct Compiled(VecDeque<(Vec<u8>, Vec<u8>, Arc<Regex>)>);
+pub(crate) struct Compiled {
+    list: VecDeque<Expression>,
+    /// Where [`Compiled::find`] found the last one.
+    last: usize,
+}
+
+struct Expression {
+    pattern: Vec<u8>,
+    flags: Vec<u8>,
+    re: Arc<Regex>,
+    /// The same expression for [`Compiled::find`].
+    quick: Option<Quick>,
+    /// Whether a group has a name.
+    named: bool,
+}
+
+impl Expression {
+    fn is(&self, pattern: &[u8], flags: &[u8]) -> bool {
+        self.pattern == pattern && self.flags == flags
+    }
+}
 
 impl Compiled {
     fn get(&mut self, pattern: &[u8], flags: &[u8]) -> Result<Arc<Regex>, String> {
-        if let Some((.., re)) = self.0.iter().find(|k| k.0 == pattern && k.1 == flags) {
-            return Ok(Arc::clone(re));
+        if let Some(kept) = self.list.iter().find(|k| k.is(pattern, flags)) {
+            return Ok(Arc::clone(&kept.re));
         }
         let re = Arc::new(compile(pattern, flags)?);
-        if self.0.len() >= MAX_KEPT {
-            self.0.pop_front();
+        if self.list.len() >= MAX_KEPT {
+            self.list.pop_front();
         }
-        self.0
-            .push_back((pattern.to_vec(), flags.to_vec(), Arc::clone(&re)));
+        self.list.push_back(Expression {
+            pattern: pattern.to_vec(),
+            flags: flags.to_vec(),
+            named: re.capture_names().flatten().next().is_some(),
+            quick: Quick::new(pattern, flags),
+            re: Arc::clone(&re),
+        });
         Ok(re)
+    }
+
+    /// Puts the places of the match in `text` from its byte `start`, counted from 1, into
+    /// `spans`, -1 for a group that took no part. The count of the groups, 0 for no match.
+    /// None when it is not compiled, a group has a name, or something does not fit.
+    pub(crate) fn find(
+        &mut self,
+        pattern: &[u8],
+        flags: &[u8],
+        text: &[u8],
+        start: f64,
+        spans: &mut [i32],
+    ) -> Option<usize> {
+        if !(self.list.get(self.last)).is_some_and(|k| k.is(pattern, flags)) {
+            self.last = self.list.iter().position(|k| k.is(pattern, flags))?;
+        }
+        let kept = self.list.get_mut(self.last)?;
+        if kept.named || text.len() > MAX_SUBJECT {
+            return None;
+        }
+        let Quick { re, cache, slots } = kept.quick.as_mut()?;
+        let spans = spans.get_mut(..slots.len())?;
+        let start = (start.max(0.0) as usize).saturating_sub(1);
+        if start > text.len() {
+            return Some(0);
+        }
+        // A match at the start is the first one there is, and looking for that alone takes
+        // half the time.
+        let rest = Input::new(text).range(start..);
+        let here = rest.clone().anchored(Anchored::Yes);
+        if re.search_slots_with(cache, &here, slots).is_none()
+            && re.search_slots_with(cache, &rest, slots).is_none()
+        {
+            return Some(0);
+        }
+        for (span, slot) in spans.iter_mut().zip(slots.iter()) {
+            *span = slot.map_or(-1, |at| at.get() as i32);
+        }
+        Some(slots.len() / 2)
+    }
+}
+
+/// An expression with its own working memory, which `Regex` would borrow for each search.
+struct Quick {
+    re: meta::Regex,
+    cache: meta::Cache,
+    /// The places of the last match.
+    slots: Vec<Option<NonMaxUsize>>,
+}
+
+impl Quick {
+    /// None for a pattern that [`compile`] refuses. The settings are those `Regex` has.
+    fn new(pattern: &[u8], flags: &[u8]) -> Option<Self> {
+        let has = |flag| flags.contains(&flag);
+        let config = meta::Config::new()
+            .utf8_empty(false)
+            .nfa_size_limit(Some(MAX_COMPILED))
+            .hybrid_cache_capacity(MAX_COMPILED);
+        let syntax = syntax::Config::new()
+            .utf8(false)
+            .nest_limit(50)
+            .case_insensitive(has(b'i'))
+            .multi_line(has(b'm'))
+            .dot_matches_new_line(has(b's'))
+            .ignore_whitespace(has(b'x'))
+            .swap_greed(has(b'U'));
+        let re = (meta::Builder::new().configure(config).syntax(syntax))
+            .build(std::str::from_utf8(pattern).ok()?)
+            .ok()?;
+        Some(Self {
+            cache: re.create_cache(),
+            slots: vec![None; re.group_info().slot_len()],
+            re,
+        })
     }
 }
 

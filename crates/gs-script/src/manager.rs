@@ -5,6 +5,7 @@ use gs_proto::text::Text as _;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
 use gs_engine::log::{Level, Sink};
@@ -132,6 +133,7 @@ pub(crate) struct Addon {
     pub(crate) geo: crate::geo::Geo,
     /// The texts of `addons/th/lang`.
     phrases: Mutex<Arc<crate::lang::Phrases>>,
+    settings: AtomicU32,
 }
 
 /// Who may do what, and the players' command rates.
@@ -266,6 +268,11 @@ impl Addon {
         let phrases = self.shared_phrases();
         let found = codes.iter().find_map(|c| phrases.get(*c)?.get(key));
         found.cloned()
+    }
+
+    /// A number that changes each time the TOML files are read.
+    pub(crate) fn settings_read(&self) -> u32 {
+        self.settings.load(Relaxed)
     }
 
     pub(crate) fn doc(&self, path: &str) -> Option<Doc> {
@@ -454,6 +461,7 @@ impl Addon {
         }
         docs.remove("configs/admins.toml");
         self.shared().docs = docs;
+        self.settings.fetch_add(1, Relaxed);
         self.read_admins();
         if let Some(files) = &self.files {
             let mut limits = Limits::default();
@@ -591,6 +599,7 @@ impl Addons {
             peers: Default::default(),
             geo: Default::default(),
             phrases: Default::default(),
+            settings: Default::default(),
         });
         addon.geo.start(&addon.root.join("data"));
         Some(Addons {
@@ -738,14 +747,11 @@ impl Addons {
             commands.extend(l.rt.command_infos().into_iter().map(|c| (name, c)));
             cvars.extend(l.rt.cvar_records().into_iter().map(|c| (name, c)));
         }
-        *crate::hub::lock(&self.addon.peers.list) = self
-            .loaded
-            .iter()
-            .map(|l| crate::peers::Peer {
-                name: l.name.clone(),
-                rt: Arc::downgrade(&l.rt),
-            })
-            .collect();
+        let list = self.loaded.iter().map(|l| crate::peers::Peer {
+            name: crate::intern(&l.name),
+            rt: Arc::downgrade(&l.rt),
+        });
+        self.addon.peers.set(list.collect());
         *crate::hub::lock(&self.addon.peers.failed) = self.failed.clone();
         let mut shared = self.addon.shared();
         shared.loaded = self.loaded.iter().map(|l| l.name.clone()).collect();

@@ -26,5 +26,6 @@ pub(crate) unsafe fn prelude(l: *mut lua_State, host: *mut HostState) -> bool {
         lua_pushcclosure(l, f, 1 as c_int);
         lua_setfield(l, -2, name.as_ptr());
     }
+    crate::fast::share(l);
     lua_pcall(l, 2, 0, 0) == 0
 }

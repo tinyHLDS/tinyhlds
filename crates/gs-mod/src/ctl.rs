@@ -24,6 +24,12 @@ pub(crate) struct Ctl {
     hooks: Mutex<Vec<(&'static str, Arc<HookStat>)>>,
 }
 
+/// Adds to a counter that only the sim thread writes, so no locked instruction is needed.
+#[inline]
+fn add(counter: &AtomicU64, n: u64) {
+    counter.store(counter.load(Relaxed).wrapping_add(n), Relaxed);
+}
+
 impl Ctl {
     #[inline]
     pub(crate) fn paused(&self) -> bool {
@@ -37,18 +43,17 @@ impl Ctl {
     /// Adds one handler call of hook `stat` that took `d`.
     #[inline]
     pub(crate) fn charge(&self, stat: &HookStat, d: Duration) {
-        let ns = d.as_nanos() as u64;
-        self.frame_ns.fetch_add(ns, Relaxed);
-        self.total_ns.fetch_add(ns, Relaxed);
-        stat.ns.fetch_add(ns, Relaxed);
-        stat.calls.fetch_add(1, Relaxed);
+        self.charge_time(d);
+        add(&stat.ns, d.as_nanos() as u64);
+        add(&stat.calls, 1);
     }
 
     /// Adds time spent in a plugin callback that is not a hook (map start, job completion).
+    #[inline]
     pub(crate) fn charge_time(&self, d: Duration) {
         let ns = d.as_nanos() as u64;
-        self.frame_ns.fetch_add(ns, Relaxed);
-        self.total_ns.fetch_add(ns, Relaxed);
+        add(&self.frame_ns, ns);
+        add(&self.total_ns, ns);
     }
 
     /// The statistics for hook `name`, created on first use.

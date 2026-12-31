@@ -17,6 +17,8 @@ use crate::ScriptPlugin;
 use hello::Hello;
 use touchlog::TouchLog;
 
+/// The fast calls against the C functions.
+mod fast;
 /// hello.lua written in Rust, to compare it with.
 mod hello;
 /// touchlog.lua written in Rust, to compare it with.

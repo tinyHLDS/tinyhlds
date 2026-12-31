@@ -3,6 +3,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::Arc;
+use std::time::Instant;
 
 use gs_engine::log::Sink;
 use gs_engine::spawn::{EngineHooks, GameHooks};
@@ -39,13 +40,15 @@ impl PauseHandle {
         self.0.set_paused(true);
     }
 
-    /// Counts the time of `run` as this plugin's, and not as that of a handler or
-    /// callback around it: one plugin's code that another one calls.
-    pub fn time<R>(&self, run: impl FnOnce() -> R) -> R {
-        let timer = Timer::start();
+    /// Counts the time of `run`, from `began` on, as this plugin's, and not as that of a
+    /// handler or callback around it: one plugin's code that another one calls. Gives the
+    /// time it ended at too, so that a call reads the clock twice in all.
+    pub fn time<R>(&self, began: Instant, run: impl FnOnce() -> R) -> (R, Instant) {
+        let timer = Timer::start_at(began);
         let result = run();
-        self.0.charge_time(timer.stop());
-        result
+        let ended = Instant::now();
+        self.0.charge_time(timer.stop_at(ended));
+        (result, ended)
     }
 }
 

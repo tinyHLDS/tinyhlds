@@ -183,6 +183,8 @@ unsafe extern "C-unwind" fn cvar(l: *mut lua_State) -> lua_Ret {
             }
             host.cvars.push(record);
         }
+        // `fast.lua` reads the number of the new cvar here.
+        host.fast.n[0] = f64::from(handle.0);
         lua_createtable(l, 0, 5);
         push_text(l, &name);
         lua_setfield(l, -2, c"name".as_ptr());

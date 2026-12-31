@@ -20,6 +20,7 @@ toml = "1"
 mysql = { version = "28", optional = true, default-features = false, features = ["minimal-rust"] }
 rusqlite = { version = "0.44", optional = true, default-features = false, features = ["bundled", "hooks", "limits"] }
 regex = "1.13.2"
+regex-automata = "0.4.19"
 md-5 = "0.10"
 sha1 = "0.10"
 crc32fast = "1.5.6"

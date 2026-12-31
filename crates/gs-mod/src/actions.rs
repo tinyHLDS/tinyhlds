@@ -134,6 +134,25 @@ impl Actions {
         })
     }
 
+    /// Queues the write of the game's data that `gamedata::put_number` checked and made.
+    /// False when [`Actions::run`] must say why it cannot wait.
+    pub fn queue_write(&self, write: Action) -> bool {
+        let depth = self.hub.depth.load(Relaxed);
+        if self.hub.begin.get().is_none() || self.hub.loading.load(Relaxed) || depth >= MAX_DEPTH {
+            return false;
+        }
+        let mut queue = lock(&self.hub.queue);
+        if queue.len() >= MAX_QUEUED {
+            return false;
+        }
+        queue.push_back(Queued {
+            who: self.clone(),
+            depth: depth + 1,
+            action: write,
+        });
+        true
+    }
+
     /// [`Actions::run`] of the action `name`, for the C and Lua calls.
     pub fn run_named(
         &self,

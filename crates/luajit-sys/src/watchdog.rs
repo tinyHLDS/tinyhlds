@@ -8,10 +8,10 @@
 //! so a script under this watchdog must not have `xpcall`.
 //!
 //! The deadline is in time that the sim thread ran. When the hook finds that the machine was
-//! busy with something else, it gives the script the rest of its time. Reading that time is a
-//! system call, so on Linux a call does not read it: the watchdog does, the first time it sees
-//! the call armed, and counts from there. A call shorter than a tick costs no read. With no script loaded
-//! the thread blocks on the condvar, and only `register` and `unregister` wake it.
+//! busy with something else, it gives the script the rest of its time. A call reads no clock:
+//! the watchdog does, the first time it sees the call armed, and counts from there. So a call
+//! shorter than a tick costs two uncontended locks. With no script loaded the thread blocks on
+//! the condvar, and only `register` and `unregister` wake it.
 //!
 //! So a call is stopped within its deadline plus two ticks of the sim thread's time. Arm, fire
 //! and disarm take the script's `Guard` lock, so a late fire never reaches the next call:
@@ -37,6 +37,11 @@ pub struct Guard {
 struct GuardState {
     /// The script's state, 0 when the state is closed.
     lua: usize,
+    /// A call runs whose hook the watchdog has not set yet.
+    armed: bool,
+    /// Since when the call waits for one into another script. It is not counted meanwhile.
+    waits: Option<Instant>,
+    /// None until the watchdog has seen the call.
     deadline: Option<Instant>,
     /// How long the call may run, the CPU clock of the thread that runs it, and that
     /// clock's time where the count starts. None until the watchdog has read it.
@@ -50,6 +55,17 @@ struct GuardState {
 }
 
 impl GuardState {
+    /// Takes the hook away that the watchdog set.
+    fn unhook(&mut self) -> bool {
+        let fired = std::mem::take(&mut self.fire);
+        if fired && self.lua != 0 {
+            // SAFETY: `lua` is the state this guard armed; `close` clears it under this
+            // lock before the state is closed, and this call runs on the sim thread.
+            unsafe { lua_sethook(self.lua as *mut lua_State, None, 0, 0) };
+        }
+        fired
+    }
+
     /// What the call may still run. None when its time is over.
     fn rest(&self) -> Option<Duration> {
         let used = cpu_time(self.clock?)?.checked_sub(self.began?)?;
@@ -113,7 +129,7 @@ impl Guard {
     pub fn close(&self) {
         let mut s = self.lock();
         s.lua = 0;
-        s.deadline = None;
+        s.armed = false;
         s.fire = false;
     }
 }
@@ -161,84 +177,78 @@ pub fn unregister(guard: &Guard) {
 
 /// Arms `guard` for a call of `lua` on this thread that may run for `after`. Writes the
 /// script's state only.
+#[inline]
 pub fn arm(guard: &Guard, lua: *mut lua_State, after: Duration) {
+    let clock = thread_clock();
+    let began = clock.filter(|_| !LAZY).and_then(cpu_time);
     let mut s = guard.lock();
     s.lua = lua as usize;
-    s.deadline = Some(Instant::now() + after);
-    (s.allowed, s.clock) = (after, thread_clock());
-    s.began = s.clock.filter(|_| !LAZY).and_then(cpu_time);
+    (s.armed, s.waits, s.deadline) = (true, None, None);
+    (s.allowed, s.clock, s.began) = (after, clock, began);
     s.hit = false;
 }
 
 /// Disarms `guard` after a call. Returns whether the deadline hook stopped the call.
+#[inline]
 pub fn disarm(guard: &Guard) -> bool {
     let mut s = guard.lock();
-    s.deadline = None;
+    s.armed = false;
     if s.fire {
-        s.fire = false;
-        if s.lua != 0 {
-            // SAFETY: `lua` is the state this guard armed; `close` clears it under this
-            // lock before the state is closed, and this call runs on the sim thread.
-            unsafe { lua_sethook(s.lua as *mut lua_State, None, 0, 0) };
-        }
+        s.unhook();
     }
     std::mem::take(&mut s.hit)
 }
 
-/// Stops the count of an armed guard, while its script waits for a call into another one.
-/// Gives the time the call has left, for [`resume`]. None when the guard is not armed.
-pub fn suspend(guard: &Guard) -> Option<Duration> {
+/// Stops the count of an armed guard from `now` on, while its script waits for a call into
+/// another one. Whether the guard was armed, and [`resume`] is due.
+pub fn suspend(guard: &Guard, now: Instant) -> bool {
     let mut s = guard.lock();
-    let rest = if s.fire {
-        Duration::ZERO
-    } else {
-        let deadline = s.deadline?;
-        match s.began {
-            Some(_) => s.rest().unwrap_or_default(),
-            None => deadline.saturating_duration_since(Instant::now()),
-        }
-    };
-    s.deadline = None;
-    if s.fire {
-        s.fire = false;
-        if s.lua != 0 {
-            // SAFETY: see `disarm`.
-            unsafe { lua_sethook(s.lua as *mut lua_State, None, 0, 0) };
-        }
+    if s.unhook() {
+        // Its time is over: it is stopped as soon as it is counted again.
+        s.armed = true;
+        s.deadline = Some(now);
     }
-    Some(rest)
+    if s.armed {
+        s.waits = Some(now);
+    }
+    s.armed
 }
 
-/// Counts again for `lua`, with the time [`suspend`] gave. What already hit stays hit.
-pub fn resume(guard: &Guard, lua: *mut lua_State, rest: Duration) {
-    let hit = guard.lock().hit;
-    arm(guard, lua, rest);
-    guard.lock().hit = hit;
+/// Counts again for `lua`, without the time since [`suspend`].
+pub fn resume(guard: &Guard, lua: *mut lua_State, now: Instant) {
+    let mut s = guard.lock();
+    s.lua = lua as usize;
+    let Some(since) = s.waits.take() else { return };
+    let waited = now.saturating_duration_since(since);
+    s.deadline = s.deadline.map(|d| d + waited);
+    s.began = s.began.map(|b| b + waited);
 }
 
 /// Sets the deadline hook on every guard whose armed deadline has passed.
 fn fire_due(guard: &Guard, now: Instant) {
     let mut s = guard.lock();
-    if s.deadline.is_some() && s.began.is_none() {
+    if !s.armed || s.waits.is_some() {
+        return;
+    }
+    if s.began.is_none() {
         s.began = s.clock.and_then(cpu_time);
     }
-    match s.deadline {
-        Some(d) if d <= now => {
-            s.deadline = None;
-            if s.lua != 0 {
-                s.fire = true;
-                // SAFETY: see `disarm`; the state is open while `lua` is set.
-                unsafe {
-                    lua_sethook(
-                        s.lua as *mut lua_State,
-                        Some(deadline_hook),
-                        LUA_MASKCOUNT,
-                        1,
-                    )
-                };
-            }
-        }
-        _ => {}
+    let allowed = s.allowed;
+    if *s.deadline.get_or_insert(now + allowed) > now {
+        return;
+    }
+    s.armed = false;
+    if s.lua != 0 {
+        s.fire = true;
+        // SAFETY: see `unhook`; the state is open while `lua` is set.
+        unsafe {
+            lua_sethook(
+                s.lua as *mut lua_State,
+                Some(deadline_hook),
+                LUA_MASKCOUNT,
+                1,
+            )
+        };
     }
 }
 
@@ -278,6 +288,7 @@ unsafe extern "C-unwind" fn deadline_hook(l: *mut lua_State, _ar: *mut lua_Debug
             let rest = if s.hit { None } else { s.rest() };
             if let (true, Some(rest)) = (s.fire, rest) {
                 s.deadline = Some(Instant::now() + rest);
+                s.armed = true;
                 s.fire = false;
                 lua_sethook(l, None, 0, 0);
             }
@@ -392,28 +403,60 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_suspended_deadline_does_not_run_and_keeps_its_hit() {
+    /// Runs `body` with a state and its guard.
+    fn with_guard(body: impl FnOnce(&Guard, *mut lua_State)) {
         let guard = Arc::new(Guard::new(Duration::from_millis(5)));
         register(&guard);
-        assert_eq!(suspend(&guard), None, "not armed");
         // SAFETY: the state is made, used and closed here.
         unsafe {
             let lua = luaL_newstate();
-            arm(&guard, lua, DEADLINE);
-            let rest = suspend(&guard).expect("armed");
-            assert!(rest <= DEADLINE);
-            std::thread::sleep(2 * DEADLINE);
-            resume(&guard, lua, rest);
-            assert!(!disarm(&guard), "the wait did not count");
-            // A call that had hit stays hit.
-            arm(&guard, lua, Duration::ZERO);
-            std::thread::sleep(DEADLINE);
-            let rest = suspend(&guard).expect("armed");
-            resume(&guard, lua, rest);
+            body(&guard, lua);
             unregister(&guard);
             guard.close();
             lua_close(lua);
         }
+    }
+
+    #[test]
+    fn a_suspended_deadline_does_not_run_and_keeps_its_hit() {
+        with_guard(|guard, lua| {
+            assert!(!suspend(guard, Instant::now()), "not armed");
+            arm(guard, lua, DEADLINE);
+            // Long enough that the watchdog has seen the call.
+            std::thread::sleep(DEADLINE / 2);
+            assert!(suspend(guard, Instant::now()));
+            std::thread::sleep(2 * DEADLINE);
+            resume(guard, lua, Instant::now());
+            assert!(!guard.lock().fire, "the wait did not count");
+            assert!(!disarm(guard));
+            // A call whose time was over is stopped after the wait too.
+            arm(guard, lua, Duration::ZERO);
+            std::thread::sleep(DEADLINE);
+            assert!(guard.lock().fire);
+            assert!(suspend(guard, Instant::now()));
+            assert!(!guard.lock().fire);
+            resume(guard, lua, Instant::now());
+            std::thread::sleep(DEADLINE);
+            assert!(guard.lock().fire);
+            guard.lock().hit = true;
+            assert!(suspend(guard, Instant::now()));
+            resume(guard, lua, Instant::now());
+            assert!(disarm(guard), "a call that had hit stays hit");
+        });
+    }
+
+    #[test]
+    fn many_short_waits_do_not_hide_a_call() {
+        with_guard(|guard, lua| {
+            arm(guard, lua, DEADLINE);
+            let began = Instant::now();
+            while !guard.lock().fire {
+                assert!(began.elapsed() < 20 * DEADLINE, "the call is never stopped");
+                assert!(suspend(guard, Instant::now()));
+                resume(guard, lua, Instant::now());
+                std::hint::black_box((0..2000).fold(0u64, |a, i| std::hint::black_box(a ^ i)));
+            }
+            disarm(guard);
+        });
     }
 }

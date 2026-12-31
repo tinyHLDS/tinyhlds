@@ -57,14 +57,73 @@ Median of 3 runs of 30 seconds:
 - The clients are the test program of this repository, on the same computer. It is not a test
   over the internet with real players.
 
-The same work in a Pawn plugin and a Lua script, once per frame. The time is what the process
-used more than without the work, in microseconds, median of 5 runs. Differences below about 50
-are inside the noise:
+### Scripts
 
-| Work in one run | AMX Mod X | tinyhlds |
+The same work in a Pawn plugin and in a Lua script, on `de_dust2` with 10 bots. The numbers are
+nanoseconds for one piece of work, less is better. Those of tinyhlds are the median of 3 runs;
+differences below about 15% are inside the noise.
+
+| Work | AMX Mod X | tinyhlds |
 |---|---:|---:|
-| Decimal maths: 20,480 distances between points | 1050 | 74 |
-| Look up by name: store and read 1,280 values (Trie and Lua table) | 201 | 30 |
-| Whole numbers: 20,000 multiplications with a remainder | 273 | 217 |
-| Text: 500 formatted lines | 87 | 114 |
-| Game data: read 512 values of objects | 46 | 68 |
+| **Language** | | |
+| Whole number: multiply and take the remainder | 12 | 8.0 |
+| Distance between two points | 62 | 2.7 |
+| Call a function | 5.0 | 0.8 |
+| Array: store and read a value | 9.0 | 6.0 |
+| Growing array: add and read a value | 36 | 4.0 |
+| Store and read a value by name | 112 | 2.7 |
+| Random number | 26 | 5.2 |
+| **Text** | | |
+| Format a line with a name and two numbers | 96 | 101 |
+| Join three texts | 70 | 39 |
+| Find a text in a text | 26 | 11 |
+| Compare two texts | 28 | 1.4 |
+| Make lower case | 118 | 26 |
+| Replace a word | 298 | 56 |
+| Split off the first word | 148 | 159 |
+| Text to number | 45 | 15 |
+| Number to text | 111 | 68 |
+| Regular expression, read a group | 401 | 139 |
+| Phrase in the player's language | 224 | 48 |
+| **Data of objects** | | |
+| Read a whole number | 22 | 10 |
+| Read a decimal number | 27 | 10 |
+| Read a position | 35 | 8.0 |
+| Read the class name | 56 | 25 |
+| Write a whole number | 22 | 10 |
+| Write a decimal number | 23 | 13 |
+| Write a position | 27 | 15 |
+| Does the object exist | 19 | 6.1 |
+| **Players** | | |
+| Read the health | 17 | 10 |
+| Read the money | 24 | 12 |
+| Write the money | 91 | 91 |
+| Read the team | 31 | 12 |
+| Is the player alive | 19 | 9.9 |
+| Read the name | 31 | 25 |
+| Read a setting of the player's game | 128 | 64 |
+| List of the players | 130 | 164 |
+| List of the players who are alive | 175 | 212 |
+| **Map and game** | | |
+| Distance from a player to an object | 39 | 22 |
+| Speed in the direction a player looks | 63 | 30 |
+| Line through the map | 873 | 503 |
+| What is at a point (water, wall) | 123 | 67 |
+| Find objects by class | 3876 | 1730 |
+| Find objects near a point | 1528 | 815 |
+| Read a server setting | 16 | 6.9 |
+| Read the game time | 15 | 3.3 |
+| Send a message to all players | 525 | 216 |
+| **Between plugins** | | |
+| Call a function of another plugin | 76 | 182 |
+| Fire an event that another plugin hears | 120 | 230 |
+| The server calls an empty handler | 66 | 174 |
+
+- LuaJIT compiles a script to machine code while it runs, and reading or writing game data is
+  part of that code. This is where most of the difference comes from.
+- **Not faster:** calls from one plugin to another, events, handlers and lists of players. Each
+  plugin has its own Lua state, its time is measured, and it is stopped when it takes too long.
+  That costs about 100 nanoseconds a call. A handler that runs for 32 players in each of 100
+  frames a second costs 0.06% of one core before it does any work.
+- A list of players is a new table each time, where a Pawn plugin fills an array it already has.
+- A plugin that calls others very often is faster when it sends many values in one call.

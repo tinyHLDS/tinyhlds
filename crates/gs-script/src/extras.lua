@@ -26,11 +26,21 @@ function hl.regex_escape(text)
   return (text:gsub("[%^%$%.%|%?%*%+%(%)%[%]{}\\#&%-~]", "\\%0"))
 end
 
+local quick_match, quick_test = core.quick_match, core.quick_test
+
 function Regex:match(text, start)
+  if quick_match then
+    local found = quick_match(self.pattern, self.flags, text, start)
+    if found ~= false then return found end
+  end
   return core.regex("match", self.pattern, self.flags, text, start)
 end
 
 function Regex:test(text)
+  if quick_test then
+    local found = quick_test(self.pattern, self.flags, text)
+    if found ~= nil then return found end
+  end
   return core.regex("match", self.pattern, self.flags, text) ~= nil
 end
 
@@ -173,7 +183,10 @@ function hl.event(name, opts)
   return setmetatable({ name = name, stop = opts and opts.stop and true or false }, Event)
 end
 
-function Event:fire(...) return core.fire(self.name, self.stop, ...) end
+function Event:fire(...)
+  local answers, stopped = core.fire(self.name, self.stop, ...)
+  return answers or {}, stopped
+end
 
 function hl.on_event(name, handler, opts)
   core.hear(name, opts and opts.priority or 0, handler)

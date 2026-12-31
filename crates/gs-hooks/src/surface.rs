@@ -1411,6 +1411,16 @@ pub struct ClientIdentity {
     pub admin_by_id: bool,
 }
 
+/// The engine calls that [`EngineApi::is_plain`] knows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HostCall {
+    TraceLine,
+    PointContents,
+    Near,
+    /// A message of this number.
+    Message(u8),
+}
+
 pub trait EngineApi {
     /// The value of a `localinfo` key, empty without one.
     fn localinfo_value(&self, _key: &str) -> String {
@@ -1600,6 +1610,36 @@ pub trait EngineApi {
     /// multicast filtering.
     fn set_group_mask(&mut self, mask: i32, op: i32) {
         let _ = (mask, op);
+    }
+    /// Writes the numbers of the players that `ask` wants, in order. Returns how many.
+    fn players(
+        &self,
+        ask: &crate::gamedata::Players,
+        out: &mut [u8; crate::gamedata::MAX_CLIENTS],
+    ) -> usize {
+        crate::gamedata::players(self, ask, out)
+    }
+    /// Whether `call` reaches the engine with no plugin hook on the way. A caller that a
+    /// handler must not run under asks this first; false when not known.
+    fn is_plain(&self, call: HostCall) -> bool {
+        let _ = call;
+        false
+    }
+    /// The bytes of [`EngineApi::info_key_value`], without a copy. None when a plugin hook
+    /// or that call must answer.
+    fn info_bytes(&self, client: u16, key: &[u8]) -> Option<&[u8]> {
+        let _ = (client, key);
+        None
+    }
+    /// Every entity that [`EngineApi::find_entity_in_sphere`] finds after `start`.
+    fn entities_in_sphere(&mut self, start: u16, org: [f32; 3], radius: f32) -> Vec<u16> {
+        let mut out = Vec::new();
+        let mut at = start;
+        while let Some(e) = self.find_entity_in_sphere(Some(at), org, radius) {
+            out.push(e);
+            at = e;
+        }
+        out
     }
     fn trace_line(
         &mut self,

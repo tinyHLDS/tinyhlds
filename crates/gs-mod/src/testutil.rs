@@ -8,6 +8,8 @@ use gs_hooks::surface::{CvarHandle, CvarRef, EntVars, EventArgs, MsgDest, TraceR
 
 #[derive(Default)]
 pub struct MockEngine {
+    /// Whether [`EngineApi::is_plain`] answers no, as with a plugin in every call.
+    pub hooked: bool,
     /// What `usercmd_delta` answers.
     pub usercmd: Option<Delta>,
     pub time: f32,
@@ -28,9 +30,21 @@ pub struct MockEngine {
     pub messages: Vec<(MsgDest, u8, Vec<u8>)>,
     /// Every `change_level` call, as (s1, s2).
     pub level_changes: Vec<(String, Option<String>)>,
+    /// The game's values that plugins read.
+    pub data: gs_hooks::gamedata::Snapshot,
 }
 
 impl EngineApi for MockEngine {
+    fn is_plain(&self, call: gs_hooks::surface::HostCall) -> bool {
+        let _ = call;
+        !self.hooked
+    }
+    fn plugin_data(&self) -> Option<&gs_hooks::gamedata::Snapshot> {
+        Some(&self.data)
+    }
+    fn plugin_data_mut(&mut self) -> Option<&mut gs_hooks::gamedata::Snapshot> {
+        Some(&mut self.data)
+    }
     fn usercmd_delta(&self) -> Option<&Delta> {
         self.usercmd.as_ref()
     }

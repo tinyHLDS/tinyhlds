@@ -28,7 +28,14 @@ pub(crate) struct Timer {
 }
 
 impl Timer {
+    #[inline]
     pub(crate) fn start() -> Timer {
+        Timer::start_at(Instant::now())
+    }
+
+    /// A timer that began at `began`, which the caller has just read.
+    #[inline]
+    pub(crate) fn start_at(began: Instant) -> Timer {
         MARK.with(|mark| {
             if mark.get().is_none() {
                 mark.set(run_wait());
@@ -36,13 +43,19 @@ impl Timer {
         });
         Timer {
             outer: INNER.replace(Duration::ZERO),
-            began: Instant::now(),
+            began,
         }
     }
 
     /// The time since `start`, without the time of the timers in between.
+    #[inline]
     pub(crate) fn stop(self) -> Duration {
-        let all = self.began.elapsed();
+        self.stop_at(Instant::now())
+    }
+
+    #[inline]
+    pub(crate) fn stop_at(self, now: Instant) -> Duration {
+        let all = now.saturating_duration_since(self.began);
         let inner = INNER.replace(self.outer + all);
         all.saturating_sub(inner)
     }

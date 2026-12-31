@@ -673,6 +673,7 @@ dependencies = [
  "md-5",
  "mysql",
  "regex",
+ "regex-automata",
  "rusqlite",
  "rustls",
  "serde_json",

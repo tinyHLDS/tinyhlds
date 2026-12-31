@@ -440,9 +440,8 @@ impl Query {
             }
         };
         if let Some((org, radius)) = self.near {
-            while let Some(e) = eng.find_entity_in_sphere(Some(at), org, radius) {
+            for e in eng.entities_in_sphere(at, org, radius) {
                 keep(eng, e);
-                at = e;
             }
         } else if let Some((value, field)) = string {
             while let Some(e) = eng.find_entity_by_string(Some(at), field, value) {

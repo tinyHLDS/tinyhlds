@@ -4,7 +4,7 @@
 use gs_hooks::actions::CvarChange;
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gs_engine::log::{Level, Sink};
 use gs_hooks::surface::EngineApi;
@@ -106,7 +106,7 @@ pub(crate) struct HostState {
     pub(crate) cvars: Vec<settings::Record>,
     pub(crate) queries: Vec<settings::Query>,
     /// The deadline's rest, while this state waits for a call into a state.
-    pub(crate) suspended: Option<Duration>,
+    pub(crate) suspended: bool,
     /// The thread that made that call, which is the one to run on when it calls back.
     pub(crate) out: Option<*mut lua_State>,
     /// The time the running outer call has spent in other states.
@@ -114,6 +114,7 @@ pub(crate) struct HostState {
     /// What `hl.provide` and `hl.on_event` registered.
     pub(crate) provided: crate::peers::Provided,
     pub(crate) hearing: Vec<crate::peers::Listener>,
+    pub(crate) found: crate::peers::Found,
     /// The plugin whose call or event this state is serving, for `hl.caller`.
     pub(crate) called_by: Option<&'static str>,
     /// The sockets and requests of `hl.socket` and `hl.http`.
@@ -122,6 +123,8 @@ pub(crate) struct HostState {
     pub(crate) regexes: crate::tools::Compiled,
     /// Set by `hl.stats()`: this plugin gets the hooks of the statistics.
     pub(crate) stats: Option<Box<crate::stats_lua::Use>>,
+    /// What the calls of `fast.lua` give back.
+    pub(crate) fast: crate::fast::Out,
 }
 
 /// The most arguments a hook has (FireBullets3).
@@ -255,14 +258,16 @@ impl Runtime {
                 cvars: Vec::new(),
                 queries: Vec::new(),
                 switches: Vec::new(),
-                suspended: None,
+                suspended: false,
                 out: None,
                 lent_time: Duration::ZERO,
                 provided: Default::default(),
                 hearing: Vec::new(),
+                found: Default::default(),
                 called_by: None,
                 net: Default::default(),
                 regexes: Default::default(),
+                fast: Default::default(),
             }));
             let guard = Arc::new(Guard::new(WATCHDOG_TICK));
             watchdog::register(&guard);
@@ -277,7 +282,7 @@ impl Runtime {
             open_sandbox(l, host);
             lua_createtable(l, 0, 0);
             lua_setfield(l, LUA_REGISTRYINDEX, c"gs_phrases".as_ptr());
-            rt.prelude()?;
+            rt.prelude(jit)?;
             if !jit {
                 luaJIT_setmode(l, 0, LUAJIT_MODE_ENGINE | LUAJIT_MODE_OFF);
             }
@@ -336,10 +341,11 @@ impl Runtime {
         self.host().menu_keys
     }
 
-    /// Runs `prelude.lua` with `hl` and the functions only it sees.
+    /// Runs `prelude.lua` with `hl` and the functions only it sees. The interpreter calls
+    /// a C function faster than one of `fast.lua`, which is there for compiled code.
     ///
     /// SAFETY: the state is open and has `hl`.
-    unsafe fn prelude(&self) -> Result<(), String> {
+    unsafe fn prelude(&self, jit: bool) -> Result<(), String> {
         const SOURCE: &str = include_str!("prelude.lua");
         let l = self.l;
         let failed = |l| format!("{}: {}", self.host().name, error_text(l));
@@ -354,6 +360,10 @@ impl Runtime {
             lua_setfield(l, -2, name.as_ptr());
         }
         crate::classes::open(l, self.host);
+        let core = lua_gettop(l);
+        if jit && !crate::fast::install(l, self.host, core - 1, core) {
+            return Err(failed(l));
+        }
         if lua_pcall(l, 2, 2, 0) != 0 {
             return Err(failed(l));
         }
@@ -818,17 +828,17 @@ impl Runtime {
         // call's deadline, and gives the outer call its engine back.
         let outer = self.host().eng.replace(erase(eng));
         // A state that waits for another one counts again while it is called back.
-        let waiting = self.host().suspended.take();
+        let waiting = std::mem::take(&mut self.host().suspended);
         if outer.is_none() {
             self.host().lent_time = Duration::ZERO;
             watchdog::arm(&self.guard, l, self.host().long.unwrap_or(self.deadline));
-        } else if let Some(rest) = waiting {
-            watchdog::resume(&self.guard, l, rest);
+        } else if waiting {
+            watchdog::resume(&self.guard, l, Instant::now());
         }
         let st = lua_pcall(l, nargs, nres, 0);
         let hit = outer.is_none() && watchdog::disarm(&self.guard);
-        if outer.is_some() && waiting.is_some() {
-            self.host().suspended = watchdog::suspend(&self.guard);
+        if outer.is_some() && waiting {
+            self.host().suspended = watchdog::suspend(&self.guard, Instant::now());
         }
         self.host().eng = outer;
         if st == 0 {

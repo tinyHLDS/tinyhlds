@@ -346,8 +346,11 @@ local function on_send(id, dest, ent, body, after, x, y, z, placed)
   end
   local name = by_id[id] and by_id[id].name
   local codes, parts = split(LAYOUT[name], body)
-  local m = setmetatable({ id = id, name = name, dest = dest, after = after, codes = codes,
-    parts = parts, origin = placed and { x, y, z } or nil }, Message)
+  -- Constants first: `fast.lua` says why.
+  local m = { id = 0, name = "", dest = "", after = false, codes = false, parts = false }
+  m.id, m.name, m.dest, m.after, m.codes, m.parts = id, name, dest, after, codes, parts
+  m.origin = placed and { x, y, z } or nil
+  setmetatable(m, Message)
   if ent ~= 0 then
     m.entity = ent
     if ent <= hl.max_clients() then m.player = ent end
@@ -446,9 +449,28 @@ local REACH = { unreliable = 1, broadcast = 2, pvs = 3, pas = 4 }
 
 -- A message of a script has the right size, or the script gets an error. A list of values
 -- is written as the message's layout says.
+local quick_message = core.quick_message
+
+-- The layout of the user message `id` when it is numbers alone, else false.
+local function numbers_of(id)
+  local m = info(id)
+  if m.numbers == nil then
+    local layout = id >= 64 and LAYOUT[m.name]
+    m.numbers = layout and #layout <= 12 and not layout:find("S", 1, true) and layout or false
+  end
+  return m.numbers, m.size or -1
+end
+
 function hl.send_message(player, name, data, opts)
   local id = number_of(name)
   if not id then return false end
+  if quick_message and opts == nil and type(data) == "table" and info(id) then
+    local numbers, size = numbers_of(id)
+    if numbers then
+      local sent = quick_message(player, id, numbers, data, size)
+      if sent ~= nil then return sent end
+    end
+  end
   data = data or ""
   if type(data) == "table" then
     local m = info(id)

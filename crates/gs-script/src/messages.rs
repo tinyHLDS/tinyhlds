@@ -109,6 +109,7 @@ pub(crate) unsafe fn prelude(
         lua_pushcclosure(l, f, 1);
         lua_setfield(l, -2, name.as_ptr());
     }
+    crate::fast::share(l);
     lua_pcall(l, 2, 0, 0) == 0
 }
 

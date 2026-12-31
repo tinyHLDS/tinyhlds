@@ -396,30 +396,34 @@ pub fn find_by_string(
 /// PF_Find_Entity_In_Sphere. Walks in-use edicts with a class after `start`, and returns the first
 /// whose absolute box is within `radius` of `org`. The distance is from `org` to the nearest point
 /// of the box, per axis. An inactive client slot is skipped, just as it is by the engine.
-pub fn find_in_sphere<F>(
+pub fn find_in_sphere(
     edicts: &EdictTable,
-    is_active_client: F,
+    is_active_client: impl Fn(usize) -> bool,
     start: Option<u16>,
     org: [f32; 3],
     radius: f32,
-) -> Option<u16>
-where
-    F: Fn(usize) -> bool,
-{
-    let first = start.map_or(1, |s| usize::from(s) + 1);
+) -> Option<u16> {
+    entities_in_sphere(edicts, is_active_client, start, org, radius).next()
+}
+
+/// All that [`find_in_sphere`] finds, one after the other.
+pub fn entities_in_sphere<'a>(
+    edicts: &'a EdictTable,
+    is_active_client: impl Fn(usize) -> bool + 'a,
+    start: Option<u16>,
+    org: [f32; 3],
+    radius: f32,
+) -> impl Iterator<Item = u16> + 'a {
+    let first = start
+        .map_or(1, |s| usize::from(s) + 1)
+        .min(edicts.num_edicts);
+    let end = edicts.num_edicts.min(edicts.edicts.len()).max(first);
     // The engine adds these up unrounded, on the x87 stack.
     let r2 = f64::from(radius) * f64::from(radius);
-    (first..edicts.num_edicts).find_map(|e| {
-        let x = edicts.edicts.get(e)?;
-        if x.free || x.v.classname.is_empty() {
-            return None;
-        }
-        if e <= edicts.max_clients && !is_active_client(e - 1) {
-            return None;
-        }
+    let near = move |v: &EntVars| {
         let dist2: f64 = (0..3)
             .map(|j| {
-                let [at, min, max] = [org[j], x.v.absmin[j], x.v.absmax[j]].map(f64::from);
+                let [at, min, max] = [org[j], v.absmin[j], v.absmax[j]].map(f64::from);
                 let d = if at >= min {
                     if at <= max {
                         0.0
@@ -432,7 +436,26 @@ where
                 d * d
             })
             .sum();
-        (dist2 <= r2).then_some(e as u16)
+        dist2 <= r2
+    };
+    // A box that is past the radius on one axis is left out by a compare, as nearly all are.
+    // The bounds lie further out than any rounding here, and a NaN is left to the sum.
+    let reach = |at: f32| radius.abs() + (at.abs() + radius.abs()) * 1.0e-6;
+    let low = org.map(|at| (at - reach(at)).next_down());
+    let high = org.map(|at| (at + reach(at)).next_up());
+    let far = move |v: &EntVars| {
+        (0..3).fold(false, |far, j| {
+            far | (v.absmin[j] > high[j]) | (v.absmax[j] < low[j])
+        })
+    };
+    (first..end).filter_map(move |e| {
+        let x = &edicts.edicts[e];
+        let found = !far(&x.v)
+            && near(&x.v)
+            && !x.free
+            && !x.v.classname.is_empty()
+            && (e > edicts.max_clients || is_active_client(e - 1));
+        found.then_some(e as u16)
     })
 }
 
@@ -565,6 +588,65 @@ mod tests {
             t.alloc(0.0).unwrap();
         }
         assert_eq!(t.alloc(0.0), Err(OutOfEdicts));
+    }
+
+    /// The quick look at the axes leaves out nothing that the sum of the distances finds.
+    #[test]
+    fn a_sphere_finds_what_the_distances_say() {
+        let mut seed = 7_u32;
+        let mut next = || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            match seed >> 24 {
+                0 => f32::NAN,
+                1 => f32::INFINITY,
+                2 => -0.0,
+                3 => 1.0e30,
+                _ => ((seed >> 12) % 4096) as f32 / 8.0 - 256.0,
+            }
+        };
+        let mut t = table();
+        t.edicts.truncate(1);
+        for _ in 0..400 {
+            let mut e = Edict::default();
+            e.v.classname = "x".into();
+            e.v.absmin = [next(), next(), next()];
+            let min = e.v.absmin;
+            e.v.absmax = min.map(|x| x + 8.0);
+            t.edicts.push(e);
+        }
+        t.num_edicts = t.edicts.len();
+        let mut hits = 0;
+        for _ in 0..400 {
+            let (org, radius) = ([next(), next(), next()], next());
+            // A radius that ends on the face of a box, or next to it.
+            let edge = (t.edicts[5].v.absmin[0] - org[0]).abs();
+            for radius in [radius, edge, edge.next_up(), edge.next_down()] {
+                let wanted: Vec<u16> = (1..t.num_edicts)
+                    .filter(|&e| {
+                        let v = &t.edicts[e].v;
+                        let mut sum = 0.0;
+                        for j in 0..3 {
+                            let at = f64::from(org[j]);
+                            let (min, max) = (f64::from(v.absmin[j]), f64::from(v.absmax[j]));
+                            let d = if at >= min && at <= max {
+                                0.0
+                            } else if at >= min {
+                                at - max
+                            } else {
+                                at - min
+                            };
+                            sum += d * d;
+                        }
+                        sum <= f64::from(radius) * f64::from(radius)
+                    })
+                    .map(|e| e as u16)
+                    .collect();
+                hits += wanted.len();
+                let found: Vec<u16> = entities_in_sphere(&t, |_| true, None, org, radius).collect();
+                assert_eq!(found, wanted, "{org:?} {radius}");
+            }
+        }
+        assert!(hits > 1000, "{hits}");
     }
 
     #[test]
