@@ -1,0 +1,53 @@
+[package]
+name = "gs-engine"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+gs-bsp = { path = "../gs-bsp" }
+gs-hooks = { path = "../gs-hooks" }
+gs-identity = { path = "../gs-identity" }
+gs-pm = { path = "../gs-pm" }
+gs-proto = { path = "../gs-proto" }
+gs-studio = { path = "../gs-studio" }
+gs-steam = { path = "../gs-steam" }
+gs-voice = { path = "../gs-voice" }
+hdrhistogram = "7.6"
+rayon = "1.12"
+rtrb = "0.4"
+toml = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Media",
+    "Win32_Networking_WinSock",
+    "Win32_System_Console",
+    "Win32_System_IO",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+recorded = { path = "../../tools/recorded" }
+criterion = { version = "0.5", default-features = false }
+gs-studio = { path = "../gs-studio", features = ["testmodel"] }
+serde_json = "1"
+gs-steam = { path = "../gs-steam", features = ["fake"] }
+
+[[bench]]
+name = "encoder_init"
+harness = false
+
+[[bench]]
+name = "net_addr"
+harness = false
+
+[[bench]]
+name = "net_packets"
+harness = false

@@ -1,0 +1,181 @@
+> banid
+Usage:  banid <minutes> <uniqueid or #userid> { kick }
+Use 0 minutes for permanent
+> banid 1 2 3 4 5 6 7 8
+Usage:  banid <minutes> <uniqueid or #userid> { kick }
+Use 0 minutes for permanent
+> listid
+UserID filter list: empty
+> banid 0 foo
+Ban: "<><UNKNOWN><>" was banned "permanently" by "Console"
+> banid 0 foobarbaz
+Ban: "<><VALVE_ID_LAN><>" was banned "permanently" by "Console"
+> banid 5 VALVE_0:0:100
+Ban: "<><VALVE_ID_LAN><>" was banned "for 5.00 minutes" by "Console"
+> banid 5 STEAM_0:0:100
+Ban: "<><STEAM_ID_LAN><>" was banned "for 5.00 minutes" by "Console"
+> banid 5.5 "STEAM_0:1:22x"
+Ban: "<><STEAM_ID_LAN><>" was banned "for 5.50 minutes" by "Console"
+> listid
+UserID filter list: 3 entries
+1 UNKNOWN : permanent
+2 VALVE_ID_LAN : 5.000 min
+3 STEAM_ID_LAN : 5.500 min
+> banid 5 #77
+SV_BanId_f:  Couldn't find #userid 77
+> banid 5 #-1
+SV_BanId_f:  Couldn't find #userid 4294967295
+> banid 5 #99999999999
+SV_BanId_f:  Couldn't find #userid 2147483647
+> banid 5 "# 5" kick
+SV_BanId_f:  Couldn't find #userid 5
+> banid nan UNKNOWN
+Ban: "<><VALVE_ID_LAN><>" was banned "for nan minutes" by "Console"
+> banid 0 STEAM_1:2:3 kick
+> listid
+UserID filter list: 3 entries
+1 UNKNOWN : permanent
+2 VALVE_ID_LAN : nan min
+3 STEAM_ID_LAN : permanent
+> removeid
+Usage:  removeid <uniqueid | #slotnumber>
+> removeid ""
+UserID filter removed for UNKNOWN
+> removeid #
+SV_RemoveId_f:  invalid slot #0
+> removeid #99
+SV_RemoveId_f:  invalid slot #99
+> removeid #-1
+SV_RemoveId_f:  invalid slot #-1
+> removeid foo
+removeid: couldn't find UNKNOWN
+> removeid #2
+UserID filter removed for #2
+, id STEAM_ID_LAN
+> removeid "STEAM_0:0:100"
+UserID filter removed for VALVE_ID_LAN
+> removeid VALVE_0:0:100
+removeid: couldn't find VALVE_ID_LAN
+> sv_lan 0
+> banid 0 STEAM_0:1:2
+Ban: "<><STEAM_0:1:2><>" was banned "permanently" by "Console"
+> banid 5 STEAM_0:1:2:3
+Usage:  banid <minutes> <uniqueid or #userid> { kick }
+Use 0 minutes for permanent
+> banid 0 STEAM_0:1
+Ban: "<><STEAM_ID_PENDING><>" was banned "permanently" by "Console"
+> banid 0 STEAM_1:1:22
+Ban: "<><STEAM_0:1:22><>" was banned "permanently" by "Console"
+> banid 0 STEAM_0:7:22
+Ban: "<><STEAM_0:1:25><>" was banned "permanently" by "Console"
+> banid 0 STEAM_0:1:4294967295
+Ban: "<><STEAM_0:1:2147483647><>" was banned "permanently" by "Console"
+> banid 0 STEAM_0:-1:5
+Ban: "<><STEAM_0:1:4><>" was banned "permanently" by "Console"
+> banid 0 STEAM_70000:1:5
+Ban: "<><STEAM_0:1:5><>" was banned "permanently" by "Console"
+> banid 0 STEAM_STEAM_0:1:9
+Ban: "<><STEAM_0:1:9><>" was banned "permanently" by "Console"
+> banid 0 STEAM_ID_LAN
+Ban: "<><STEAM_ID_PENDING><>" was banned "permanently" by "Console"
+> banid 0 steam_0:0:7
+Ban: "<><STEAM_0:0:7><>" was banned "permanently" by "Console"
+> banid 0 VALVE_0:0:7
+Ban: "<><VALVE_0:0:7><>" was banned "permanently" by "Console"
+> banid 0 foobar_0:0:8
+Ban: "<><VALVE_ID_PENDING><>" was banned "permanently" by "Console"
+> banid 0 "STEAM_0:0:9 "
+Ban: "<><STEAM_ID_PENDING><>" was banned "permanently" by "Console"
+> banid 0 STEAM_0:0:-3
+Ban: "<><STEAM_0:0:2147483645><>" was banned "permanently" by "Console"
+> banid 0 HLTV
+Ban: "<><UNKNOWN><>" was banned "permanently" by "Console"
+> banid 0 STEAM_0:0:99999999999999
+Ban: "<><STEAM_0:0:2147483647><>" was banned "permanently" by "Console"
+> banid 0.005 STEAM_0:0:10
+Ban: "<><STEAM_0:0:10><>" was banned "permanently" by "Console"
+> banid 1e30 STEAM_0:0:11
+Ban: "<><STEAM_0:0:11><>" was banned "for 1000000015047466219876688855040.00 minutes" by "Console"
+> listid
+UserID filter list: 16 entries
+1 STEAM_0:1:2 : permanent
+2 STEAM_ID_PENDING : permanent
+3 STEAM_0:1:22 : permanent
+4 STEAM_0:1:25 : permanent
+5 STEAM_0:1:2147483647 : permanent
+6 STEAM_0:1:4 : permanent
+7 STEAM_0:1:5 : permanent
+8 STEAM_0:1:9 : permanent
+9 STEAM_0:0:7 : permanent
+10 VALVE_0:0:7 : permanent
+11 VALVE_ID_PENDING : permanent
+12 STEAM_0:0:2147483645 : permanent
+13 UNKNOWN : permanent
+14 STEAM_0:0:2147483647 : permanent
+15 STEAM_0:0:10 : permanent
+16 STEAM_0:0:11 : 1000000015047466219876688855040.000 min
+> removeid STEAM_0:1:2
+UserID filter removed for STEAM_ID_PENDING
+> removeid "STEAM_0:1:2"
+UserID filter removed for VALVE_ID_PENDING
+> removeid STEAM_0:0:7 1 2 3 4
+Usage:  removeid <uniqueid | #slotnumber>
+> removeid "VALVE_0:0:7
+removeid: couldn't find VALVE_ID_PENDING
+> removeid # 5
+Usage:  removeid <uniqueid | #slotnumber>
+> removeid #5x
+UserID filter removed for #5x
+, id STEAM_0:1:4
+> listid
+UserID filter list: 13 entries
+1 STEAM_0:1:2 : permanent
+2 STEAM_0:1:22 : permanent
+3 STEAM_0:1:25 : permanent
+4 STEAM_0:1:2147483647 : permanent
+5 STEAM_0:1:5 : permanent
+6 STEAM_0:1:9 : permanent
+7 STEAM_0:0:7 : permanent
+8 VALVE_0:0:7 : permanent
+9 STEAM_0:0:2147483645 : permanent
+10 UNKNOWN : permanent
+11 STEAM_0:0:2147483647 : permanent
+12 STEAM_0:0:10 : permanent
+13 STEAM_0:0:11 : 1000000015047466219876688855040.000 min
+> bannedcfgfile /tmp/x.cfg
+> writeid
+Couldn't open /tmp/x.cfg (contains illegal characters).
+> bannedcfgfile a/../x.cfg
+> writeid
+Couldn't open a/../x.cfg (contains illegal characters).
+> bannedcfgfile "a:b"
+> writeid
+Couldn't open a:b (contains illegal characters).
+> bannedcfgfile "a\\b"
+> writeid
+Couldn't open a\\b (contains illegal characters).
+> bannedcfgfile x.txt
+> writeid
+Couldn't open x.txt (wrong file extension, must be .cfg).
+> bannedcfgfile .txt
+> writeid
+Writing .txt.cfg.
+> bannedcfgfile ""
+> writeid
+Writing .cfg.
+> bannedcfgfile t_bans.CFG
+> writeid
+Writing t_bans.CFG.
+> bannedcfgfile nodir/bans
+> writeid
+Writing nodir/bans.cfg.
+Couldn't open nodir/bans.cfg
+> bannedcfgfile a.b/c
+> writeid
+Writing a.b/c.cfg.
+Couldn't open a.b/c.cfg
+> bannedcfgfile t_ids
+> writeid
+Writing t_ids.cfg.
+> bannedcfgfile banned.cfg
+> sv_lan 1

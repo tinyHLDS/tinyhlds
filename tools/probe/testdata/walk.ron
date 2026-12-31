@@ -1,0 +1,12 @@
+(
+    userinfo: (name: "probe", cl_updaterate: 60, cl_lc: 1, cl_lw: 1),
+    // Not 5, the automatic choice: the game picks a side at random when both are even.
+    jointeam: Some(2),
+    joinclass: Some(1),
+    moves: [
+        (cmds: 50, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0),
+        (cmds: 50, msec: 10, forward: 0.0, side: 0.0, yaw: 90.0),
+    ],
+    say: [(after_cmd: 10, text: "probe hello")],
+    end_area: Some(Area(min: (-4096.0, -4096.0, -4096.0), max: (4096.0, 4096.0, 4096.0))),
+)

@@ -1,0 +1,201 @@
+/*
+ * tinyhlds_plugin.h: the C ABI of dynamic tinyhlds plugins.
+ *
+ * Generated from hooks.toml by crates/tinyhlds-plugin-api/build.rs, with the
+ * hand-written parts in its header.h.in. Do not edit this copy. Run
+ * `TH_UPDATE_HEADER=1 cargo test -p tinyhlds-plugin-api` to rewrite it; the
+ * header test fails while this file differs from the generated text.
+ *
+ * ABI version: TH_ABI_VERSION. The server refuses a plugin whose
+ * th_plugin_entry returns TH_ERR_ABI or whose ThPlugin.abi differs. Rebuild the
+ * plugin against this server's header.
+ *
+ * Strings: a ThStr is never NUL-terminated. A ThStr the server passes is valid
+ * only during the call that passed it. A ThEng is valid only inside the callback
+ * that received it; never store it. A ThRegistrar is valid only inside
+ * ThPlugin.load. A ThStr of ThHost.classname is also gone after ThHost.action.
+ *
+ * A plugin runs inside the server process. A crash in it takes the server down.
+ */
+#ifndef TINYHLDS_PLUGIN_H
+#define TINYHLDS_PLUGIN_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define TH_ABI_VERSION 2u
+
+#define TH_OK 0
+#define TH_ERR (-1)
+#define TH_ERR_ABI (-2)
+#define TH_ERR_ARG (-3)
+
+/* ThStatus.kind: what a handler returns (gs_hooks::Status). */
+#define TH_IGNORED 0u
+#define TH_HANDLED 1u
+#define TH_OVERRIDE 2u
+#define TH_SUPERCEDE 3u
+
+typedef struct ThEng ThEng;
+typedef struct ThRegistrar ThRegistrar;
+
+typedef struct ThStr {
+    const uint8_t *ptr;
+    size_t len;
+} ThStr;
+
+/* A bool or u32 return value. Only the field of the hook's return type is set. */
+typedef struct ThValue {
+    uint8_t b; /* 0 is false */
+    uint32_t u;
+} ThValue;
+
+typedef struct ThStatus {
+    uint32_t kind;
+    ThValue value;
+} ThStatus;
+
+/* ThArg.kind: which field of the argument is read. */
+#define TH_ARG_INT 0u
+#define TH_ARG_NUM 1u
+#define TH_ARG_VEC3 2u
+#define TH_ARG_TEXT 3u
+
+/* ThReply.kind: which field of the reply is set. */
+#define TH_REPLY_NONE 0u
+#define TH_REPLY_INT 1u
+#define TH_REPLY_TEXT 2u
+
+/* The most arguments ThHost.action reads. */
+#define TH_MAX_ARGS 16u
+
+/* One argument of an action. A player, an entity and a bool are TH_ARG_INT. */
+typedef struct ThArg {
+    uint32_t kind;
+    int32_t i;
+    float num;
+    float vec[3];
+    ThStr text;
+} ThArg;
+
+/* A buffer of the plugin's for text of the server. ptr may be null with cap 0. The
+ * server writes at most cap bytes, no NUL, and sets len to the length of the whole text. */
+typedef struct ThBuf {
+    uint8_t *ptr;
+    size_t cap;
+    size_t len;
+} ThBuf;
+
+/* What an action answers. Set text.ptr and text.cap before the call. */
+typedef struct ThReply {
+    uint32_t kind;
+    int32_t i;
+    ThBuf text;
+} ThReply;
+
+/* Hook ids for ThHost.hook. */
+@HOOK_IDS@
+
+/* The fields of entities, players (from 1000) and weapons (from 2000), for
+ * ThHost.data_get and data_set, and the values of the rules, TH_RULE_*, for
+ * ThHost.rules_get and rules_set (docs/src/mods/native.md). */
+@DATA_IDS@
+
+/* Hook handlers. A pre handler gets a zero prev. A post handler gets the value so far:
+ * prev.b for a bool hook, prev.u for a u32 hook, and zero for a hook with no return. */
+@HANDLERS@
+
+/* A client command. args is the text after the command name. */
+typedef ThStatus (*ThHandler_command)(void *user, ThEng *eng, uint16_t ent, ThStr args);
+
+/* A slot, 1 to 10, that a player picked on a menu of this plugin (ThHost.on_menu). */
+typedef void (*ThHandler_menu)(void *user, ThEng *eng, uint16_t ent, uint8_t key);
+
+/* A timer of ThHost.timer_start. */
+typedef void (*ThHandler_timer)(void *user, ThEng *eng);
+
+/* A change of a cvar this plugin listens to (ThHost.cvar_listener_add). */
+typedef void (*ThHandler_cvar)(void *user, ThEng *eng, ThStr name, ThStr old_value,
+                               ThStr new_value);
+
+/* The server's functions, passed to th_plugin_entry. Each one takes the ThEng of
+ * the callback it runs in. The ones that return int32_t return TH_OK or an error. */
+typedef struct ThHost {
+    uint32_t size;
+    uint32_t abi;
+    void (*log)(ThEng *eng, ThStr text);
+    float (*time)(ThEng *eng);
+    uint32_t (*max_clients)(ThEng *eng);
+    ThStr (*classname)(ThEng *eng, uint16_t ent);
+    int32_t (*origin)(ThEng *eng, uint16_t ent, float out[3]);
+    void (*say)(ThEng *eng, uint16_t ent, ThStr text);
+    /* Valid only inside ThPlugin.load. fn is a ThHandler_<hook> for hook_id. */
+    int32_t (*hook)(ThRegistrar *reg, uint32_t hook_id, uint8_t post, void *fn, void *user);
+    /* Valid only inside ThPlugin.load. fn is a ThHandler_command. */
+    int32_t (*command)(ThRegistrar *reg, ThStr name, void *fn, void *user);
+    /* Runs the action name (docs/src/lua lists them) with argc arguments. reply and
+     * error may be null. TH_ERR_ARG: the call itself is wrong. TH_ERR: the action was
+     * refused, and error says why. TH_OK: it ran, or it waits for the queue point of
+     * this tick; an error it has there goes to the server log. */
+    int32_t (*action)(ThEng *eng, ThStr name, const ThArg *args, size_t argc,
+                      ThReply *reply, ThBuf *error);
+    /* Calls fn (a ThHandler_timer) after delay game seconds, and again every delay
+     * seconds when repeat is not 0. id gets the number for timer_cancel. The timer
+     * goes when the plugin unloads. */
+    int32_t (*timer_start)(float delay, uint8_t repeat, void *fn, void *user, uint32_t *id,
+                           ThBuf *error);
+    /* TH_ERR when this plugin has no timer id. */
+    int32_t (*timer_cancel)(uint32_t id);
+    /* Valid only inside ThPlugin.load. fn (a ThHandler_menu) gets the menuselect of a
+     * player for a menu this plugin showed with the action show_menu. */
+    int32_t (*on_menu)(ThRegistrar *reg, void *fn, void *user);
+    /* Calls fn (a ThHandler_cvar) at the queue point after each change of the value of
+     * the cvar name, spelled as it is registered. id gets the number for
+     * cvar_listener_remove. The listener is gone when the plugin unloads. */
+    int32_t (*cvar_listener_add)(ThStr name, void *fn, void *user, uint32_t *id, ThBuf *error);
+    /* TH_ERR when this plugin has no listener id. */
+    int32_t (*cvar_listener_remove)(uint32_t id);
+    /* The TH_DATA_* number of a field name, or TH_ERR_ARG when there is none. */
+    int32_t (*data_find)(ThStr name);
+    /* Reads field (a TH_DATA_* number) of entity ent. out->kind says which member holds
+     * the value: TH_ARG_INT (an entity is -1 for none), TH_ARG_NUM, TH_ARG_VEC3, or
+     * TH_ARG_TEXT, whose bytes go to text and out->text points to them. text and error
+     * may be null. TH_ERR_ARG: the call itself is wrong. TH_ERR: refused, see error. */
+    int32_t (*data_get)(ThEng *eng, uint16_t ent, uint32_t field, ThArg *out, ThBuf *text,
+                        ThBuf *error);
+    /* Writes a field. A TH_ARG_INT also fits a number field. TH_ERR when the field is
+     * read only, the value is out of range or there is no such entity. An entity field
+     * is written at once. A player or weapon field reads as the new value at once and
+     * reaches the game after the frame's hooks. A read of player, weapon or rules data
+     * can be one tick old. */
+    int32_t (*data_set)(ThEng *eng, uint16_t ent, uint32_t field, const ThArg *value,
+                        ThBuf *error);
+    /* The TH_RULE_* number of a name of the rules, or TH_ERR_ARG when there is none. */
+    int32_t (*rules_find)(ThStr name);
+    /* Reads a value of the rules: TH_ARG_INT (an entity is 0 for none) or TH_ARG_NUM. */
+    int32_t (*rules_get)(ThEng *eng, uint32_t value, ThArg *out, ThBuf *error);
+    /* Writes a value of the rules, as data_set writes a player field. */
+    int32_t (*rules_set)(ThEng *eng, uint32_t value, const ThArg *set, ThBuf *error);
+} ThHost;
+
+/* What a plugin exports through th_plugin_entry. name, version and author are
+ * static in the plugin. A null function pointer means "not provided". */
+typedef struct ThPlugin {
+    uint32_t size;
+    uint32_t abi;
+    ThStr name;
+    ThStr version;
+    ThStr author;
+    void *user;
+    int32_t (*load)(void *user, ThRegistrar *reg);
+    void (*map_start)(void *user, ThEng *eng);
+    void (*map_end)(void *user, ThEng *eng);
+    void (*unload)(void *user);
+} ThPlugin;
+
+/* The one symbol a plugin exports. abi is TH_ABI_VERSION. out is zeroed by the
+ * server, with its size set. */
+int32_t th_plugin_entry(uint32_t abi, const ThHost *host, ThPlugin *out);
+
+#endif

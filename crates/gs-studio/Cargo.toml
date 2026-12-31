@@ -1,0 +1,23 @@
+[package]
+name = "gs-studio"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[features]
+# In-memory model builder (src/testmodel.rs). Off by default; the tests and
+# the bench turn it on through the dev-dependency below.
+testmodel = []
+
+[dependencies]
+gs-bsp = { path = "../gs-bsp" }
+
+[dev-dependencies]
+recorded = { path = "../../tools/recorded" }
+criterion = { version = "0.5", default-features = false }
+gs-studio = { path = ".", features = ["testmodel"] }
+
+[[bench]]
+name = "studio"
+harness = false

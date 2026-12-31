@@ -1,0 +1,20 @@
+[package]
+name = "gs-steam"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[features]
+# A stand-in for Steam's library, built with the C++ compiler, for tests only.
+fake = []
+
+[dependencies]
+gs-proto = { path = "../gs-proto" }
+toml = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_Registry"] }

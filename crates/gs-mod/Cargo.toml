@@ -1,0 +1,30 @@
+[package]
+name = "gs-mod"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[features]
+# The MockEngine for plugin tests, built for the example plugins' dev-dependencies.
+testing = []
+
+[dependencies]
+gs-proto = { path = "../gs-proto" }
+gs-engine = { path = "../gs-engine" }
+gs-hooks = { path = "../gs-hooks" }
+
+# dlopen and the C interface for dynamic plugins (dynlib.rs). The loader exists only on Linux and Android.
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+libc = "0.2"
+tinyhlds-plugin-api = { path = "../tinyhlds-plugin-api" }
+
+[dev-dependencies]
+criterion = { version = "0.5", default-features = false }
+
+# One think dispatch, native handler against C handler (benches/dynplugin.rs). Linux only,
+# and needs `testing` for the MockEngine: `cargo bench -p gs-mod --features testing --bench dynplugin`.
+[[bench]]
+name = "dynplugin"
+harness = false
+required-features = ["testing"]

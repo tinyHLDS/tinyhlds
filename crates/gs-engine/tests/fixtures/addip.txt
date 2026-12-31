@@ -1,0 +1,170 @@
+> addip
+Usage: addip <minutes> <ipaddress>
+       addip <minutes> <ipaddress/CIDR>
+Use 0 minutes for permanent
+ipaddress A.B.C.D/24 is equivalent to A.B.C.0 and A.B.C
+> addip 1.2.3 1
+Invalid ban time! May be you mixed up ip address and ban time?
+Usage: addip <minutes> <ipaddress>
+Use 0 minutes for permanent
+> addip 5 ""
+Bad filter address: empty string
+Invalid IP address!
+Usage: addip <minutes> <ipaddress>
+Use 0 minutes for permanent
+> addip 5 1.2.3.4.5
+Bad filter address: expected slash delimiter, but got '.'
+Invalid IP address!
+Usage: addip <minutes> <ipaddress>
+Use 0 minutes for permanent
+> addip 5 1.2.3.4/33
+Bad filter address: invalid CIDR, got 33
+Invalid IP address!
+Usage: addip <minutes> <ipaddress>
+Use 0 minutes for permanent
+> addip 5 1.2.3.4/
+Bad filter address: expected digit, but got end of string
+Invalid IP address!
+Usage: addip <minutes> <ipaddress>
+Use 0 minutes for permanent
+> addip 5 1.2.3.4/8x
+Bad filter address: expected end of string or digit, but got 'x'
+Invalid IP address!
+Usage: addip <minutes> <ipaddress>
+Use 0 minutes for permanent
+> addip 5 1x2
+Bad filter address: expected dot or slash delimiter, but got 'x'
+Invalid IP address!
+Usage: addip <minutes> <ipaddress>
+Use 0 minutes for permanent
+> addip 5 99999999999999999999
+Bad filter address: invalid octet, got 999
+Invalid IP address!
+Usage: addip <minutes> <ipaddress>
+Use 0 minutes for permanent
+> listip 1
+IP filter list: empty
+> removeip
+Usage: removeip <ipaddress> {removeAll}
+removeip <ipaddress/CIDR> {removeAll}
+Use removeAll to delete all ip filters which ipaddress or ipaddress/CIDR includes
+> removeip x
+Bad filter address: expected digit, but got 'x'
+Invalid IP address
+Usage: removeip <ipaddress> {removeAll}
+       removeip <ipaddress/CIDR> {removeAll}
+Use removeAll to delete all ip filters which ipaddress or ipaddress/CIDR includes
+> removeip 1.2.3.4
+removeip: couldn't find 1.2.3.4.
+> addip 0 10.0.0.0/8
+Ban: "10.0.0.0" was added to the IP ban list permanently
+> addip 0 10.1.2.3
+Ban: "10.1.2.3" was added to the IP ban list permanently
+> addip 0 10.1/16
+Ban: "10.1.0.0" was added to the IP ban list permanently
+> addip 5 10.1.2.9/23
+Ban: "10.1.2.0/23" was added to the IP ban list for 5 minutes
+> addip 5 255.255.255.255/32
+Ban: "255.255.255.255" was added to the IP ban list for 5 minutes
+> addip 5 1.2.3.4/32
+Ban: "1.2.3.4" was added to the IP ban list for 5 minutes
+> addip 5 1.2.3.0/32
+Ban: "1.2.3.0/32" was added to the IP ban list for 5 minutes
+> addip 5.5 1.2.3.5
+Ban: "1.2.3.5" was added to the IP ban list for 5.5 minutes
+> addip -1 1.2.3.6
+Ban: "1.2.3.6" was added to the IP ban list permanently
+> listip
+IP filter list:
+ 10.  0.  0.  0 : permanent
+ 10.  1.  2.  3 : permanent
+ 10.  1.  0.  0 : permanent
+255.255.255.255 : 5.000 min
+  1.  2.  3.  4 : 5.000 min
+  1.  2.  3.  5 : 5.500 min
+  1.  2.  3.  6 : permanent
+> listip 1
+IP filter list for 1:
+1.2.3.4            : 5 min
+1.2.3.0/32         : 5 min
+1.2.3.5            : 5.5 min
+1.2.3.6            : permanent
+> listip 10.1
+IP filter list for 10.1:
+10.1.2.3           : permanent
+10.1.0.0           : permanent
+10.1.2.0/23        : 5 min
+> listip 1x
+Bad filter address: expected dot or slash delimiter, but got 'x'
+> addip -1 1.2.3.5
+Ban: "1.2.3.5" was added to the IP ban list for -1 minutes
+> listip 1.2.3.5
+IP filter list for 1.2.3.5:
+> addip nan 1.2.3.7
+Ban: "1.2.3.7" was added to the IP ban list for nan minutes
+> addip inf 1.2.3.8
+Ban: "1.2.3.8" was added to the IP ban list for inf minutes
+> addip -inf 1.2.3.9
+Ban: "1.2.3.9" was added to the IP ban list permanently
+> addip 1e38 1.2.3.11
+Ban: "1.2.3.11" was added to the IP ban list for 1e+38 minutes
+> addip 0.009 1.2.3.12
+Ban: "1.2.3.12" was added to the IP ban list permanently
+> addip abc 1.2.3.15
+Ban: "1.2.3.15" was added to the IP ban list permanently
+> addip 0x10 1.2.3.16
+Ban: "1.2.3.16" was added to the IP ban list for 16 minutes
+> addip 1234567 1.2.3.18
+Ban: "1.2.3.18" was added to the IP ban list for 1.23457e+06 minutes
+> addip -0.0 1.2.3.18
+Ban: "1.2.3.18" was added to the IP ban list permanently
+> addip -nan 1.2.3.20
+Ban: "1.2.3.20" was added to the IP ban list for -nan minutes
+> listip 1
+IP filter list for 1:
+1.2.3.4            : 5 min
+1.2.3.0/32         : 5 min
+1.2.3.6            : permanent
+1.2.3.8            : inf min
+1.2.3.9            : permanent
+1.2.3.11           : 1e+38 min
+1.2.3.12           : permanent
+1.2.3.15           : permanent
+1.2.3.16           : 16 min
+1.2.3.18           : permanent
+> removeip 1.2.3.5
+removeip: couldn't find 1.2.3.5.
+> removeip 10.1 x
+IP filter removed.
+> removeip 10.1 x
+removeip: couldn't find 10.1.
+> listip x
+IP filter list:
+10.0.0.0           : permanent
+255.255.255.255    : 5 min
+1.2.3.4            : 5 min
+1.2.3.0/32         : 5 min
+1.2.3.6            : permanent
+1.2.3.8            : inf min
+1.2.3.9            : permanent
+1.2.3.11           : 1e+38 min
+1.2.3.12           : permanent
+1.2.3.15           : permanent
+1.2.3.16           : 16 min
+1.2.3.18           : permanent
+> listipcfgfile nodir/x.cfg
+> writeip
+Writing nodir/x.cfg.
+Couldn't open nodir/x.cfg
+> listipcfgfile ""
+> writeip
+Writing .
+Couldn't open 
+> listipcfgfile t_bans
+> writeip
+Writing t_bans.
+> removeip 0.0.0.0/0 removeAll
+IP filter removed.
+> listip
+IP filter list: empty
+> listipcfgfile listip.cfg

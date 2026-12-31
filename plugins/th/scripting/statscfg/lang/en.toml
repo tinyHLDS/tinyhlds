@@ -1,0 +1,7 @@
+unknown = "There is no switch {1}."
+saved = "The switches are saved."
+loaded = "The switches are loaded."
+nothing = "Nothing is saved."
+changed = "changed the announcements"
+title = "Announcements"
+save = "Save"

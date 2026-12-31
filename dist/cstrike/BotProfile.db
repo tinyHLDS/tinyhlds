@@ -1,0 +1,342 @@
+// The bots of tinyhlds: their names, how good they are and what they like to buy.
+//
+// Default ... End      the values that every bot starts with
+// Template NAME ... End   values that several bots share
+// TEMPLATE+TEMPLATE Name ... End   one bot: its templates and its name
+//
+// Skill, Aggression and Teamwork go from 0 to 100. ReactionTime and AttackDelay are seconds.
+// Difficulty says at which bot_difficulty the bot may join: EASY, NORMAL, HARD or EXPERT,
+// joined with +. Each has 32 bots here. WeaponPreference lists guns, the favorite first; none empties the list.
+// Values between a name and its End count for that bot alone, such as Team = CT.
+
+Default
+  Skill = 50
+  Aggression = 50
+  ReactionTime = 0.3
+  AttackDelay = 0
+  Teamwork = 75
+  WeaponPreference = none
+  Cost = 0
+  Difficulty = NORMAL
+  VoicePitch = 100
+  Skin = 0
+End
+
+Template Rookie
+  Skill = 5
+  Aggression = 25
+  ReactionTime = 0.55
+  AttackDelay = 1.2
+  Teamwork = 40
+  Difficulty = EASY
+End
+
+Template Casual
+  Skill = 30
+  Aggression = 40
+  ReactionTime = 0.42
+  AttackDelay = 0.6
+  Teamwork = 50
+  Difficulty = EASY+NORMAL
+End
+
+Template Solid
+  Skill = 60
+  Aggression = 55
+  ReactionTime = 0.32
+  AttackDelay = 0.25
+  Teamwork = 65
+  Difficulty = NORMAL+HARD
+End
+
+Template Sharp
+  Skill = 82
+  Aggression = 70
+  ReactionTime = 0.25
+  AttackDelay = 0.08
+  Teamwork = 80
+  Difficulty = HARD+EXPERT
+End
+
+Template Master
+  Skill = 97
+  Aggression = 85
+  ReactionTime = 0.2
+  AttackDelay = 0
+  Teamwork = 90
+  Difficulty = EXPERT
+End
+
+Template Rifles
+  WeaponPreference = m4a1
+  WeaponPreference = ak47
+  WeaponPreference = aug
+  WeaponPreference = famas
+  WeaponPreference = galil
+End
+
+Template Sniper
+  WeaponPreference = awp
+  WeaponPreference = m4a1
+  WeaponPreference = ak47
+  WeaponPreference = scout
+End
+
+Template Close
+  WeaponPreference = m3
+  WeaponPreference = xm1014
+  WeaponPreference = mp5
+  WeaponPreference = p90
+End
+
+Template Spray
+  WeaponPreference = p90
+  WeaponPreference = mp5
+  WeaponPreference = m249
+  WeaponPreference = ump45
+End
+
+Template Pistols
+  WeaponPreference = deagle
+  WeaponPreference = elite
+  WeaponPreference = ak47
+  WeaponPreference = m4a1
+End
+
+// Rookie
+Rookie+Rifles Acorn
+  VoicePitch = 99
+End
+Rookie+Sniper Biscuit
+  VoicePitch = 106
+End
+Rookie+Rifles Button
+  VoicePitch = 96
+End
+Rookie+Close Crumb
+  VoicePitch = 103
+End
+Rookie+Rifles Doodle
+  VoicePitch = 93
+End
+Rookie+Spray Fidget
+  VoicePitch = 100
+End
+Rookie+Rifles Mitten
+  VoicePitch = 107
+End
+Rookie+Pistols Noodle
+  VoicePitch = 97
+End
+Rookie+Rifles Pebble
+  VoicePitch = 104
+End
+Rookie+Sniper Pickle
+  VoicePitch = 94
+End
+Rookie+Rifles Thimble
+  VoicePitch = 101
+End
+Rookie+Close Waffle
+  VoicePitch = 108
+End
+
+// Casual
+Casual+Rifles Anchor
+  VoicePitch = 98
+End
+Casual+Spray Barley
+  VoicePitch = 105
+End
+Casual+Rifles Birch
+  VoicePitch = 95
+End
+Casual+Pistols Cedar
+  VoicePitch = 102
+End
+Casual+Rifles Copper
+  VoicePitch = 92
+End
+Casual+Sniper Clover
+  VoicePitch = 99
+End
+Casual+Rifles Drizzle
+  VoicePitch = 106
+End
+Casual+Close Ember
+  VoicePitch = 96
+End
+Casual+Rifles Fable
+  VoicePitch = 103
+End
+Casual+Spray Ginger
+  VoicePitch = 93
+End
+Casual+Rifles Harbor
+  VoicePitch = 100
+End
+Casual+Pistols Juniper
+  VoicePitch = 107
+End
+Casual+Rifles Kettle
+  VoicePitch = 97
+End
+Casual+Sniper Lantern
+  VoicePitch = 104
+End
+Casual+Rifles Maple
+  VoicePitch = 94
+End
+Casual+Close Meadow
+  VoicePitch = 101
+End
+Casual+Rifles Nutmeg
+  VoicePitch = 108
+End
+Casual+Spray Pepper
+  VoicePitch = 98
+End
+Casual+Rifles Saffron
+  VoicePitch = 105
+End
+Casual+Pistols Willow
+  VoicePitch = 95
+End
+
+// Solid
+Solid+Rifles Badger
+  VoicePitch = 102
+End
+Solid+Sniper Falcon
+  VoicePitch = 92
+End
+Solid+Rifles Heron
+  VoicePitch = 99
+End
+Solid+Close Jackdaw
+  VoicePitch = 106
+End
+Solid+Rifles Lynx
+  VoicePitch = 96
+End
+Solid+Spray Marten
+  VoicePitch = 103
+End
+Solid+Rifles Osprey
+  VoicePitch = 93
+End
+Solid+Pistols Otter
+  VoicePitch = 100
+End
+Solid+Rifles Raven
+  VoicePitch = 107
+End
+Solid+Sniper Stoat
+  VoicePitch = 97
+End
+Solid+Rifles Walrus
+  VoicePitch = 104
+End
+Solid+Close Wolverine
+  VoicePitch = 94
+End
+
+// Sharp
+Sharp+Rifles Avalanche
+  VoicePitch = 101
+End
+Sharp+Spray Basalt
+  VoicePitch = 108
+End
+Sharp+Rifles Blizzard
+  VoicePitch = 98
+End
+Sharp+Pistols Comet
+  VoicePitch = 105
+End
+Sharp+Rifles Cyclone
+  VoicePitch = 95
+End
+Sharp+Sniper Eclipse
+  VoicePitch = 102
+End
+Sharp+Rifles Flint
+  VoicePitch = 92
+End
+Sharp+Close Geyser
+  VoicePitch = 99
+End
+Sharp+Rifles Glacier
+  VoicePitch = 106
+End
+Sharp+Spray Granite
+  VoicePitch = 96
+End
+Sharp+Rifles Magnet
+  VoicePitch = 103
+End
+Sharp+Pistols Meteor
+  VoicePitch = 93
+End
+Sharp+Rifles Monsoon
+  VoicePitch = 100
+End
+Sharp+Sniper Nimbus
+  VoicePitch = 107
+End
+Sharp+Rifles Obsidian
+  VoicePitch = 97
+End
+Sharp+Close Quartz
+  VoicePitch = 104
+End
+Sharp+Rifles Rapids
+  VoicePitch = 94
+End
+Sharp+Spray Thunder
+  VoicePitch = 101
+End
+Sharp+Rifles Tundra
+  VoicePitch = 108
+End
+Sharp+Pistols Zenith
+  VoicePitch = 98
+End
+
+// Master
+Master+Rifles Antares
+  VoicePitch = 105
+End
+Master+Sniper Cassini
+  VoicePitch = 95
+End
+Master+Rifles Halley
+  VoicePitch = 102
+End
+Master+Close Hubble
+  VoicePitch = 92
+End
+Master+Rifles Kepler
+  VoicePitch = 99
+End
+Master+Spray Orion
+  VoicePitch = 106
+End
+Master+Rifles Polaris
+  VoicePitch = 96
+End
+Master+Pistols Rigel
+  VoicePitch = 103
+End
+Master+Rifles Sirius
+  VoicePitch = 93
+End
+Master+Sniper Triton
+  VoicePitch = 100
+End
+Master+Rifles Vega
+  VoicePitch = 107
+End
+Master+Close Zodiac
+  VoicePitch = 97
+End

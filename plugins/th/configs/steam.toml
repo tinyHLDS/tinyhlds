@@ -1,0 +1,22 @@
+# The connection to Steam. Read at the server start and at each map start.
+# It is never used with sv_lan 1. The start options -insecure, -sport <port> and -nomaster
+# win over this file.
+
+# true: log on to Steam as an anonymous game server, check each player's ticket and be
+# listed in the server browser.
+enabled = false
+
+# Steam's own library that steamcmd installs: the 64-bit steamclient.so, or on Windows
+# steamclient64.dll. Empty: the server looks in linux64/ beside the game folder and in
+# ~/.steam/sdk64/; on Windows beside tinyhlds.exe and in the folder of Steam.
+# A Windows path goes in single quotes, so that its \ stays as it is.
+library = ""
+
+# Ask for VAC secure mode.
+secure = true
+
+# The port Steam is told it may use.
+port = 26900
+
+# Be listed by the master servers.
+list = true

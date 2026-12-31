@@ -1,0 +1,29 @@
+{
+  "userinfo": "\\name\\replay\\model\\gordon\\topcolor\\0\\bottomcolor\\0\\rate\\25000\\cl_updaterate\\60\\cl_lw\\1\\cl_lc\\1",
+  "steps": [
+    {"t": 0, "cmd": "jointeam 2"},
+    {"t": 0, "moves": []},
+    {"t": 300, "cmd": "joinclass 1"},
+    {"t": 300, "moves": []},
+    {"t": 600, "moves": [{"msec": 20, "lerp_msec": 50, "lightlevel": 60}]},
+    {"t": 620, "moves": [{"msec": 20, "lerp_msec": 50, "lightlevel": 60}], "backup": 1},
+    {"t": 660, "moves": [
+      {"msec": 20, "lerp_msec": 50, "viewangles[1]": 90, "buttons": 8, "forwardmove": 400, "lightlevel": 60},
+      {"msec": 20, "lerp_msec": 50, "viewangles[1]": 90, "buttons": 8, "forwardmove": 400, "lightlevel": 60}
+    ], "backup": 2},
+    {"t": 700, "cmd": "weapon_knife"},
+    {"t": 700, "moves": [
+      {"msec": 20, "lerp_msec": 50, "viewangles[1]": 90, "buttons": 8, "forwardmove": 400, "lightlevel": 60},
+      {"msec": 20, "lerp_msec": 50, "viewangles[1]": 90, "buttons": 8, "forwardmove": 400, "lightlevel": 60}
+    ], "backup": 2},
+    {"t": 780, "moves": [
+      {"msec": 40, "lerp_msec": 50, "viewangles[1]": 90, "buttons": 10, "forwardmove": 400, "lightlevel": 60},
+      {"msec": 40, "lerp_msec": 50, "viewangles[1]": 90, "buttons": 8, "forwardmove": 400, "lightlevel": 60}
+    ], "backup": 2, "gap": 1},
+    {"t": 860, "cmd": "say hello"},
+    {"t": 860, "moves": [
+      {"msec": 40, "lerp_msec": 50, "viewangles[0]": 10, "viewangles[1]": 90, "buttons": 1, "lightlevel": 60},
+      {"msec": 40, "lerp_msec": 50, "viewangles[0]": 10, "viewangles[1]": 90, "lightlevel": 60}
+    ], "backup": 2}
+  ]
+}

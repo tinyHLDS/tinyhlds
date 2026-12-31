@@ -1,0 +1,820 @@
+//! Lag compensation: before a client's usercmds run, the other players are moved back to where that
+//! client saw them, and put back after. SV_SetupMove and SV_RestoreMove with their helpers (the
+//! original engine).
+
+use gs_bsp::x87::F80;
+use gs_bsp::Bsp;
+use gs_hooks::surface::{CvarRef, EntityState};
+
+use crate::cvars::Cvars;
+use crate::edict::EdictTable;
+use crate::world::link_edict;
+
+/// MAX_CLIENTS.
+pub const MAX_CLIENTS: usize = 32;
+
+/// A set of player slots, one bit for each of the `MAX_CLIENTS` slots.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Slots(u32);
+
+impl Slots {
+    pub fn has(self, slot: usize) -> bool {
+        slot < MAX_CLIENTS && self.0 & (1 << slot) != 0
+    }
+
+    pub fn set(&mut self, slot: usize, on: bool) {
+        debug_assert!(slot < MAX_CLIENTS);
+        self.0 = self.0 & !(1 << slot) | u32::from(on) << slot;
+    }
+}
+
+impl FromIterator<bool> for Slots {
+    /// The slots whose item is true. Items after the last slot do not count.
+    fn from_iter<I: IntoIterator<Item = bool>>(slots: I) -> Self {
+        let bits = slots.into_iter().take(MAX_CLIENTS).enumerate();
+        Self(bits.fold(0, |set, (slot, on)| set | u32::from(on) << slot))
+    }
+}
+/// SV_UPDATE_BACKUP, the MULTIPLAYER_BACKUP.
+pub const SV_UPDATE_BACKUP: usize = 64;
+/// DEAD_NO.
+const DEAD_NO: i32 = 0;
+/// DEAD_DYING.
+const DEAD_DYING: i32 = 1;
+/// EF_NOINTERP.
+const EF_NOINTERP: i32 = 32;
+
+/// The three lag compensation cvars and sv_unlagsamples.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LagCvars {
+    pub unlag: f32,
+    pub maxunlag: f32,
+    pub unlagpush: f32,
+    pub unlagsamples: f32,
+}
+
+impl Default for LagCvars {
+    /// The registered defaults: sv_unlag 1, sv_maxunlag 0.5, sv_unlagpush 0, sv_unlagsamples 1.
+    fn default() -> Self {
+        Self {
+            unlag: 1.0,
+            maxunlag: 0.5,
+            unlagpush: 0.0,
+            unlagsamples: 1.0,
+        }
+    }
+}
+
+impl LagCvars {
+    /// The four cvars read from the engine's list.
+    pub fn read(cvars: &Cvars) -> Self {
+        Self {
+            unlag: cvars.float(CvarRef::Name("sv_unlag")),
+            maxunlag: cvars.float(CvarRef::Name("sv_maxunlag")),
+            unlagpush: cvars.float(CvarRef::Name("sv_unlagpush")),
+            unlagsamples: cvars.float(CvarRef::Name("sv_unlagsamples")),
+        }
+    }
+}
+
+/// client_frame_t's timing and entities for one sent frame.
+#[derive(Clone, Copy, Debug)]
+pub struct SentFrame<'a> {
+    /// `senttime`, the clock the datagram was built at; 0 for a frame never sent.
+    pub senttime: f64,
+    /// `ping_time`, -1 until the client's ack gives one.
+    pub ping_time: f32,
+    /// `entities`, the packet entities the frame carried, sorted by entity number.
+    pub entities: &'a [EntityState],
+}
+
+/// The client's sent frames. `seq` is a netchan sequence: client_frame_t is
+/// frames[SV_UPDATE_MASK & seq], so a sequence `SV_UPDATE_BACKUP` back is the same slot.
+pub trait SentFrames {
+    fn frame(&self, seq: u32) -> SentFrame<'_>;
+
+    /// SV_UPDATE_BACKUP: how many frames are kept, 8 with one slot.
+    fn backup(&self) -> usize {
+        SV_UPDATE_BACKUP
+    }
+
+    /// The frame's `ping_time` alone, so the latency does not touch the frame's entities.
+    fn ping_time(&self, seq: u32) -> f32 {
+        self.frame(seq).ping_time
+    }
+}
+
+/// sv_adjusted_positions_t, one per player slot: where the other players were before the rewind
+/// (`oldorg`, `oldabsmin`, `oldabsmax`) and where the rewind put them.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct AdjustedPosition {
+    pub active: bool,
+    pub needrelink: bool,
+    pub deadflag: i32,
+    pub temp_org_setflag: bool,
+    pub oldorg: [f32; 3],
+    pub oldabsmin: [f32; 3],
+    pub oldabsmax: [f32; 3],
+    pub neworg: [f32; 3],
+    pub initial_correction_org: [f32; 3],
+    pub temp_org: [f32; 3],
+}
+
+/// What the lag compensation reads of the shooting client (client_t), and of the server.
+pub struct LagInput<'a> {
+    /// The client's slot: its player edict is slot + 1.
+    pub slot: usize,
+    /// `cl->lw` (cl_lw) and `cl->lc` (cl_lc), from the userinfo.
+    pub lw: bool,
+    pub lc: bool,
+    /// `cl->active`. run_move reads moves only from a spawned client, so this is true there.
+    pub active: bool,
+    /// `cl->latency`, set by compute_latency.
+    pub latency: f32,
+    /// `cl->next_messageinterval`, in seconds.
+    pub next_messageinterval: f64,
+    /// `cl->lastcmd.lerp_msec`.
+    pub lerp_msec: i16,
+    /// `cl->netchan.outgoing_sequence`.
+    pub outgoing_sequence: u32,
+    /// `cl->active` of every slot, the others' flags read by the rewind.
+    pub slots_active: Slots,
+    /// The client's sent frames.
+    pub frames: &'a dyn SentFrames,
+    pub cvars: LagCvars,
+    /// `realtime`: the clock the frames' `senttime` is stamped with (signon.rs `sh.realtime`).
+    pub realtime: f64,
+}
+
+/// The lag compensation state of one usercmd: `truepositions` and `nofind`.
+pub struct Unlag {
+    positions: [AdjustedPosition; MAX_CLIENTS],
+    nofind: bool,
+}
+
+impl Default for Unlag {
+    /// Before SV_SetupMove, `nofind` is set: a restore with no setup does nothing.
+    fn default() -> Self {
+        Self {
+            positions: [AdjustedPosition::default(); MAX_CLIENTS],
+            nofind: true,
+        }
+    }
+}
+
+/// The client's latency: SV_CalcClientTime, over the last frames' pings.
+pub fn compute_latency(frames: &dyn SentFrames, acked: u32, unlagsamples: f32) -> f32 {
+    calc_client_time(frames, acked, unlagsamples)
+}
+
+/// The mean ping of the last `sv_unlagsamples` acked frames with a ping, and 0 while the
+/// pings of the latest four scatter by more than 0.2 s.
+fn calc_client_time(frames: &dyn SentFrames, acked: u32, unlagsamples: f32) -> f32 {
+    let mut backtrack = unlagsamples as i32;
+    // The C conversion makes the smallest int of a value that does not fit.
+    if backtrack < 1 || backtrack == i32::MAX {
+        backtrack = 1;
+    }
+    let maxsamples = frames.backup().min(16) as i32;
+    if backtrack >= maxsamples {
+        backtrack = maxsamples;
+    }
+    if backtrack <= 0 {
+        return 0.0;
+    }
+
+    let mut ping = 0.0f64;
+    let mut count = 0;
+    for i in 0..backtrack as u32 {
+        let ping_time = frames.ping_time(acked.wrapping_sub(i));
+        if ping_time <= 0.0 {
+            continue;
+        }
+        count += 1;
+        ping += f64::from(ping_time);
+    }
+    if count == 0 {
+        return 0.0;
+    }
+    let ping = (ping / f64::from(count)) as f32;
+
+    let mut minping = 9999.0f32;
+    let mut maxping = -9999.0f32;
+    for i in 0..frames.backup().min(4) as u32 {
+        let ping_time = frames.ping_time(acked.wrapping_sub(i));
+        if ping_time <= 0.0 {
+            continue;
+        }
+        if ping_time < minping {
+            minping = ping_time;
+        }
+        if ping_time > maxping {
+            maxping = ping_time;
+        }
+    }
+
+    if maxping < minping || f64::from(maxping) - f64::from(minping) <= 0.2 {
+        return ping;
+    }
+    0.0
+}
+
+/// A distance of more than 128 units on any axis is a teleport. The difference is compared
+/// before it is rounded to a float.
+pub fn unlag_check_teleport(v1: &[f32; 3], v2: &[f32; 3]) -> bool {
+    (0..3).any(|i| (f64::from(v1[i]) - f64::from(v2[i])).abs() > 128.0)
+}
+
+/// The packet entity with this number. The list is sorted by number, so a binary search
+/// finds the entity SV_FindEntInPack's linear scan would.
+pub fn find_ent_in_pack(index: i32, pack: &[EntityState]) -> Option<&EntityState> {
+    pack.binary_search_by_key(&index, |e| e.number)
+        .ok()
+        .map(|i| &pack[i])
+}
+
+/// The game module's AllowLagCompensation is 1 (reference game), so it is not asked here.
+fn is_lag_compensation_active(cl: &LagInput<'_>, maxclients: usize) -> bool {
+    if cl.cvars.unlag == 0.0 || maxclients <= 1 {
+        return false;
+    }
+    cl.lw && cl.lc && cl.active
+}
+
+/// The time the other players are rewound to: the client's latency (at most 1.5 s, and at
+/// most sv_maxunlag) plus its interpolation delay, plus sv_unlagpush, never past realtime.
+/// The sum is rounded once, to the double SV_SetupMove keeps. A float would lose whole frames
+/// once the server has been up for a day.
+pub fn unlag_target_time(cl: &LagInput<'_>, cvars: &mut Cvars) -> f64 {
+    let mut latency = cl.latency;
+    if latency > 1.5 {
+        latency = 1.5;
+    }
+
+    if cl.cvars.maxunlag != 0.0 {
+        // SV_GetUnlagTargetTime sets a negative sv_maxunlag to 0 through Cvar_SetValue, so the
+        // engine's cvar reads 0 from then on.
+        let maxunlag = if cl.cvars.maxunlag < 0.0 {
+            let _ = cvars.set_float(CvarRef::Name("sv_maxunlag"), 0.0);
+            0.0
+        } else {
+            cl.cvars.maxunlag
+        };
+        if latency >= maxunlag {
+            latency = maxunlag;
+        }
+    }
+
+    // lastcmd.lerp_msec / 1000, at most 0.1 s, and at least the client's update interval.
+    let mut cl_interptime = F80::from(i32::from(cl.lerp_msec)) / 1000.0;
+    if cl_interptime > 0.1 {
+        cl_interptime = F80::from(0.1f32);
+    }
+    if cl_interptime < cl.next_messageinterval {
+        cl_interptime = F80::from(cl.next_messageinterval as f32);
+    }
+
+    let targettime = F80::from(cl.realtime) - latency - cl_interptime + cl.cvars.unlagpush;
+    if targettime > cl.realtime {
+        return cl.realtime;
+    }
+    targettime.to_f64()
+}
+
+/// Where `targettime` lies between the two frames: 0 at the older, 1 at the newer.
+pub fn calc_unlag_fraction(older: &SentFrame<'_>, newer: &SentFrame<'_>, targettime: f64) -> f32 {
+    let time_diff = (newer.senttime - older.senttime) as f32;
+    if time_diff == 0.0 {
+        return 0.0;
+    }
+    let frac = ((targettime - older.senttime) / f64::from(time_diff)) as f32;
+    if frac > 1.0 {
+        return 1.0;
+    }
+    if frac < 0.0 {
+        return 0.0;
+    }
+    frac
+}
+
+impl Unlag {
+    /// Remembers where the other active players are now.
+    fn save_true_positions(&mut self, cl: &LagInput<'_>, edicts: &EdictTable, maxclients: usize) {
+        for i in 0..maxclients {
+            if i == cl.slot || !cl.slots_active.has(i) {
+                continue;
+            }
+            let v = &edicts.edicts[i + 1].v;
+            let pos = &mut self.positions[i];
+            pos.oldorg = v.origin;
+            pos.oldabsmin = v.absmin;
+            pos.oldabsmax = v.absmax;
+            pos.active = true;
+        }
+    }
+
+    /// Marks the players of one frame that must not be interpolated: dead or dying, flagged
+    /// EF_NOINTERP, or teleported since the frame after it.
+    fn flag_non_interpolated_players(&mut self, frame: &SentFrame<'_>, maxclients: usize) {
+        // The list is sorted by number, so the players come first.
+        for state in frame.entities {
+            if state.number <= 0 {
+                continue;
+            }
+            if state.number as usize > maxclients {
+                break;
+            }
+            let pos = &mut self.positions[state.number as usize - 1];
+            if pos.deadflag != DEAD_NO {
+                continue;
+            }
+            if state.health <= 0 || state.effects & EF_NOINTERP != 0 {
+                pos.deadflag = DEAD_DYING;
+            }
+            if !pos.temp_org_setflag {
+                pos.temp_org_setflag = true;
+            } else if unlag_check_teleport(&state.origin, &pos.temp_org) {
+                pos.deadflag = DEAD_DYING;
+            }
+            pos.temp_org = state.origin;
+        }
+    }
+
+    /// Walks the sent frames back from the newest until one is not newer than `targettime`.
+    /// That frame is the older, and the one sent after it the newer (None when the older is
+    /// the newest). None when no frame is usable.
+    fn find_unlag_frames<'a>(
+        &mut self,
+        cl: &LagInput<'a>,
+        targettime: f64,
+        maxclients: usize,
+    ) -> Option<(SentFrame<'a>, Option<SentFrame<'a>>)> {
+        let mut prev: Option<SentFrame<'a>> = None;
+        for i in 0..SV_UPDATE_BACKUP {
+            let frame = cl
+                .frames
+                .frame(cl.outgoing_sequence.wrapping_sub(i as u32 + 1));
+            self.flag_non_interpolated_players(&frame, maxclients);
+            if targettime > frame.senttime {
+                // The packets are too old to predict from.
+                if targettime - frame.senttime > 1.0 {
+                    return None;
+                }
+                return Some((frame, prev));
+            }
+            prev = Some(frame);
+        }
+        None
+    }
+
+    /// Moves the other players to their interpolated positions between the two frames, and
+    /// relinks each one that moved.
+    fn apply_adjusted_positions(
+        &mut self,
+        cl: &LagInput<'_>,
+        older: &SentFrame<'_>,
+        newer: &SentFrame<'_>,
+        frac: f32,
+        edicts: &mut EdictTable,
+        bsp: &Bsp,
+    ) {
+        let maxclients = edicts.max_clients.min(MAX_CLIENTS);
+        for state in older.entities {
+            if state.number <= 0 {
+                continue;
+            }
+            if state.number as usize > maxclients {
+                break;
+            }
+            let slot = state.number as usize - 1;
+            if slot == cl.slot || !cl.slots_active.has(slot) {
+                continue;
+            }
+            if self.positions[slot].deadflag != DEAD_NO || !self.positions[slot].active {
+                continue;
+            }
+
+            let origin = match find_ent_in_pack(state.number, newer.entities) {
+                Some(next) => {
+                    let delta = [
+                        next.origin[0] - state.origin[0],
+                        next.origin[1] - state.origin[1],
+                        next.origin[2] - state.origin[2],
+                    ];
+                    // VectorMA(state->origin, frac, delta, origin)
+                    [
+                        state.origin[0] + frac * delta[0],
+                        state.origin[1] + frac * delta[1],
+                        state.origin[2] + frac * delta[2],
+                    ]
+                }
+                None => state.origin,
+            };
+
+            let pos = &mut self.positions[slot];
+            pos.neworg = origin;
+            pos.initial_correction_org = origin;
+
+            let num = state.number as usize;
+            if origin != edicts.edicts[num].v.origin {
+                edicts.edicts[num].v.origin = origin;
+                link_edict(num, edicts, bsp);
+                self.positions[slot].needrelink = true;
+            }
+        }
+    }
+
+    /// Rewinds the other players to where the client saw them when it issued its usercmd. Called
+    /// before the command runs.
+    pub fn setup_move(
+        &mut self,
+        cl: &LagInput<'_>,
+        edicts: &mut EdictTable,
+        cvars: &mut Cvars,
+        bsp: &Bsp,
+    ) {
+        let maxclients = edicts.max_clients.min(MAX_CLIENTS);
+        self.positions = [AdjustedPosition::default(); MAX_CLIENTS];
+        self.nofind = true;
+
+        if !is_lag_compensation_active(cl, maxclients) {
+            return;
+        }
+        self.nofind = false;
+
+        self.save_true_positions(cl, edicts, maxclients);
+
+        let targettime = unlag_target_time(cl, cvars);
+        let Some((older, newer)) = self.find_unlag_frames(cl, targettime, maxclients) else {
+            self.positions = [AdjustedPosition::default(); MAX_CLIENTS];
+            self.nofind = true;
+            return;
+        };
+
+        let (newer, frac) = match newer {
+            Some(newer) => (newer, calc_unlag_fraction(&older, &newer, targettime)),
+            None => (older, 0.0),
+        };
+        self.apply_adjusted_positions(cl, &older, &newer, frac, edicts, bsp);
+    }
+
+    /// Puts back the players SV_SetupMove moved, where the game module has not moved them since.
+    /// Called after the command ends.
+    pub fn restore_move(&mut self, cl: &LagInput<'_>, edicts: &mut EdictTable, bsp: &Bsp) {
+        if self.nofind {
+            self.nofind = false;
+            return;
+        }
+
+        let maxclients = edicts.max_clients.min(MAX_CLIENTS);
+        if !is_lag_compensation_active(cl, maxclients) {
+            return;
+        }
+
+        for (i, &pos) in self.positions.iter().enumerate().take(maxclients) {
+            if i == cl.slot || !cl.slots_active.has(i) {
+                continue;
+            }
+            if pos.neworg == pos.oldorg || !pos.needrelink {
+                continue;
+            }
+            if !pos.active {
+                continue;
+            }
+
+            // Skip the players the game module has moved in the meantime.
+            let num = i + 1;
+            if pos.initial_correction_org == edicts.edicts[num].v.origin {
+                edicts.edicts[num].v.origin = pos.oldorg;
+                link_edict(num, edicts, bsp);
+            }
+        }
+    }
+
+    /// The saved position of a player this client's command moved, None when it was not moved.
+    fn moved_position(
+        &self,
+        cl: &LagInput<'_>,
+        player: usize,
+        maxclients: usize,
+    ) -> Option<&AdjustedPosition> {
+        if !cl.lw || !cl.lc {
+            return None;
+        }
+        if cl.cvars.unlag == 0.0 || maxclients <= 1 || !cl.active {
+            return None;
+        }
+        if player >= maxclients {
+            return None;
+        }
+        let pos = &self.positions[player];
+        if !pos.active || !pos.needrelink {
+            return None;
+        }
+        Some(pos)
+    }
+
+    /// The origin a player had before the rewind, if the rewind moved it.
+    pub fn true_origin(
+        &self,
+        cl: &LagInput<'_>,
+        player: usize,
+        maxclients: usize,
+    ) -> Option<[f32; 3]> {
+        self.moved_position(cl, player, maxclients)
+            .map(|pos| pos.oldorg)
+    }
+
+    /// The absolute bounds a player had before the rewind, if the rewind moved it.
+    pub fn true_min_max(
+        &self,
+        cl: &LagInput<'_>,
+        player: usize,
+        maxclients: usize,
+    ) -> Option<([f32; 3], [f32; 3])> {
+        self.moved_position(cl, player, maxclients)
+            .map(|pos| (pos.oldabsmin, pos.oldabsmax))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A sent-frame ring for the tests: (sequence, senttime, ping_time, packet entities).
+    struct Frames(Vec<(u32, f64, f32, Vec<EntityState>)>);
+
+    impl SentFrames for Frames {
+        fn frame(&self, seq: u32) -> SentFrame<'_> {
+            match self.0.iter().find(|f| f.0 == seq) {
+                Some((_, senttime, ping_time, entities)) => SentFrame {
+                    senttime: *senttime,
+                    ping_time: *ping_time,
+                    entities,
+                },
+                None => SentFrame {
+                    senttime: 0.0,
+                    ping_time: -1.0,
+                    entities: &[],
+                },
+            }
+        }
+    }
+
+    /// A player's packet entity at `origin`, with health and no effects.
+    fn player(number: i32, origin: [f32; 3]) -> EntityState {
+        EntityState {
+            number,
+            origin,
+            health: 100,
+            ..EntityState::default()
+        }
+    }
+
+    /// The map the tests link players in: testroom, the committed map the gs-engine tests read.
+    fn testroom() -> Bsp {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../testdata/maps/testroom.bsp"
+        );
+        Bsp::parse(&std::fs::read(path).expect("testroom.bsp")).expect("parses")
+    }
+
+    /// Two player slots: the shooter in slot 0 (edict 1) and the target in slot 1 (edict 2),
+    /// the target standing at `target` and linked.
+    fn table(bsp: &Bsp, target: [f32; 3]) -> EdictTable {
+        let mut t = EdictTable::new(2, 4);
+        t.clear_world([-1024.0; 3], [1024.0; 3]);
+        t.edicts[1].v.origin = [-300.0, 0.0, 0.0];
+        t.edicts[2].v.origin = target;
+        link_edict(1, &mut t, bsp);
+        link_edict(2, &mut t, bsp);
+        t
+    }
+
+    /// The shooter's input: slot 0 with cl_lw and cl_lc set, 50 ms of latency, the target
+    /// frames 100 ms apart at sequences 10 and 11, and realtime 1.0.
+    fn shooter<'a>(frames: &'a Frames, slots: &[bool], cvars: LagCvars, lc: bool) -> LagInput<'a> {
+        LagInput {
+            slot: 0,
+            lw: true,
+            lc,
+            active: true,
+            latency: 0.05,
+            next_messageinterval: 0.0,
+            lerp_msec: 0,
+            outgoing_sequence: 12,
+            slots_active: slots.iter().copied().collect(),
+            frames,
+            cvars,
+            realtime: 1.0,
+        }
+    }
+
+    /// The target seen at x=0 in the frame sent at 0.90 and at x=100 in the frame sent at 1.00.
+    fn two_frames(target_older: f32, target_newer: f32) -> Frames {
+        Frames(vec![
+            (10, 0.90, 0.05, vec![player(2, [target_older, 0.0, 0.0])]),
+            (11, 1.00, 0.05, vec![player(2, [target_newer, 0.0, 0.0])]),
+        ])
+    }
+
+    /// The target is rewound to the position SV_CalcUnlagFraction gives between the two frames, and
+    /// SV_RestoreMove puts it back at its true origin. The original: SV_SetupMove (the
+    /// interpolation), SV_CalcUnlagFraction, SV_RestoreMove.
+    #[test]
+    fn the_target_is_lerped_during_the_move_and_restored_after() {
+        let bsp = testroom();
+        let true_origin = [500.0, 0.0, 0.0];
+        let mut edicts = table(&bsp, true_origin);
+        let mut cvars = Cvars::new();
+        let frames = two_frames(0.0, 100.0);
+        let slots = [true, true];
+        let cl = shooter(&frames, &slots, LagCvars::default(), true);
+
+        let mut unlag = Unlag::default();
+        unlag.setup_move(&cl, &mut edicts, &mut cvars, &bsp);
+
+        let target = unlag_target_time(&cl, &mut cvars);
+        assert!(
+            (target - 0.95).abs() < 1e-6,
+            "50 ms before realtime 1.0: {target}"
+        );
+        let older = frames.frame(10);
+        let newer = frames.frame(11);
+        let frac = calc_unlag_fraction(&older, &newer, target);
+        assert!(
+            (frac - 0.5).abs() < 1e-3,
+            "halfway between 0.90 and 1.00: {frac}"
+        );
+        let rewound = edicts.edicts[2].v.origin;
+        assert!(
+            (rewound[0] - 100.0 * frac).abs() < 1e-3 && rewound[1] == 0.0 && rewound[2] == 0.0,
+            "the lerped origin: {rewound:?}"
+        );
+        assert_eq!(
+            edicts.edicts[1].v.origin,
+            [-300.0, 0.0, 0.0],
+            "the shooter does not move"
+        );
+
+        unlag.restore_move(&cl, &mut edicts, &bsp);
+        assert_eq!(
+            edicts.edicts[2].v.origin, true_origin,
+            "back at the true origin"
+        );
+    }
+
+    /// sv_unlag 0 and cl_lc 0 both leave every player where it is. The original:
+    /// SV_IsLagCompensationActive, and SV_GetUnlagTargetTime is not reached when it is false
+    /// (SV_SetupMove).
+    #[test]
+    fn sv_unlag_0_or_cl_lc_0_moves_nothing() {
+        let bsp = testroom();
+        let true_origin = [500.0, 0.0, 0.0];
+        let frames = two_frames(0.0, 100.0);
+        let slots = [true, true];
+
+        let off = LagCvars {
+            unlag: 0.0,
+            ..LagCvars::default()
+        };
+        let mut edicts = table(&bsp, true_origin);
+        let mut cvars = Cvars::new();
+        let mut unlag = Unlag::default();
+        let cl = shooter(&frames, &slots, off, true);
+        unlag.setup_move(&cl, &mut edicts, &mut cvars, &bsp);
+        assert_eq!(
+            edicts.edicts[2].v.origin, true_origin,
+            "sv_unlag 0 moves nothing"
+        );
+
+        let mut edicts = table(&bsp, true_origin);
+        let mut cvars = Cvars::new();
+        let mut unlag = Unlag::default();
+        let cl = shooter(&frames, &slots, LagCvars::default(), false);
+        unlag.setup_move(&cl, &mut edicts, &mut cvars, &bsp);
+        assert_eq!(
+            edicts.edicts[2].v.origin, true_origin,
+            "cl_lc 0 moves nothing"
+        );
+        unlag.restore_move(&cl, &mut edicts, &bsp);
+        assert_eq!(edicts.edicts[2].v.origin, true_origin);
+    }
+
+    /// A player that jumps more than 128 units between two frames is not interpolated: it is marked
+    /// DEAD_DYING and stays at its true origin. The original: SV_UnlagCheckTeleport, the flag in
+    /// SV_FlagNonInterpolatedPlayers, and the skip in SV_ApplyAdjustedPositions.
+    #[test]
+    fn a_teleport_is_not_interpolated() {
+        let bsp = testroom();
+        let true_origin = [500.0, 0.0, 0.0];
+        let mut edicts = table(&bsp, true_origin);
+        let mut cvars = Cvars::new();
+        // 400 units between the frames: a teleport.
+        let frames = two_frames(0.0, 400.0);
+        let slots = [true, true];
+        let cl = shooter(&frames, &slots, LagCvars::default(), true);
+
+        let mut unlag = Unlag::default();
+        unlag.setup_move(&cl, &mut edicts, &mut cvars, &bsp);
+        assert_eq!(unlag.positions[1].deadflag, DEAD_DYING);
+        assert_eq!(
+            edicts.edicts[2].v.origin, true_origin,
+            "no lerp across a teleport"
+        );
+        assert!(
+            !unlag_check_teleport(&[0.0; 3], &[128.0, 0.0, 0.0]),
+            "128 is not more than 128"
+        );
+        assert!(unlag_check_teleport(&[0.0; 3], &[0.0, 0.0, 128.5]));
+        assert!(
+            unlag_check_teleport(&[100.0, 0.0, 0.0], &[-28.000_002, 0.0, 0.0]),
+            "a float rounds this distance to 128"
+        );
+    }
+
+    /// The target time uses sv_maxunlag as the cap on the latency: a latency above the cap is cut
+    /// to it, and one below it is kept. The original: SV_GetUnlagTargetTime (the latency clamp).
+    #[test]
+    fn the_sv_maxunlag_clamp_caps_the_target_time() {
+        let frames = two_frames(0.0, 100.0);
+        let slots = [true, true];
+        let capped = LagCvars {
+            maxunlag: 0.1,
+            ..LagCvars::default()
+        };
+
+        let mut cvars = Cvars::new();
+        let mut cl = shooter(&frames, &slots, capped, true);
+        cl.latency = 1.0;
+        assert!(
+            (unlag_target_time(&cl, &mut cvars) - 0.9).abs() < 1e-6,
+            "1.0 s latency is cut to 0.1 s"
+        );
+
+        cl.latency = 0.05;
+        assert!(
+            (unlag_target_time(&cl, &mut cvars) - 0.95).abs() < 1e-6,
+            "0.05 s is under the cap"
+        );
+
+        let uncapped = LagCvars {
+            maxunlag: 0.0,
+            ..LagCvars::default()
+        };
+        cl.cvars = uncapped;
+        cl.latency = 2.0;
+        assert!(
+            (unlag_target_time(&cl, &mut cvars) - (1.0 - 1.5)).abs() < 1e-6,
+            "with no cap the latency is still at most 1.5 s"
+        );
+    }
+
+    /// SV_GetUnlagTargetTime: a double, so that a day after the start the target is still 127 ms
+    /// before 90000.123 and not on the 8 ms grid of a float.
+    #[test]
+    fn the_target_time_keeps_its_milliseconds_after_a_day() {
+        let frames = two_frames(0.0, 100.0);
+        let mut cl = shooter(&frames, &[true, true], LagCvars::default(), true);
+        cl.realtime = 90000.123;
+        cl.lerp_msec = 100;
+        let target = unlag_target_time(&cl, &mut Cvars::new());
+        assert_eq!(target, 89_999.972_999_999_26);
+    }
+
+    /// SV_CalcClientTime: the mean of 21, 80 and 53 ms.
+    #[test]
+    fn the_mean_latency_is_rounded_once() {
+        let frame = |seq, ping| (seq, 1.0, ping, Vec::new());
+        let frames = Frames(vec![frame(9, 0.053), frame(10, 0.08), frame(11, 0.021)]);
+        assert_eq!(calc_client_time(&frames, 11, 3.0), 0.051_333_33);
+        assert_eq!(
+            calc_client_time(&frames, 11, 1e10),
+            0.021,
+            "a count that does not fit an int is one sample"
+        );
+    }
+
+    /// The sv_maxunlag write-back of SV_GetUnlagTargetTime: a negative cvar is set to 0 by
+    /// Cvar_SetValue, so the engine's cvar reads 0 after one target computation.
+    #[test]
+    fn a_negative_sv_maxunlag_is_written_back_as_zero() {
+        let frames = two_frames(0.0, 100.0);
+        let slots = [true, true];
+        let negative = LagCvars {
+            maxunlag: -1.0,
+            ..LagCvars::default()
+        };
+        let mut cvars = Cvars::new();
+        cvars.register("sv_maxunlag", "-1", 0);
+
+        let mut cl = shooter(&frames, &slots, negative, true);
+        cl.latency = 0.5;
+        assert!(
+            (unlag_target_time(&cl, &mut cvars) - 1.0).abs() < 1e-6,
+            "a negative cap clamps the 0.5 s latency to 0, so the target is the realtime"
+        );
+        assert_eq!(cvars.float(CvarRef::Name("sv_maxunlag")), 0.0);
+    }
+}

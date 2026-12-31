@@ -1,0 +1,5983 @@
+{
+  "schema": 1,
+  "map": "maps/de_dust2.bsp",
+  "max_clients": 32,
+  "resources": [
+    {
+      "kind": 4,
+      "index": 1,
+      "name": "sprites/scope_arc.tga",
+      "flags": 1
+    },
+    {
+      "kind": 4,
+      "index": 2,
+      "name": "sprites/scope_arc_nw.tga",
+      "flags": 1
+    },
+    {
+      "kind": 4,
+      "index": 3,
+      "name": "sprites/scope_arc_ne.tga",
+      "flags": 1
+    },
+    {
+      "kind": 4,
+      "index": 4,
+      "name": "sprites/scope_arc_sw.tga",
+      "flags": 1
+    },
+    {
+      "kind": 4,
+      "index": 5,
+      "name": "maps/de_dust2.txt",
+      "flags": 1
+    },
+    {
+      "kind": 0,
+      "index": 1,
+      "name": "items/tr_kevlar.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 2,
+      "name": "items/gunpickup2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 3,
+      "name": "weapons/awp1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 4,
+      "name": "weapons/boltpull1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 5,
+      "name": "weapons/boltup.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 6,
+      "name": "weapons/boltdown.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 7,
+      "name": "weapons/zoom.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 8,
+      "name": "weapons/awp_deploy.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 9,
+      "name": "weapons/awp_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 10,
+      "name": "weapons/awp_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 11,
+      "name": "items/9mmclip1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 12,
+      "name": "weapons/g3sg1-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 13,
+      "name": "weapons/g3sg1_slide.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 14,
+      "name": "weapons/g3sg1_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 15,
+      "name": "weapons/g3sg1_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 16,
+      "name": "weapons/ak47-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 17,
+      "name": "weapons/ak47-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 18,
+      "name": "weapons/ak47_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 19,
+      "name": "weapons/ak47_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 20,
+      "name": "weapons/ak47_boltpull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 21,
+      "name": "weapons/scout_fire-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 22,
+      "name": "weapons/scout_bolt.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 23,
+      "name": "weapons/scout_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 24,
+      "name": "weapons/scout_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 25,
+      "name": "weapons/m249-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 26,
+      "name": "weapons/m249-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 27,
+      "name": "weapons/m249_boxout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 28,
+      "name": "weapons/m249_boxin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 29,
+      "name": "weapons/m249_chain.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 30,
+      "name": "weapons/m249_coverup.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 31,
+      "name": "weapons/m249_coverdown.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 32,
+      "name": "weapons/m4a1-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 33,
+      "name": "weapons/m4a1_unsil-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 34,
+      "name": "weapons/m4a1_unsil-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 35,
+      "name": "weapons/m4a1_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 36,
+      "name": "weapons/m4a1_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 37,
+      "name": "weapons/m4a1_boltpull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 38,
+      "name": "weapons/m4a1_deploy.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 39,
+      "name": "weapons/m4a1_silencer_on.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 40,
+      "name": "weapons/m4a1_silencer_off.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 41,
+      "name": "weapons/sg552-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 42,
+      "name": "weapons/sg552-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 43,
+      "name": "weapons/sg552_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 44,
+      "name": "weapons/sg552_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 45,
+      "name": "weapons/sg552_boltpull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 46,
+      "name": "weapons/aug-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 47,
+      "name": "weapons/aug_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 48,
+      "name": "weapons/aug_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 49,
+      "name": "weapons/aug_boltpull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 50,
+      "name": "weapons/aug_boltslap.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 51,
+      "name": "weapons/aug_forearm.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 52,
+      "name": "weapons/sg550-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 53,
+      "name": "weapons/sg550_boltpull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 54,
+      "name": "weapons/sg550_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 55,
+      "name": "weapons/sg550_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 56,
+      "name": "weapons/m3-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 57,
+      "name": "weapons/m3_insertshell.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 58,
+      "name": "weapons/m3_pump.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 59,
+      "name": "weapons/reload1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 60,
+      "name": "weapons/reload3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 61,
+      "name": "weapons/xm1014-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 62,
+      "name": "weapons/usp1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 63,
+      "name": "weapons/usp2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 64,
+      "name": "weapons/usp_unsil-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 65,
+      "name": "weapons/usp_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 66,
+      "name": "weapons/usp_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 67,
+      "name": "weapons/usp_silencer_on.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 68,
+      "name": "weapons/usp_silencer_off.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 69,
+      "name": "weapons/usp_sliderelease.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 70,
+      "name": "weapons/usp_slideback.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 71,
+      "name": "weapons/mac10-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 72,
+      "name": "weapons/mac10_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 73,
+      "name": "weapons/mac10_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 74,
+      "name": "weapons/mac10_boltpull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 75,
+      "name": "weapons/ump45-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 76,
+      "name": "weapons/ump45_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 77,
+      "name": "weapons/ump45_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 78,
+      "name": "weapons/ump45_boltslap.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 79,
+      "name": "weapons/fiveseven-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 80,
+      "name": "weapons/fiveseven_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 81,
+      "name": "weapons/fiveseven_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 82,
+      "name": "weapons/fiveseven_sliderelease.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 83,
+      "name": "weapons/fiveseven_slidepull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 84,
+      "name": "weapons/p90-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 85,
+      "name": "weapons/p90_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 86,
+      "name": "weapons/p90_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 87,
+      "name": "weapons/p90_boltpull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 88,
+      "name": "weapons/p90_cliprelease.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 89,
+      "name": "weapons/deagle-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 90,
+      "name": "weapons/deagle-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 91,
+      "name": "weapons/de_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 92,
+      "name": "weapons/de_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 93,
+      "name": "weapons/de_deploy.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 94,
+      "name": "weapons/p228-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 95,
+      "name": "weapons/p228_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 96,
+      "name": "weapons/p228_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 97,
+      "name": "weapons/p228_sliderelease.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 98,
+      "name": "weapons/p228_slidepull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 99,
+      "name": "weapons/knife_deploy1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 100,
+      "name": "weapons/knife_hit1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 101,
+      "name": "weapons/knife_hit2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 102,
+      "name": "weapons/knife_hit3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 103,
+      "name": "weapons/knife_hit4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 104,
+      "name": "weapons/knife_slash1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 105,
+      "name": "weapons/knife_slash2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 106,
+      "name": "weapons/knife_stab.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 107,
+      "name": "weapons/knife_hitwall1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 108,
+      "name": "weapons/glock18-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 109,
+      "name": "weapons/glock18-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 110,
+      "name": "weapons/clipout1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 111,
+      "name": "weapons/clipin1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 112,
+      "name": "weapons/sliderelease1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 113,
+      "name": "weapons/slideback1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 114,
+      "name": "weapons/357_cock1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 115,
+      "name": "weapons/mp5-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 116,
+      "name": "weapons/mp5-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 117,
+      "name": "weapons/mp5_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 118,
+      "name": "weapons/mp5_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 119,
+      "name": "weapons/mp5_slideback.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 120,
+      "name": "weapons/tmp-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 121,
+      "name": "weapons/tmp-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 122,
+      "name": "weapons/elite_fire.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 123,
+      "name": "weapons/elite_reloadstart.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 124,
+      "name": "weapons/elite_leftclipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 125,
+      "name": "weapons/elite_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 126,
+      "name": "weapons/elite_sliderelease.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 127,
+      "name": "weapons/elite_rightclipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 128,
+      "name": "weapons/elite_deploy.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 129,
+      "name": "weapons/flashbang-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 130,
+      "name": "weapons/flashbang-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 131,
+      "name": "weapons/pinpull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 132,
+      "name": "weapons/hegrenade-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 133,
+      "name": "weapons/hegrenade-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 134,
+      "name": "weapons/he_bounce-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 135,
+      "name": "weapons/sg_explode.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 136,
+      "name": "weapons/c4_click.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 137,
+      "name": "weapons/galil-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 138,
+      "name": "weapons/galil-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 139,
+      "name": "weapons/galil_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 140,
+      "name": "weapons/galil_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 141,
+      "name": "weapons/galil_boltpull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 142,
+      "name": "weapons/famas-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 143,
+      "name": "weapons/famas-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 144,
+      "name": "weapons/famas_clipout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 145,
+      "name": "weapons/famas_clipin.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 146,
+      "name": "weapons/famas_boltpull.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 147,
+      "name": "weapons/famas_boltslap.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 148,
+      "name": "weapons/famas_forearm.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 149,
+      "name": "weapons/famas-burst.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 150,
+      "name": "weapons/debris1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 151,
+      "name": "weapons/debris2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 152,
+      "name": "weapons/debris3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 153,
+      "name": "weapons/grenade_hit1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 154,
+      "name": "weapons/grenade_hit2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 155,
+      "name": "weapons/grenade_hit3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 156,
+      "name": "weapons/bullet_hit1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 157,
+      "name": "weapons/bullet_hit2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 158,
+      "name": "items/weapondrop1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 159,
+      "name": "weapons/generic_reload.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 160,
+      "name": "weapons/dryfire_pistol.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 161,
+      "name": "weapons/dryfire_rifle.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 162,
+      "name": "player/pl_shot1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 163,
+      "name": "player/pl_die1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 164,
+      "name": "player/headshot1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 165,
+      "name": "player/headshot2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 166,
+      "name": "player/headshot3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 167,
+      "name": "player/bhit_flesh-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 168,
+      "name": "player/bhit_flesh-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 169,
+      "name": "player/bhit_flesh-3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 170,
+      "name": "player/bhit_kevlar-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 171,
+      "name": "player/bhit_helmet-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 172,
+      "name": "player/die1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 173,
+      "name": "player/die2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 174,
+      "name": "player/die3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 175,
+      "name": "player/death6.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 176,
+      "name": "radio/locknload.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 177,
+      "name": "radio/letsgo.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 178,
+      "name": "radio/moveout.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 179,
+      "name": "radio/com_go.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 180,
+      "name": "radio/rescued.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 181,
+      "name": "radio/rounddraw.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 182,
+      "name": "items/kevlar.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 183,
+      "name": "items/ammopickup2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 184,
+      "name": "items/nvg_on.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 185,
+      "name": "items/nvg_off.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 186,
+      "name": "items/equip_nvg.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 187,
+      "name": "weapons/c4_beep1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 188,
+      "name": "weapons/c4_beep2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 189,
+      "name": "weapons/c4_beep3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 190,
+      "name": "weapons/c4_beep4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 191,
+      "name": "weapons/c4_beep5.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 192,
+      "name": "weapons/c4_explode1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 193,
+      "name": "weapons/c4_plant.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 194,
+      "name": "weapons/c4_disarm.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 195,
+      "name": "weapons/c4_disarmed.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 196,
+      "name": "weapons/explode3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 197,
+      "name": "weapons/explode4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 198,
+      "name": "weapons/explode5.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 199,
+      "name": "player/sprayer.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 200,
+      "name": "player/pl_fallpain2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 201,
+      "name": "player/pl_fallpain3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 202,
+      "name": "player/pl_snow1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 203,
+      "name": "player/pl_snow2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 204,
+      "name": "player/pl_snow3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 205,
+      "name": "player/pl_snow4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 206,
+      "name": "player/pl_snow5.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 207,
+      "name": "player/pl_snow6.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 208,
+      "name": "player/pl_step1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 209,
+      "name": "player/pl_step2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 210,
+      "name": "player/pl_step3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 211,
+      "name": "player/pl_step4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 212,
+      "name": "common/npc_step1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 213,
+      "name": "common/npc_step2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 214,
+      "name": "common/npc_step3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 215,
+      "name": "common/npc_step4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 216,
+      "name": "player/pl_metal1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 217,
+      "name": "player/pl_metal2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 218,
+      "name": "player/pl_metal3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 219,
+      "name": "player/pl_metal4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 220,
+      "name": "player/pl_dirt1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 221,
+      "name": "player/pl_dirt2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 222,
+      "name": "player/pl_dirt3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 223,
+      "name": "player/pl_dirt4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 224,
+      "name": "player/pl_duct1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 225,
+      "name": "player/pl_duct2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 226,
+      "name": "player/pl_duct3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 227,
+      "name": "player/pl_duct4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 228,
+      "name": "player/pl_grate1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 229,
+      "name": "player/pl_grate2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 230,
+      "name": "player/pl_grate3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 231,
+      "name": "player/pl_grate4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 232,
+      "name": "player/pl_slosh1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 233,
+      "name": "player/pl_slosh2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 234,
+      "name": "player/pl_slosh3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 235,
+      "name": "player/pl_slosh4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 236,
+      "name": "player/pl_tile1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 237,
+      "name": "player/pl_tile2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 238,
+      "name": "player/pl_tile3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 239,
+      "name": "player/pl_tile4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 240,
+      "name": "player/pl_tile5.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 241,
+      "name": "player/pl_swim1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 242,
+      "name": "player/pl_swim2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 243,
+      "name": "player/pl_swim3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 244,
+      "name": "player/pl_swim4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 245,
+      "name": "player/pl_ladder1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 246,
+      "name": "player/pl_ladder2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 247,
+      "name": "player/pl_ladder3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 248,
+      "name": "player/pl_ladder4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 249,
+      "name": "player/pl_wade1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 250,
+      "name": "player/pl_wade2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 251,
+      "name": "player/pl_wade3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 252,
+      "name": "player/pl_wade4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 253,
+      "name": "debris/wood1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 254,
+      "name": "debris/wood2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 255,
+      "name": "debris/wood3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 256,
+      "name": "plats/train_use1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 257,
+      "name": "plats/vehicle_ignition.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 258,
+      "name": "buttons/spark5.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 259,
+      "name": "buttons/spark6.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 260,
+      "name": "debris/glass1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 261,
+      "name": "debris/glass2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 262,
+      "name": "debris/glass3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 263,
+      "name": "items/flashlight1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 264,
+      "name": "common/bodysplat.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 265,
+      "name": "player/pl_pain2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 266,
+      "name": "player/pl_pain4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 267,
+      "name": "player/pl_pain5.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 268,
+      "name": "player/pl_pain6.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 269,
+      "name": "player/pl_pain7.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 270,
+      "name": "common/wpn_hudoff.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 271,
+      "name": "common/wpn_hudon.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 272,
+      "name": "common/wpn_moveselect.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 273,
+      "name": "common/wpn_select.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 274,
+      "name": "common/wpn_denyselect.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 275,
+      "name": "player/geiger6.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 276,
+      "name": "player/geiger5.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 277,
+      "name": "player/geiger4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 278,
+      "name": "player/geiger3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 279,
+      "name": "player/geiger2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 280,
+      "name": "player/geiger1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 281,
+      "name": "buttons/bell1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 282,
+      "name": "buttons/blip1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 283,
+      "name": "buttons/blip2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 284,
+      "name": "buttons/button11.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 285,
+      "name": "buttons/latchunlocked2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 286,
+      "name": "buttons/lightswitch2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 287,
+      "name": "ambience/quail1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 288,
+      "name": "events/tutor_msg.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 289,
+      "name": "events/enemy_died.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 290,
+      "name": "events/friend_died.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 291,
+      "name": "events/task_complete.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 292,
+      "name": "common/null.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 293,
+      "name": "items/suitchargeok1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 294,
+      "name": "common/bodydrop3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 295,
+      "name": "common/bodydrop4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 296,
+      "name": "weapons/ric1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 297,
+      "name": "weapons/ric2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 298,
+      "name": "weapons/ric3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 299,
+      "name": "weapons/ric4.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 300,
+      "name": "weapons/ric5.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 301,
+      "name": "weapons/ric_metal-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 302,
+      "name": "weapons/ric_metal-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 303,
+      "name": "weapons/ric_conc-1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 304,
+      "name": "weapons/ric_conc-2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 305,
+      "name": "debris/bustmetal1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 306,
+      "name": "debris/bustmetal2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 307,
+      "name": "debris/metal1.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 308,
+      "name": "debris/metal2.wav",
+      "flags": 0
+    },
+    {
+      "kind": 0,
+      "index": 309,
+      "name": "debris/metal3.wav",
+      "flags": 0
+    },
+    {
+      "kind": 2,
+      "index": 1,
+      "name": "maps/de_dust2.bsp",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 2,
+      "name": "*1",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 3,
+      "name": "*2",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 4,
+      "name": "*3",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 5,
+      "name": "*4",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 6,
+      "name": "*5",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 7,
+      "name": "*6",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 8,
+      "name": "*7",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 9,
+      "name": "*8",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 10,
+      "name": "*9",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 11,
+      "name": "*10",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 12,
+      "name": "*11",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 13,
+      "name": "*12",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 14,
+      "name": "*13",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 15,
+      "name": "*14",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 16,
+      "name": "*15",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 17,
+      "name": "*16",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 18,
+      "name": "*17",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 19,
+      "name": "*18",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 20,
+      "name": "*19",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 21,
+      "name": "*20",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 22,
+      "name": "*21",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 23,
+      "name": "*22",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 24,
+      "name": "*23",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 25,
+      "name": "*24",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 26,
+      "name": "*25",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 27,
+      "name": "*26",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 28,
+      "name": "*27",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 29,
+      "name": "*28",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 30,
+      "name": "*29",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 31,
+      "name": "*30",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 32,
+      "name": "*31",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 33,
+      "name": "*32",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 34,
+      "name": "*33",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 35,
+      "name": "*34",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 36,
+      "name": "*35",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 37,
+      "name": "*36",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 38,
+      "name": "*37",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 39,
+      "name": "*38",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 40,
+      "name": "*39",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 41,
+      "name": "*40",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 42,
+      "name": "*41",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 43,
+      "name": "*42",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 44,
+      "name": "sprites/voiceicon.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 45,
+      "name": "models/w_kevlar.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 46,
+      "name": "models/w_battery.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 47,
+      "name": "models/w_antidote.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 48,
+      "name": "models/w_security.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 49,
+      "name": "models/w_longjump.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 50,
+      "name": "models/w_assault.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 51,
+      "name": "models/w_thighpack.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 52,
+      "name": "models/v_awp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 53,
+      "name": "models/w_awp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 54,
+      "name": "models/rshell_big.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 55,
+      "name": "models/w_9mmclip.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 56,
+      "name": "models/v_g3sg1.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 57,
+      "name": "models/w_g3sg1.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 58,
+      "name": "models/rshell.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 59,
+      "name": "models/v_ak47.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 60,
+      "name": "models/w_ak47.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 61,
+      "name": "models/v_scout.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 62,
+      "name": "models/w_scout.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 63,
+      "name": "models/v_m249.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 64,
+      "name": "models/w_m249.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 65,
+      "name": "models/v_m4a1.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 66,
+      "name": "models/w_m4a1.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 67,
+      "name": "models/v_sg552.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 68,
+      "name": "models/w_sg552.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 69,
+      "name": "models/v_aug.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 70,
+      "name": "models/w_aug.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 71,
+      "name": "models/v_sg550.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 72,
+      "name": "models/w_sg550.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 73,
+      "name": "models/v_m3.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 74,
+      "name": "models/w_m3.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 75,
+      "name": "models/shotgunshell.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 76,
+      "name": "models/v_xm1014.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 77,
+      "name": "models/w_xm1014.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 78,
+      "name": "models/w_shotbox.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 79,
+      "name": "models/v_usp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 80,
+      "name": "models/w_usp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 81,
+      "name": "models/shield/v_shield_usp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 82,
+      "name": "models/pshell.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 83,
+      "name": "models/v_mac10.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 84,
+      "name": "models/w_mac10.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 85,
+      "name": "models/v_ump45.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 86,
+      "name": "models/w_ump45.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 87,
+      "name": "models/v_fiveseven.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 88,
+      "name": "models/w_fiveseven.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 89,
+      "name": "models/shield/v_shield_fiveseven.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 90,
+      "name": "models/v_p90.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 91,
+      "name": "models/w_p90.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 92,
+      "name": "models/v_deagle.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 93,
+      "name": "models/shield/v_shield_deagle.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 94,
+      "name": "models/w_deagle.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 95,
+      "name": "models/v_p228.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 96,
+      "name": "models/w_p228.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 97,
+      "name": "models/shield/v_shield_p228.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 98,
+      "name": "models/v_knife.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 99,
+      "name": "models/shield/v_shield_knife.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 100,
+      "name": "models/w_knife.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 101,
+      "name": "models/v_glock18.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 102,
+      "name": "models/w_glock18.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 103,
+      "name": "models/shield/v_shield_glock18.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 104,
+      "name": "models/v_mp5.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 105,
+      "name": "models/w_mp5.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 106,
+      "name": "models/v_tmp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 107,
+      "name": "models/w_tmp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 108,
+      "name": "models/v_elite.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 109,
+      "name": "models/w_elite.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 110,
+      "name": "models/v_flashbang.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 111,
+      "name": "models/shield/v_shield_flashbang.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 112,
+      "name": "models/v_hegrenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 113,
+      "name": "models/shield/v_shield_hegrenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 114,
+      "name": "models/v_smokegrenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 115,
+      "name": "models/shield/v_shield_smokegrenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 116,
+      "name": "models/v_c4.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 117,
+      "name": "models/w_backpack.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 118,
+      "name": "models/v_galil.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 119,
+      "name": "models/w_galil.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 120,
+      "name": "models/v_famas.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 121,
+      "name": "models/w_famas.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 122,
+      "name": "models/w_weaponbox.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 123,
+      "name": "sprites/zerogxplode.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 124,
+      "name": "sprites/WXplo1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 125,
+      "name": "sprites/steam1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 126,
+      "name": "sprites/bubble.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 127,
+      "name": "sprites/bloodspray.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 128,
+      "name": "sprites/blood.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 129,
+      "name": "sprites/smokepuff.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 130,
+      "name": "sprites/eexplo.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 131,
+      "name": "sprites/fexplo.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 132,
+      "name": "sprites/fexplo1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 133,
+      "name": "sprites/radio.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 134,
+      "name": "sprites/b-tele1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 135,
+      "name": "sprites/c-tele1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 136,
+      "name": "sprites/ledglow.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 137,
+      "name": "sprites/laserbeam.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 138,
+      "name": "sprites/laserdot.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 139,
+      "name": "models/grenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 140,
+      "name": "sprites/explode1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 141,
+      "name": "models/player.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 142,
+      "name": "models/player/leet/leet.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 143,
+      "name": "models/player/gign/gign.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 144,
+      "name": "models/player/vip/vip.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 145,
+      "name": "models/player/gsg9/gsg9.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 146,
+      "name": "models/player/guerilla/guerilla.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 147,
+      "name": "models/player/arctic/arctic.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 148,
+      "name": "models/player/sas/sas.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 149,
+      "name": "models/player/terror/terror.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 150,
+      "name": "models/player/urban/urban.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 151,
+      "name": "models/p_ak47.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 152,
+      "name": "models/p_aug.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 153,
+      "name": "models/p_awp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 154,
+      "name": "models/p_c4.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 155,
+      "name": "models/w_c4.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 156,
+      "name": "models/p_deagle.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 157,
+      "name": "models/shield/p_shield_deagle.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 158,
+      "name": "models/p_flashbang.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 159,
+      "name": "models/shield/p_shield_flashbang.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 160,
+      "name": "models/p_hegrenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 161,
+      "name": "models/shield/p_shield_hegrenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 162,
+      "name": "models/p_glock18.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 163,
+      "name": "models/shield/p_shield_glock18.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 164,
+      "name": "models/p_p228.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 165,
+      "name": "models/shield/p_shield_p228.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 166,
+      "name": "models/p_smokegrenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 167,
+      "name": "models/shield/p_shield_smokegrenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 168,
+      "name": "models/p_usp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 169,
+      "name": "models/shield/p_shield_usp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 170,
+      "name": "models/p_fiveseven.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 171,
+      "name": "models/shield/p_shield_fiveseven.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 172,
+      "name": "models/p_knife.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 173,
+      "name": "models/shield/p_shield_knife.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 174,
+      "name": "models/w_flashbang.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 175,
+      "name": "models/w_hegrenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 176,
+      "name": "models/p_sg550.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 177,
+      "name": "models/p_g3sg1.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 178,
+      "name": "models/p_m249.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 179,
+      "name": "models/p_m3.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 180,
+      "name": "models/p_m4a1.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 181,
+      "name": "models/p_mac10.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 182,
+      "name": "models/p_mp5.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 183,
+      "name": "models/p_ump45.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 184,
+      "name": "models/p_p90.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 185,
+      "name": "models/p_scout.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 186,
+      "name": "models/p_sg552.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 187,
+      "name": "models/w_smokegrenade.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 188,
+      "name": "models/p_tmp.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 189,
+      "name": "models/p_elite.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 190,
+      "name": "models/p_xm1014.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 191,
+      "name": "models/p_galil.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 192,
+      "name": "models/p_famas.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 193,
+      "name": "models/p_shield.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 194,
+      "name": "models/w_shield.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 195,
+      "name": "sprites/shadow_circle.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 196,
+      "name": "sprites/wall_puff1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 197,
+      "name": "sprites/wall_puff2.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 198,
+      "name": "sprites/wall_puff3.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 199,
+      "name": "sprites/wall_puff4.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 200,
+      "name": "sprites/black_smoke1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 201,
+      "name": "sprites/black_smoke2.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 202,
+      "name": "sprites/black_smoke3.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 203,
+      "name": "sprites/black_smoke4.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 204,
+      "name": "sprites/fast_wallpuff1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 205,
+      "name": "sprites/pistol_smoke1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 206,
+      "name": "sprites/pistol_smoke2.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 207,
+      "name": "sprites/rifle_smoke1.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 208,
+      "name": "sprites/rifle_smoke2.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 209,
+      "name": "sprites/rifle_smoke3.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 210,
+      "name": "sprites/smoke.spr",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 211,
+      "name": "models/hgibs.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 212,
+      "name": "models/agibs.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 2,
+      "index": 213,
+      "name": "models/mil_crategibs.mdl",
+      "flags": 1
+    },
+    {
+      "kind": 3,
+      "index": 0,
+      "name": "{siteb",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 1,
+      "name": "{sitea",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 2,
+      "name": "{hrpoint",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 3,
+      "name": "{yblood6",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 4,
+      "name": "{yblood5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 5,
+      "name": "{yblood4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 6,
+      "name": "{yblood3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 7,
+      "name": "{yblood2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 8,
+      "name": "{yblood1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 9,
+      "name": "{water3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 10,
+      "name": "{water2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 11,
+      "name": "{water1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 12,
+      "name": "{turn2d",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 13,
+      "name": "{turn2c",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 14,
+      "name": "{turn2b",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 15,
+      "name": "{turn2a",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 16,
+      "name": "{turn1d",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 17,
+      "name": "{turn1c",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 18,
+      "name": "{turn1b",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 19,
+      "name": "{turn1a",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 20,
+      "name": "{tire2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 21,
+      "name": "{tire1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 22,
+      "name": "{target2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 23,
+      "name": "{target",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 24,
+      "name": "{stripev",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 25,
+      "name": "{stripeh",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 26,
+      "name": "{spit2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 27,
+      "name": "{spit1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 28,
+      "name": "{smscorch3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 29,
+      "name": "{smscorch2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 30,
+      "name": "{smscorch1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 31,
+      "name": "{small#s9",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 32,
+      "name": "{small#s8",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 33,
+      "name": "{small#s7",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 34,
+      "name": "{small#s6",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 35,
+      "name": "{small#s5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 36,
+      "name": "{small#s4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 37,
+      "name": "{small#s3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 38,
+      "name": "{small#s2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 39,
+      "name": "{small#s1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 40,
+      "name": "{small#s0",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 41,
+      "name": "{shot5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 42,
+      "name": "{shot4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 43,
+      "name": "{shot3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 44,
+      "name": "{shot2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 45,
+      "name": "{shot1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 46,
+      "name": "{scorch3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 47,
+      "name": "{scorch2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 48,
+      "name": "{scorch1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 49,
+      "name": "{rust004",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 50,
+      "name": "{rust003",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 51,
+      "name": "{rust002",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 52,
+      "name": "{rust001",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 53,
+      "name": "{rotatescrape",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 54,
+      "name": "{pstripe4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 55,
+      "name": "{pstripe3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 56,
+      "name": "{pstripe2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 57,
+      "name": "{pstripe1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 58,
+      "name": "{oil2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 59,
+      "name": "{oil1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 60,
+      "name": "{moustache",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 61,
+      "name": "{moss004",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 62,
+      "name": "{moss003",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 63,
+      "name": "{moss002",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 64,
+      "name": "{moss001",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 65,
+      "name": "{mommablob",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 66,
+      "name": "{med#s9",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 67,
+      "name": "{med#s8",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 68,
+      "name": "{med#s7",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 69,
+      "name": "{med#s6",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 70,
+      "name": "{med#s5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 71,
+      "name": "{med#s4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 72,
+      "name": "{med#s3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 73,
+      "name": "{med#s2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 74,
+      "name": "{med#s1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 75,
+      "name": "{med#s0",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 76,
+      "name": "{marker",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 77,
+      "name": "{littleman",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 78,
+      "name": "{lime004",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 79,
+      "name": "{lime003",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 80,
+      "name": "{lime002",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 81,
+      "name": "{lime001",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 82,
+      "name": "{large#s9",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 83,
+      "name": "{large#s8",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 84,
+      "name": "{large#s7",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 85,
+      "name": "{large#s6",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 86,
+      "name": "{large#s5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 87,
+      "name": "{large#s4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 88,
+      "name": "{large#s3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 89,
+      "name": "{large#s2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 90,
+      "name": "{large#s1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 91,
+      "name": "{large#s0",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 92,
+      "name": "{large#s-",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 93,
+      "name": "{lambda06",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 94,
+      "name": "{lambda05",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 95,
+      "name": "{lambda04",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 96,
+      "name": "{lambda03",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 97,
+      "name": "{lambda02",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 98,
+      "name": "{lambda01",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 99,
+      "name": "{hand1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 100,
+      "name": "{graf005",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 101,
+      "name": "{graf004",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 102,
+      "name": "{graf003",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 103,
+      "name": "{graf002",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 104,
+      "name": "{graf001",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 105,
+      "name": "{gaussshot1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 106,
+      "name": "{gargstomp",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 107,
+      "name": "{foot_r",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 108,
+      "name": "{foot_l",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 109,
+      "name": "{fault06",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 110,
+      "name": "{fault05",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 111,
+      "name": "{fault04",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 112,
+      "name": "{fault03",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 113,
+      "name": "{fault02",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 114,
+      "name": "{fault01",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 115,
+      "name": "{explos",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 116,
+      "name": "{drips1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 117,
+      "name": "{drip4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 118,
+      "name": "{drip3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 119,
+      "name": "{drip2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 120,
+      "name": "{ding9",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 121,
+      "name": "{ding8",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 122,
+      "name": "{ding7",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 123,
+      "name": "{ding6",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 124,
+      "name": "{ding5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 125,
+      "name": "{ding4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 126,
+      "name": "{ding3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 127,
+      "name": "{ding2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 128,
+      "name": "{ding11",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 129,
+      "name": "{ding10",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 130,
+      "name": "{ding1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 131,
+      "name": "{dent6",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 132,
+      "name": "{dent5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 133,
+      "name": "{dent4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 134,
+      "name": "{dent3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 135,
+      "name": "{dent2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 136,
+      "name": "{dent1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 137,
+      "name": "{crouch",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 138,
+      "name": "{crack4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 139,
+      "name": "{crack3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 140,
+      "name": "{crack2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 141,
+      "name": "{crack1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 142,
+      "name": "{capsz",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 143,
+      "name": "{capsy",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 144,
+      "name": "{capsx",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 145,
+      "name": "{capsw",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 146,
+      "name": "{capsv",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 147,
+      "name": "{capsu",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 148,
+      "name": "{capst",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 149,
+      "name": "{capss",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 150,
+      "name": "{capsr",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 151,
+      "name": "{capsq",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 152,
+      "name": "{capsp",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 153,
+      "name": "{capso",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 154,
+      "name": "{capsn",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 155,
+      "name": "{capsm",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 156,
+      "name": "{capsl",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 157,
+      "name": "{capsk",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 158,
+      "name": "{capsj",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 159,
+      "name": "{capsi",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 160,
+      "name": "{capsh",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 161,
+      "name": "{capsg",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 162,
+      "name": "{capsf",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 163,
+      "name": "{capse",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 164,
+      "name": "{capsd",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 165,
+      "name": "{capsc",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 166,
+      "name": "{capsb",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 167,
+      "name": "{capsa",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 168,
+      "name": "{c2a5g",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 169,
+      "name": "{c2a2_b",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 170,
+      "name": "{c2a2_a",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 171,
+      "name": "{c1a3_red3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 172,
+      "name": "{c1a3_red2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 173,
+      "name": "{c1a3_red1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 174,
+      "name": "{c1a3_org3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 175,
+      "name": "{c1a3_org2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 176,
+      "name": "{c1a3_org1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 177,
+      "name": "{c1a3_grn1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 178,
+      "name": "{c1a1b",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 179,
+      "name": "{break3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 180,
+      "name": "{break2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 181,
+      "name": "{break1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 182,
+      "name": "{break",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 183,
+      "name": "{bproof1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 184,
+      "name": "{bloodhand6",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 185,
+      "name": "{bloodhand5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 186,
+      "name": "{bloodhand4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 187,
+      "name": "{bloodhand3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 188,
+      "name": "{bloodhand2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 189,
+      "name": "{bloodhand1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 190,
+      "name": "{blood8",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 191,
+      "name": "{blood7",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 192,
+      "name": "{blood6",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 193,
+      "name": "{blood5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 194,
+      "name": "{blood4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 195,
+      "name": "{blood3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 196,
+      "name": "{blood2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 197,
+      "name": "{blood1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 198,
+      "name": "{biohaz",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 199,
+      "name": "{bigshot5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 200,
+      "name": "{bigshot4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 201,
+      "name": "{bigshot3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 202,
+      "name": "{bigshot2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 203,
+      "name": "{bigshot1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 204,
+      "name": "{bigblood2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 205,
+      "name": "{bigblood1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 206,
+      "name": "{arrow_r",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 207,
+      "name": "{arrow_l",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 208,
+      "name": "{arrow2d",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 209,
+      "name": "{arrow2c",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 210,
+      "name": "{arrow2b",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 211,
+      "name": "{arrow2a",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 212,
+      "name": "{ammo",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 213,
+      "name": "{64#9",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 214,
+      "name": "{64#8",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 215,
+      "name": "{64#7",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 216,
+      "name": "{64#6",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 217,
+      "name": "{64#5",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 218,
+      "name": "{64#4",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 219,
+      "name": "{64#3",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 220,
+      "name": "{64#2",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 221,
+      "name": "{64#1",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 222,
+      "name": "{64#0",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 223,
+      "name": "{247",
+      "flags": 0
+    },
+    {
+      "kind": 3,
+      "index": 224,
+      "name": "reflect1",
+      "flags": 0
+    },
+    {
+      "kind": 5,
+      "index": 1,
+      "name": "events/awp.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 2,
+      "name": "events/g3sg1.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 3,
+      "name": "events/ak47.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 4,
+      "name": "events/scout.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 5,
+      "name": "events/m249.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 6,
+      "name": "events/m4a1.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 7,
+      "name": "events/sg552.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 8,
+      "name": "events/aug.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 9,
+      "name": "events/sg550.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 10,
+      "name": "events/m3.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 11,
+      "name": "events/xm1014.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 12,
+      "name": "events/usp.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 13,
+      "name": "events/mac10.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 14,
+      "name": "events/ump45.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 15,
+      "name": "events/fiveseven.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 16,
+      "name": "events/p90.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 17,
+      "name": "events/deagle.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 18,
+      "name": "events/p228.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 19,
+      "name": "events/knife.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 20,
+      "name": "events/glock18.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 21,
+      "name": "events/mp5n.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 22,
+      "name": "events/tmp.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 23,
+      "name": "events/elite_left.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 24,
+      "name": "events/elite_right.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 25,
+      "name": "events/createexplo.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 26,
+      "name": "events/createsmoke.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 27,
+      "name": "events/galil.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 28,
+      "name": "events/famas.sc",
+      "flags": 1
+    },
+    {
+      "kind": 5,
+      "index": 29,
+      "name": "events/decal_reset.sc",
+      "flags": 1
+    }
+  ],
+  "baselines": [
+    {
+      "num": 0,
+      "custom": false,
+      "modelindex": 1,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 1,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 2,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 3,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 4,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 5,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 6,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 7,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 8,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 9,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 10,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 11,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 12,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 13,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 14,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 15,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 16,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 17,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 18,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 19,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 20,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 21,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 22,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 23,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 24,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 25,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 26,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 27,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 28,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 29,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 30,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 31,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 32,
+      "custom": false,
+      "modelindex": 141,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 3,
+      "solid": 3
+    },
+    {
+      "num": 34,
+      "custom": false,
+      "modelindex": 2,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 35,
+      "custom": false,
+      "modelindex": 3,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 36,
+      "custom": false,
+      "modelindex": 4,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 37,
+      "custom": false,
+      "modelindex": 5,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 38,
+      "custom": false,
+      "modelindex": 6,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 39,
+      "custom": false,
+      "modelindex": 7,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 40,
+      "custom": false,
+      "modelindex": 8,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 41,
+      "custom": false,
+      "modelindex": 9,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 42,
+      "custom": false,
+      "modelindex": 10,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 43,
+      "custom": false,
+      "modelindex": 11,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 44,
+      "custom": false,
+      "modelindex": 12,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 45,
+      "custom": false,
+      "modelindex": 13,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 46,
+      "custom": false,
+      "modelindex": 14,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 47,
+      "custom": false,
+      "modelindex": 15,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 48,
+      "custom": false,
+      "modelindex": 16,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 49,
+      "custom": false,
+      "modelindex": 17,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 1
+    },
+    {
+      "num": 50,
+      "custom": false,
+      "modelindex": 18,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 51,
+      "custom": false,
+      "modelindex": 19,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 52,
+      "custom": false,
+      "modelindex": 20,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 53,
+      "custom": false,
+      "modelindex": 21,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 54,
+      "custom": false,
+      "modelindex": 22,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 55,
+      "custom": false,
+      "modelindex": 23,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 56,
+      "custom": false,
+      "modelindex": 24,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 57,
+      "custom": false,
+      "modelindex": 25,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 58,
+      "custom": false,
+      "modelindex": 26,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 59,
+      "custom": false,
+      "modelindex": 27,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 60,
+      "custom": false,
+      "modelindex": 28,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 61,
+      "custom": false,
+      "modelindex": 29,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 62,
+      "custom": false,
+      "modelindex": 30,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 1
+    },
+    {
+      "num": 63,
+      "custom": false,
+      "modelindex": 31,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 1
+    },
+    {
+      "num": 64,
+      "custom": false,
+      "modelindex": 32,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 65,
+      "custom": false,
+      "modelindex": 33,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 66,
+      "custom": false,
+      "modelindex": 34,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 67,
+      "custom": false,
+      "modelindex": 35,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 68,
+      "custom": false,
+      "modelindex": 36,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 0
+    },
+    {
+      "num": 69,
+      "custom": false,
+      "modelindex": 37,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 70,
+      "custom": false,
+      "modelindex": 38,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 71,
+      "custom": false,
+      "modelindex": 39,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 72,
+      "custom": false,
+      "modelindex": 40,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 73,
+      "custom": false,
+      "modelindex": 41,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 74,
+      "custom": false,
+      "modelindex": 42,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 7,
+      "solid": 4
+    },
+    {
+      "num": 75,
+      "custom": false,
+      "modelindex": 43,
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "movetype": 0,
+      "solid": 1
+    }
+  ],
+  "instanced_baselines": 0,
+  "signon_entities": [
+    1,
+    34,
+    35,
+    36,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69
+  ]
+}

@@ -1,0 +1,6 @@
+# Built by build_rust.sh.
+/src/main/jniLibs/
+/.gradle/
+/build/
+/.cxx/
+/local.properties

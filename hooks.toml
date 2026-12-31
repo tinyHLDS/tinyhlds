@@ -1,0 +1,2097 @@
+# The hook table.
+#
+# crates/gs-hooks/build.rs reads this file and generates one typed hook chain
+# per [[hook]] (see the gs-hooks crate docs). It also lints each [[source]]
+# trait: every method needs one [[hook]], and every [[hook]] must name a method
+# with the same argument names, argument types and return type.
+#
+# [[source]]  owner: trait name; file: repo-relative path of the Rust file that
+#             declares it.
+# [[hook]]    owner, method: the trait method to hook.
+#             args: [["name", "type"], ...] for each parameter after `&mut self`.
+#             ret:  return type; omit for ().
+
+[[source]]
+owner = "Net"
+file = "crates/gs-hooks/src/surface.rs"
+context = ["eng", "&mut dyn crate::surface::EngineApi"]
+split = true
+
+# The server dispatches the precache chains of `Net`, whose handlers get the engine. These
+# context-free ones serve the chain tests and the bench of gs-hooks.
+[[source]]
+owner = "Engine"
+file = "crates/gs-hooks/src/surface.rs"
+
+[[source]]
+owner = "Ids"
+file = "crates/gs-hooks/src/surface.rs"
+
+# The posing of a studio model happens inside a trace, which only reads the edicts.
+[[source]]
+owner = "Studio"
+file = "crates/gs-hooks/src/surface.rs"
+
+[[source]]
+owner = "GameDll"
+file = "crates/gs-hooks/src/surface.rs"
+context = ["eng", "&mut dyn crate::surface::EngineApi"]
+
+[[source]]
+owner = "Combat"
+file = "crates/gs-hooks/src/surface.rs"
+context = ["eng", "&mut dyn crate::surface::EngineApi"]
+
+[[source]]
+owner = "Movement"
+file = "crates/gs-hooks/src/surface.rs"
+context = ["host", "&mut dyn crate::surface::PmHost"]
+
+[[hook]]
+owner = "Net"
+method = "precache_model"
+args = [["name", "&str"]]
+ret = "u32"
+
+[[hook]]
+owner = "GameDll"
+method = "client_connect"
+args = [["ent", "u16"], ["name", "&str"]]
+ret = "bool"
+
+[[hook]]
+owner = "GameDll"
+method = "pmove_settings"
+args = [["ent", "u16"]]
+ret = "crate::surface::PmoveSettings"
+
+[[hook]]
+owner = "GameDll"
+method = "inconsistent_file"
+args = [["ent", "u16"], ["filename", "&str"]]
+ret = "Option<String>"
+
+[[hook]]
+owner = "GameDll"
+method = "player_customization"
+args = [["ent", "u16"], ["kind", "i32"], ["frames", "i32"]]
+
+[[hook]]
+owner = "GameDll"
+method = "think"
+c_id = 1
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "GameDll"
+method = "start_frame"
+c_id = 2
+
+[[hook]]
+owner = "GameDll"
+method = "player_pre_think"
+c_id = 12
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "GameDll"
+method = "player_post_think"
+c_id = 13
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "GameDll"
+method = "cmd_start"
+c_id = 14
+args = [["ent", "u16"], ["seed", "u32"]]
+
+[[hook]]
+owner = "GameDll"
+method = "cmd_end"
+c_id = 15
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "GameDll"
+method = "client_kill"
+c_id = 16
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "Net"
+method = "precache_sound"
+args = [["name", "&str"]]
+ret = "u32"
+
+[[hook]]
+owner = "Net"
+method = "precache_generic"
+args = [["name", "&str"]]
+ret = "u32"
+
+[[hook]]
+owner = "Net"
+method = "precache_event"
+args = [["kind", "i32"], ["name", "&str"]]
+ret = "u32"
+
+[[hook]]
+owner = "GameDll"
+method = "key_value"
+c_id = 5
+args = [["ent", "u16"], ["key", "&str"], ["value", "&str"]]
+
+[[hook]]
+owner = "GameDll"
+method = "spawn"
+c_id = 6
+args = [["ent", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "GameDll"
+method = "game_init"
+args = []
+
+[[hook]]
+owner = "GameDll"
+method = "next_player_move"
+args = []
+ret = "Option<crate::surface::PlayerCmd>"
+
+[[hook]]
+owner = "GameDll"
+method = "server_activate"
+c_id = 7
+args = [["max_clients", "u8"]]
+
+[[hook]]
+owner = "GameDll"
+method = "create_baseline"
+args = [["player", "bool"], ["eindex", "i32"], ["ent", "&crate::surface::EntVars"], ["playermodelindex", "i32"], ["mins", "[f32 ; 3]"], ["maxs", "[f32 ; 3]"]]
+ret = "crate::surface::EntityState"
+
+[[hook]]
+owner = "GameDll"
+method = "client_command"
+c_id = 8
+args = [["ent", "u16"], ["cmd", "&str"]]
+ret = "bool"
+
+[[hook]]
+owner = "GameDll"
+method = "console_command"
+args = [["args", "&[&str]"]]
+ret = "bool"
+
+[[hook]]
+owner = "GameDll"
+method = "client_data"
+args = [["ent", "u16"], ["send_weapons", "bool"]]
+ret = "crate::surface::ClientData"
+
+[[hook]]
+owner = "GameDll"
+method = "get_weapon_data"
+args = [["ent", "u16"]]
+ret = "Option<crate::surface::WeaponDataSet>"
+
+[[hook]]
+owner = "GameDll"
+method = "client_put_in_server"
+c_id = 9
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "GameDll"
+method = "release_entity_private_data"
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "GameDll"
+method = "client_disconnect"
+c_id = 10
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "GameDll"
+method = "server_deactivate"
+c_id = 11
+args = []
+
+[[hook]]
+owner = "GameDll"
+method = "client_user_info_changed"
+args = [["ent", "u16"], ["info", "&str"]]
+ret = "Option<String>"
+
+[[hook]]
+owner = "GameDll"
+method = "setup_visibility"
+args = [["view", "u16"], ["client", "u16"]]
+ret = "Option<[f32; 3]>"
+
+[[hook]]
+owner = "GameDll"
+method = "touch"
+c_id = 3
+args = [["touched", "u16"], ["other", "u16"]]
+
+[[hook]]
+owner = "GameDll"
+method = "blocked"
+c_id = 4
+args = [["pusher", "u16"], ["other", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "use_entity"
+fixed = ["ent"]
+args = [["ent", "u16"], ["activator", "Option<u16>"], ["caller", "Option<u16>"], ["use_type", "i32"], ["value", "f32"]]
+
+[[hook]]
+owner = "Combat"
+method = "trace_attack"
+args = [["victim", "u16"], ["attacker", "u16"], ["damage", "f32"], ["dir", "[f32; 3]"], ["hitgroup", "i32"], ["bits", "i32"], ["end_pos", "[f32; 3]"]]
+
+[[hook]]
+owner = "Combat"
+method = "take_damage"
+args = [["victim", "u16"], ["inflictor", "u16"], ["attacker", "u16"], ["damage", "f32"], ["bits", "i32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "killed"
+args = [["victim", "u16"], ["inflictor", "Option<u16>"], ["attacker", "u16"], ["gib", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "take_health"
+fixed = ["player"]
+args = [["player", "u16"], ["health", "f32"], ["bits", "i32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "add_points"
+fixed = ["player"]
+args = [["player", "u16"], ["score", "i32"], ["allow_negative", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "add_points_to_team"
+fixed = ["player"]
+args = [["player", "u16"], ["score", "i32"], ["allow_negative", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "add_account"
+fixed = ["player"]
+args = [["player", "u16"], ["amount", "i32"], ["reward", "i32"], ["track", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "player_spawn"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "round_respawn"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "give_default_items"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "select_spawn_point"
+fixed = ["player"]
+args = [["player", "u16"]]
+ret = "u16"
+
+[[hook]]
+owner = "Combat"
+method = "set_spawn_protection"
+fixed = ["player"]
+args = [["player", "u16"], ["seconds", "f32"]]
+
+[[hook]]
+owner = "Combat"
+method = "remove_spawn_protection"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "set_animation"
+fixed = ["player"]
+args = [["player", "u16"], ["anim", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "pain"
+fixed = ["player"]
+args = [["player", "u16"], ["hitgroup", "i32"], ["has_armor", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "death_sound"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "disappear"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "player_death_think"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "take_damage_impulse"
+fixed = ["player"]
+args = [["player", "u16"], ["attacker", "u16"], ["knockback", "f32"], ["velocity_modifier", "f32"]]
+
+[[hook]]
+owner = "Combat"
+method = "check_time_based_damage"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "blind"
+fixed = ["player"]
+args = [["player", "u16"], ["duration", "f32"], ["hold", "f32"], ["fade", "f32"], ["alpha", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "player_blind"
+fixed = ["player"]
+args = [["player", "u16"], ["attacker", "Option<u16>"], ["fade_time", "f32"], ["fade_hold", "f32"], ["alpha", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "set_user_info_model"
+fixed = ["player"]
+args = [["player", "u16"], ["model", "&str"]]
+
+[[hook]]
+owner = "Combat"
+method = "set_user_info_name"
+fixed = ["player"]
+args = [["player", "u16"], ["name", "&str"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "make_vip"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "make_bomber"
+fixed = ["player"]
+args = [["player", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "get_into_game"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "switch_team"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "can_switch_team"
+fixed = ["player"]
+args = [["player", "u16"], ["team", "i32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "joining_think"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "drop_idle_player"
+fixed = ["player"]
+args = [["player", "u16"], ["reason", "&str"]]
+
+[[hook]]
+owner = "Combat"
+method = "choose_appearance"
+fixed = ["player"]
+args = [["player", "u16"], ["slot", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "choose_team"
+fixed = ["player"]
+args = [["player", "u16"], ["slot", "i32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "spawn_equip"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "reset_max_speed"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "precache"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "update_client_data"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "impulse_commands"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "start_observer"
+fixed = ["player"]
+args = [["player", "u16"], ["position", "[f32; 3]"], ["angles", "[f32; 3]"]]
+
+[[hook]]
+owner = "Combat"
+method = "start_death_cam"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "observer_is_valid_target"
+fixed = ["player"]
+args = [["player", "u16"], ["index", "i32"], ["same_team", "bool"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "observer_set_mode"
+fixed = ["player"]
+args = [["player", "u16"], ["mode", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "observer_find_next_player"
+fixed = ["player"]
+args = [["player", "u16"], ["reverse", "bool"], ["by_name", "bool"], ["name", "&str"]]
+
+[[hook]]
+owner = "Combat"
+method = "observer_think"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "update_status_bar"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "get_force_camera"
+fixed = ["player"]
+args = [["player", "u16"]]
+ret = "i32"
+
+[[hook]]
+owner = "Combat"
+method = "radius_flash_trace_line"
+fixed = ["player", "attacker"]
+args = [["player", "u16"], ["inflictor", "u16"], ["attacker", "Option<u16>"], ["start", "[f32; 3]"], ["end", "[f32; 3]"]]
+ret = "crate::surface::TraceResult"
+
+[[hook]]
+owner = "Combat"
+method = "add_player_item"
+fixed = ["player", "item"]
+args = [["player", "u16"], ["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "remove_player_item"
+fixed = ["player", "item"]
+args = [["player", "u16"], ["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "give_ammo"
+fixed = ["player"]
+args = [["player", "u16"], ["count", "i32"], ["name", "&str"], ["max", "i32"]]
+ret = "i32"
+
+[[hook]]
+owner = "Combat"
+method = "give_named_item"
+fixed = ["player"]
+args = [["player", "u16"], ["classname", "&str"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "give_shield"
+fixed = ["player"]
+args = [["player", "u16"], ["deploy", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "has_restrict_item"
+fixed = ["player", "item", "kind"]
+args = [["player", "u16"], ["item", "i32"], ["kind", "i32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "drop_player_item"
+fixed = ["player"]
+args = [["player", "u16"], ["name", "&str"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "drop_shield"
+fixed = ["player"]
+args = [["player", "u16"], ["deploy", "bool"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "remove_all_items"
+fixed = ["player"]
+args = [["player", "u16"], ["remove_suit", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "can_have_player_item"
+fixed = ["player", "item"]
+args = [["player", "u16"], ["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "dead_player_weapons"
+fixed = ["player"]
+args = [["player", "u16"]]
+ret = "i32"
+
+[[hook]]
+owner = "Combat"
+method = "player_got_weapon"
+fixed = ["player", "item"]
+args = [["player", "u16"], ["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "should_switch_weapon"
+fixed = ["player", "item"]
+args = [["player", "u16"], ["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "get_next_best_weapon"
+fixed = ["player", "current"]
+args = [["player", "u16"], ["current", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "remove_guns"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "give_c4"
+args = []
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "buy_gun_ammo"
+fixed = ["player", "item"]
+args = [["player", "u16"], ["item", "u16"], ["blink", "bool"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "buy_weapon_by_weapon_id"
+fixed = ["player"]
+args = [["player", "u16"], ["weapon", "i32"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "buy_item"
+fixed = ["player"]
+args = [["player", "u16"], ["slot", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "create_weapon_box"
+fixed = ["item", "owner"]
+args = [["item", "u16"], ["owner", "Option<u16>"], ["model", "&str"], ["origin", "[f32; 3]"], ["angles", "[f32; 3]"], ["velocity", "[f32; 3]"], ["life", "f32"], ["pack_ammo", "bool"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "weaponbox_set_model"
+fixed = ["weaponbox"]
+args = [["weaponbox", "u16"], ["model", "&str"]]
+
+[[hook]]
+owner = "Combat"
+method = "round_end"
+fixed = ["win_status"]
+args = [["win_status", "i32"], ["event", "i32"], ["delay", "f32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "check_win_conditions"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "restart_round"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "clean_up_map"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "check_map_conditions"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "on_round_freeze_end"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "rules_think"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "balance_teams"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "go_to_intermission"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "change_level"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "rules_server_deactivate"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "fplayer_fall_damage"
+fixed = ["player"]
+args = [["player", "u16"]]
+ret = "f32"
+
+[[hook]]
+owner = "Combat"
+method = "fplayer_can_take_damage"
+fixed = ["player"]
+args = [["player", "u16"], ["attacker", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "rules_player_spawn"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "fplayer_can_respawn"
+fixed = ["player"]
+args = [["player", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "get_player_spawn_spot"
+fixed = ["player"]
+args = [["player", "u16"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "rules_client_user_info_changed"
+fixed = ["player"]
+args = [["player", "u16"], ["info", "&str"]]
+
+[[hook]]
+owner = "Combat"
+method = "player_killed"
+fixed = ["victim"]
+args = [["victim", "u16"], ["killer", "u16"], ["inflictor", "Option<u16>"]]
+
+[[hook]]
+owner = "Combat"
+method = "death_notice"
+fixed = ["victim"]
+args = [["victim", "u16"], ["killer", "u16"], ["inflictor", "Option<u16>"]]
+
+[[hook]]
+owner = "Combat"
+method = "send_death_message"
+fixed = ["victim", "inflictor"]
+args = [["killer", "Option<u16>"], ["victim", "u16"], ["assister", "Option<u16>"], ["inflictor", "Option<u16>"], ["weapon", "&str"], ["flags", "i32"], ["rarity", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "team_full"
+args = [["team", "i32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "team_stacked"
+args = [["new_team", "i32"], ["cur_team", "i32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "can_player_hear_player"
+fixed = ["listener"]
+args = [["listener", "u16"], ["sender", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "internal_command"
+fixed = ["player"]
+args = [["player", "u16"], ["command", "&str"], ["arg", "&str"]]
+
+[[hook]]
+owner = "Combat"
+method = "install_game_rules"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "can_deploy"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "default_deploy"
+fixed = ["item"]
+args = [["item", "u16"], ["view_model", "&str"], ["weapon_model", "&str"], ["anim", "i32"], ["anim_ext", "&str"], ["skiplocal", "bool"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "default_reload"
+fixed = ["item"]
+args = [["item", "u16"], ["clip_size", "i32"], ["anim", "i32"], ["delay", "f32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "default_shotgun_reload"
+fixed = ["item"]
+args = [["item", "u16"], ["anim", "i32"], ["start_anim", "i32"], ["delay", "f32"], ["start_delay", "f32"], ["sound1", "&str"], ["sound2", "&str"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "item_post_frame"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "kick_back"
+fixed = ["item"]
+args = [["item", "u16"], ["up_base", "f32"], ["lateral_base", "f32"], ["up_modifier", "f32"], ["lateral_modifier", "f32"], ["up_max", "f32"], ["lateral_max", "f32"], ["direction_change", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "send_weapon_anim"
+fixed = ["item"]
+args = [["item", "u16"], ["anim", "i32"], ["skiplocal", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "throw_grenade"
+fixed = ["player", "item"]
+args = [["player", "u16"], ["item", "u16"], ["src", "[f32; 3]"], ["velocity", "[f32; 3]"], ["time", "f32"], ["usevent", "u16"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "use_empty"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "defuse_bomb_start"
+fixed = ["bomb", "player"]
+args = [["bomb", "u16"], ["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "defuse_bomb_end"
+fixed = ["bomb", "player"]
+args = [["bomb", "u16"], ["player", "u16"], ["defused", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "explode_he_grenade"
+fixed = ["grenade"]
+args = [["grenade", "u16"], ["fraction", "f32"], ["end_pos", "[f32; 3]"], ["plane_normal", "[f32; 3]"], ["bits", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "explode_flashbang"
+fixed = ["grenade", "bits"]
+args = [["grenade", "u16"], ["fraction", "f32"], ["end_pos", "[f32; 3]"], ["plane_normal", "[f32; 3]"], ["bits", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "explode_smoke_grenade"
+fixed = ["grenade"]
+args = [["grenade", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "explode_bomb"
+fixed = ["grenade"]
+args = [["grenade", "u16"], ["fraction", "f32"], ["end_pos", "[f32; 3]"], ["plane_normal", "[f32; 3]"], ["bits", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "throw_he_grenade"
+fixed = ["owner"]
+args = [["owner", "u16"], ["start", "[f32; 3]"], ["velocity", "[f32; 3]"], ["time", "f32"], ["team", "i32"], ["usevent", "u16"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "throw_flashbang"
+fixed = ["owner"]
+args = [["owner", "u16"], ["start", "[f32; 3]"], ["velocity", "[f32; 3]"], ["time", "f32"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "throw_smoke_grenade"
+fixed = ["owner"]
+args = [["owner", "u16"], ["start", "[f32; 3]"], ["velocity", "[f32; 3]"], ["time", "f32"], ["usevent", "u16"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "plant_bomb"
+fixed = ["owner"]
+args = [["owner", "u16"], ["start", "[f32; 3]"], ["angles", "[f32; 3]"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "is_penetrable_entity"
+fixed = ["src", "end", "attacker", "hit"]
+args = [["src", "[f32; 3]"], ["end", "[f32; 3]"], ["attacker", "u16"], ["hit", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "fire_bullets"
+fixed = ["entity"]
+args = [["entity", "u16"], ["shots", "u32"], ["src", "[f32; 3]"], ["dir", "[f32; 3]"], ["spread", "[f32; 3]"], ["distance", "f32"], ["bullet_type", "i32"], ["tracer_freq", "i32"], ["damage", "i32"], ["attacker", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "fire_buckshots"
+fixed = ["entity"]
+args = [["entity", "u16"], ["shots", "u32"], ["src", "[f32; 3]"], ["dir", "[f32; 3]"], ["spread", "[f32; 3]"], ["distance", "f32"], ["tracer_freq", "i32"], ["damage", "i32"], ["attacker", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "fire_bullets3"
+fixed = ["entity"]
+args = [["entity", "u16"], ["src", "[f32; 3]"], ["dir", "[f32; 3]"], ["spread", "f32"], ["distance", "f32"], ["penetration", "i32"], ["bullet_type", "i32"], ["damage", "i32"], ["range_modifier", "f32"], ["attacker", "u16"], ["pistol", "bool"], ["shared_rand", "i32"]]
+ret = "[f32; 3]"
+
+[[hook]]
+owner = "Combat"
+method = "clear_multi_damage"
+args = []
+
+[[hook]]
+owner = "Combat"
+method = "add_multi_damage"
+fixed = ["entity"]
+args = [["inflictor", "u16"], ["entity", "u16"], ["damage", "f32"], ["bits", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "apply_multi_damage"
+args = [["inflictor", "u16"], ["attacker", "u16"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_move"
+fixed = ["player", "server"]
+args = [["player", "u16"], ["server", "i32"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_air_move"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_update_step_sound"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_ladder_move"
+fixed = ["player", "ladder"]
+args = [["player", "u16"], ["ladder", "u16"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_water_jump"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_check_water_jump"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_jump"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_duck"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_un_duck"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_play_step_sound"
+fixed = ["player"]
+args = [["player", "u16"], ["step", "i32"], ["fvol", "f32"]]
+
+[[hook]]
+owner = "Movement"
+method = "pm_air_accelerate"
+fixed = ["player"]
+args = [["player", "u16"], ["wishdir", "[f32; 3]"], ["wishspeed", "f32"], ["accel", "f32"]]
+
+[[hook]]
+owner = "Combat"
+method = "player_jump"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "player_duck"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "player_radio"
+fixed = ["player"]
+args = [["player", "u16"], ["msg_id", "&str"], ["msg_verbose", "Option<&str>"], ["pitch", "i32"], ["show_icon", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "show_menu"
+fixed = ["player"]
+args = [["player", "u16"], ["bits", "i32"], ["time", "i32"], ["need_more", "u8"], ["text", "&str"]]
+
+[[hook]]
+owner = "Combat"
+method = "show_vgui_menu"
+fixed = ["player"]
+args = [["player", "u16"], ["menu", "i32"], ["bits", "i32"], ["old_menu", "&str"]]
+
+[[hook]]
+owner = "Combat"
+method = "hint_message_ex"
+fixed = ["player"]
+args = [["player", "u16"], ["text", "&str"], ["duration", "f32"], ["display_if_dead", "bool"], ["is_override", "bool"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "reset_sequence_info"
+fixed = ["entity"]
+args = [["entity", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "spawn_head_gib"
+fixed = ["victim"]
+args = [["victim", "u16"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Combat"
+method = "spawn_random_gibs"
+fixed = ["victim", "human"]
+args = [["victim", "u16"], ["count", "i32"], ["human", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "gib_spawn"
+fixed = ["gib"]
+args = [["gib", "u16"], ["model", "&str"]]
+
+[[hook]]
+owner = "Combat"
+method = "gib_bounce_touch"
+fixed = ["gib", "other"]
+args = [["gib", "u16"], ["other", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "gib_wait_till_land"
+fixed = ["gib"]
+args = [["gib", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "send_say_message"
+fixed = ["player"]
+args = [["player", "u16"], ["cmd", "&str"], ["teamonly", "bool"], ["text", "&[u8]"], ["format", "&str"], ["console_format", "&str"], ["sender_dead", "bool"], ["place", "Option<&[u8]>"], ["console_uses_place", "bool"]]
+
+[[hook]]
+owner = "Combat"
+method = "bot_manager_on_event"
+fixed = ["event", "entity", "other"]
+args = [["event", "i32"], ["entity", "Option<u16>"], ["other", "Option<u16>"]]
+
+[[hook]]
+owner = "Net"
+method = "connect_client"
+args = []
+
+[[hook]]
+owner = "Net"
+method = "check_protocol"
+fixed = ["from", "protocol"]
+args = [["from", "&str"], ["protocol", "i32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Net"
+method = "check_key_info"
+fixed = ["from", "protinfo"]
+args = [["from", "&str"], ["protinfo", "&str"]]
+ret = "bool"
+
+[[hook]]
+owner = "Net"
+method = "check_ip_restrictions"
+fixed = ["from", "auth"]
+args = [["from", "&str"], ["auth", "i32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Net"
+method = "check_user_info"
+fixed = ["from", "userinfo", "reconnect", "reconnect_player", "name"]
+args = [["from", "&str"], ["userinfo", "&str"], ["reconnect", "bool"], ["reconnect_player", "Option<u16>"], ["name", "&str"]]
+ret = "bool"
+
+[[hook]]
+owner = "Net"
+method = "finish_certificate_check"
+fixed = ["from", "auth", "certificate", "userinfo"]
+args = [["from", "&str"], ["auth", "i32"], ["certificate", "&str"], ["userinfo", "&str"]]
+ret = "bool"
+
+[[hook]]
+owner = "Net"
+method = "client_connected"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Net"
+method = "drop_client"
+fixed = ["player", "crash"]
+args = [["player", "u16"], ["crash", "bool"], ["reason", "&str"]]
+
+[[hook]]
+owner = "Net"
+method = "spawn_command"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Net"
+method = "handle_net_command"
+fixed = ["player", "opcode"]
+args = [["player", "u16"], ["opcode", "u8"]]
+
+[[hook]]
+owner = "Net"
+method = "send_serverinfo"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Net"
+method = "send_resources"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Net"
+method = "server_frame"
+args = []
+
+[[hook]]
+owner = "Net"
+method = "should_send_consistency_list"
+fixed = ["player", "force"]
+args = [["player", "u16"], ["force", "bool"]]
+ret = "bool"
+
+[[hook]]
+owner = "Net"
+method = "check_consistency_response"
+fixed = ["player", "resource"]
+args = [["player", "u16"], ["resource", "u32"], ["hash", "u32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Net"
+method = "file_response"
+fixed = ["player"]
+args = [["player", "u16"], ["file", "&str"], ["hash", "u32"]]
+
+[[hook]]
+owner = "Net"
+method = "file_check_command"
+fixed = ["player", "file"]
+args = [["player", "u16"], ["file", "&str"], ["hash", "u32"], ["command", "&str"]]
+
+[[hook]]
+owner = "Net"
+method = "file_checks_done"
+fixed = ["player"]
+args = [["player", "u16"]]
+
+[[hook]]
+owner = "Net"
+method = "write_voice_codec"
+args = []
+
+[[hook]]
+owner = "Engine"
+method = "precache_model"
+args = [["name", "&str"]]
+ret = "u32"
+
+[[hook]]
+owner = "Engine"
+method = "precache_sound"
+args = [["name", "&str"]]
+ret = "u32"
+
+[[hook]]
+owner = "Engine"
+method = "precache_generic"
+args = [["name", "&str"]]
+ret = "u32"
+
+[[hook]]
+owner = "Engine"
+method = "precache_event"
+args = [["kind", "i32"], ["name", "&str"]]
+ret = "u16"
+
+[[hook]]
+owner = "Ids"
+method = "get_id_string"
+args = [["kind", "u8"], ["known", "bool"], ["account", "u32"]]
+ret = "String"
+
+[[hook]]
+owner = "Ids"
+method = "compare_user_id"
+args = [["kind", "u8"], ["known", "bool"], ["account", "u32"], ["other_kind", "u8"], ["other_known", "bool"], ["other_account", "u32"]]
+ret = "bool"
+
+[[hook]]
+owner = "Net"
+method = "notify_bot_connect"
+args = [["player", "u16"]]
+ret = "bool"
+fixed = ["player"]
+
+[[hook]]
+owner = "Net"
+method = "create_fake_client"
+args = [["name", "&str"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Net"
+method = "cvar_direct_set"
+args = [["name", "&str"], ["value", "&str"]]
+ret = "()"
+fixed = ["name"]
+
+[[hook]]
+owner = "Net"
+method = "con_printf"
+args = [["text", "&str"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "client_printf"
+args = [["player", "u16"], ["text", "&[u8]"]]
+ret = "()"
+fixed = ["player"]
+
+[[hook]]
+owner = "Net"
+method = "preprocess_packet"
+args = [["data", "&[u8]"], ["from", "&str"]]
+ret = "bool"
+fixed = ["from"]
+
+[[hook]]
+owner = "Net"
+method = "validate_command"
+args = [["command", "&[u8]"], ["source", "u8"], ["client", "u16"]]
+ret = "bool"
+fixed = ["command", "source", "client"]
+
+[[hook]]
+owner = "Net"
+method = "execute_server_string_cmd"
+args = [["command", "&[u8]"], ["source", "u8"], ["client", "u16"]]
+ret = "()"
+fixed = ["command", "source", "client"]
+
+[[hook]]
+owner = "Net"
+method = "sv_start_sound"
+args = [["recipients", "i32"], ["entity", "u16"], ["channel", "i32"], ["sample", "&str"], ["volume", "i32"], ["attenuation", "f32"], ["flags", "i32"], ["pitch", "i32"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "pf_remove"
+args = [["entity", "u16"]]
+ret = "()"
+fixed = ["entity"]
+
+[[hook]]
+owner = "Net"
+method = "ed_alloc"
+args = []
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Net"
+method = "ed_free"
+args = [["entity", "u16"]]
+ret = "()"
+fixed = ["entity"]
+
+[[hook]]
+owner = "Net"
+method = "activate_server"
+args = [["run_physics", "bool"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "add_resource"
+args = [["kind", "i32"], ["name", "&str"], ["size", "i32"], ["flags", "u8"], ["index", "u32"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "transfer_consistency_info"
+args = []
+ret = "i32"
+
+[[hook]]
+owner = "Net"
+method = "load_brush_model"
+args = [["name", "&str"], ["data", "&[u8]"]]
+ret = "()"
+fixed = ["name"]
+
+[[hook]]
+owner = "Net"
+method = "load_studio_model"
+args = [["name", "&str"], ["data", "&[u8]"]]
+ret = "()"
+fixed = ["name"]
+
+[[hook]]
+owner = "Net"
+method = "get_entity_init"
+args = [["classname", "&str"]]
+ret = "Option<String>"
+fixed = ["classname"]
+
+[[hook]]
+owner = "Net"
+method = "play_reliable_event"
+args = [["player", "u16"], ["entindex", "i32"], ["eventindex", "u32"], ["delay", "f32"], ["ducking", "i32"], ["origin", "[f32; 3]"], ["angles", "[f32; 3]"], ["fparam1", "f32"], ["fparam2", "f32"], ["iparam1", "i32"], ["iparam2", "i32"], ["bparam1", "i32"], ["bparam2", "i32"]]
+ret = "()"
+fixed = ["player"]
+
+[[hook]]
+owner = "Net"
+method = "event_playback"
+args = [["flags", "i32"], ["invoker", "Option<u16>"], ["index", "u32"], ["delay", "f32"], ["origin", "[f32; 3]"], ["angles", "[f32; 3]"], ["fparam1", "f32"], ["fparam2", "f32"], ["iparam1", "i32"], ["iparam2", "i32"], ["bparam1", "i32"], ["bparam2", "i32"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "write_full_client_update"
+args = [["player", "u16"], ["info", "&[u8]"], ["receiver", "Option<u16>"]]
+ret = "()"
+fixed = ["player", "receiver"]
+
+[[hook]]
+owner = "Net"
+method = "establish_time_base"
+args = [["player", "u16"], ["msecs", "&[u8]"], ["dropped", "i32"], ["numbackup", "i32"], ["numcmds", "i32"]]
+ret = "()"
+fixed = ["player"]
+
+[[hook]]
+owner = "Studio"
+method = "setup_bones"
+args = [["modelindex", "i32"], ["frame", "f32"], ["sequence", "i32"], ["angles", "[f32; 3]"], ["origin", "[f32; 3]"], ["controller", "&[u8]"], ["blending", "&[u8]"], ["bone", "i32"], ["edict", "u16"]]
+ret = "()"
+fixed = ["modelindex", "bone", "edict"]
+
+[[hook]]
+owner = "Net"
+method = "allow_physent"
+args = [["check", "u16"], ["player", "u16"]]
+ret = "bool"
+fixed = ["check", "player"]
+
+[[hook]]
+owner = "GameDll"
+method = "run_action"
+args = [["action", "&crate :: actions :: Action"]]
+ret = "Result<() , String>"
+
+[[hook]]
+owner = "Net"
+method = "set_model"
+args = [["ent", "u16"], ["model", "&str"]]
+ret = "()"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "set_size"
+args = [["ent", "u16"], ["min", "[f32; 3]"], ["max", "[f32; 3]"]]
+ret = "()"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "set_origin"
+args = [["ent", "u16"], ["origin", "[f32; 3]"]]
+ret = "()"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "set_view"
+args = [["client", "u16"], ["view", "u16"]]
+ret = "()"
+fixed = ["client"]
+
+[[hook]]
+owner = "Net"
+method = "light_style"
+args = [["style", "u8"], ["pattern", "&str"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "static_decal"
+args = [["origin", "[f32; 3]"], ["decal", "i32"], ["ent", "u16"], ["model", "i32"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "emit_ambient_sound"
+args = [["ent", "u16"], ["pos", "[f32; 3]"], ["sample", "&str"], ["volume", "f32"], ["attenuation", "f32"], ["flags", "i32"], ["pitch", "i32"]]
+ret = "()"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "set_client_listening"
+args = [["receiver", "u16"], ["sender", "u16"], ["listen", "bool"]]
+ret = "()"
+fixed = ["receiver", "sender"]
+
+[[hook]]
+owner = "Net"
+method = "is_map_valid"
+args = [["name", "&str"]]
+ret = "bool"
+
+[[hook]]
+owner = "Net"
+method = "alert_message"
+args = [["level", "i32"], ["text", "&[u8]"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "can_skip_player"
+args = [["ent", "u16"]]
+ret = "bool"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "decal_index"
+args = [["name", "&str"]]
+ret = "i32"
+
+[[hook]]
+owner = "Net"
+method = "model_index"
+args = [["name", "&str"]]
+ret = "i32"
+
+[[hook]]
+owner = "Net"
+method = "model_frames"
+args = [["model", "i32"]]
+ret = "i32"
+
+[[hook]]
+owner = "Net"
+method = "find_entity_by_string"
+args = [["start", "Option<u16>"], ["field", "&str"], ["value", "&str"]]
+ret = "Option<u16>"
+fixed = ["field"]
+
+[[hook]]
+owner = "Net"
+method = "drop_to_floor"
+args = [["ent", "u16"]]
+ret = "i32"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "find_entity_in_sphere"
+args = [["start", "Option<u16>"], ["origin", "[f32; 3]"], ["radius", "f32"]]
+ret = "Option<u16>"
+
+[[hook]]
+owner = "Net"
+method = "point_contents"
+args = [["point", "[f32; 3]"]]
+ret = "i32"
+
+[[hook]]
+owner = "Net"
+method = "reg_user_msg"
+args = [["name", "&str"], ["size", "i32"]]
+ret = "u8"
+
+[[hook]]
+owner = "Net"
+method = "info_key_value"
+args = [["client", "u16"], ["key", "&str"]]
+ret = "String"
+fixed = ["client"]
+
+[[hook]]
+owner = "Net"
+method = "player_auth_id"
+args = [["ent", "u16"]]
+ret = "String"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "set_serverinfo"
+args = [["key", "&str"], ["value", "&str"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "set_client_key_value"
+args = [["client", "u16"], ["key", "&str"], ["value", "&str"]]
+ret = "()"
+fixed = ["client"]
+
+[[hook]]
+owner = "Net"
+method = "set_physics_key_value"
+args = [["client", "u16"], ["key", "&str"], ["value", "&str"]]
+ret = "()"
+fixed = ["client"]
+
+[[hook]]
+owner = "Net"
+method = "physics_info_string"
+args = [["client", "u16"]]
+ret = "String"
+fixed = ["client"]
+
+[[hook]]
+owner = "Net"
+method = "set_group_mask"
+args = [["mask", "i32"], ["op", "i32"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "find_client_in_pvs"
+args = [["ent", "u16"]]
+ret = "Option<u16>"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "trace_line"
+args = [["start", "[f32; 3]"], ["end", "[f32; 3]"], ["flags", "i32"], ["ignore", "Option<u16>"]]
+ret = "crate::surface::TraceResult"
+
+[[hook]]
+owner = "Net"
+method = "trace_hull"
+args = [["start", "[f32; 3]"], ["end", "[f32; 3]"], ["flags", "i32"], ["hull", "i32"], ["ignore", "Option<u16>"]]
+ret = "crate::surface::TraceResult"
+
+[[hook]]
+owner = "Net"
+method = "trace_model"
+args = [["start", "[f32; 3]"], ["end", "[f32; 3]"], ["hull", "i32"], ["ent", "u16"]]
+ret = "crate::surface::TraceResult"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "trace_monster_hull"
+args = [["ent", "u16"], ["start", "[f32; 3]"], ["end", "[f32; 3]"], ["flags", "i32"], ["ignore", "Option<u16>"]]
+ret = "crate::surface::TraceResult"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "trace_texture"
+args = [["ent", "u16"], ["start", "[f32; 3]"], ["end", "[f32; 3]"]]
+ret = "Option<std::sync::Arc<str>>"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Net"
+method = "voice_listening"
+args = [["receiver", "u16"], ["sender", "u16"], ["listen", "bool"]]
+ret = "bool"
+fixed = ["receiver", "sender"]
+
+[[hook]]
+owner = "Net"
+method = "allow_lag_compensation"
+args = [["player", "u16"]]
+ret = "bool"
+fixed = ["player"]
+
+[[hook]]
+owner = "Net"
+method = "game_description"
+args = [["name", "&str"]]
+ret = "String"
+
+[[hook]]
+owner = "Net"
+method = "sys_error"
+args = [["text", "&str"]]
+ret = "()"
+
+[[hook]]
+owner = "Net"
+method = "add_to_full_pack"
+args = [["player", "u16"], ["ent", "u16"], ["is_player", "bool"]]
+ret = "crate::surface::Packed"
+fixed = ["player", "ent", "is_player"]
+
+[[hook]]
+owner = "Net"
+method = "check_visibility"
+args = [["player", "u16"], ["ent", "u16"]]
+ret = "bool"
+fixed = ["player", "ent"]
+
+[[hook]]
+owner = "Net"
+method = "pm_find_texture_type"
+args = [["name", "&[u8]"]]
+ret = "u8"
+
+[[hook]]
+owner = "Net"
+method = "set_client_maxspeed"
+args = [["ent", "u16"], ["speed", "f32"]]
+ret = "()"
+fixed = ["ent"]
+
+[[hook]]
+owner = "Combat"
+method = "weapon_primary_attack"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "weapon_secondary_attack"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "weapon_reload"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "weapon_idle"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "item_deploy"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "item_holster"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "item_add_to_player"
+fixed = ["item", "player"]
+args = [["item", "u16"], ["player", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "item_add_duplicate"
+fixed = ["item", "copy"]
+args = [["item", "u16"], ["copy", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "item_attach_to_player"
+fixed = ["item", "player"]
+args = [["item", "u16"], ["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "item_drop"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "weapon_play_empty_sound"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "weapon_reset_empty_sound"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "weapon_retire"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "weapon_extract_ammo"
+fixed = ["item", "original"]
+args = [["item", "u16"], ["original", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "weapon_extract_clip_ammo"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "i32"
+
+[[hook]]
+owner = "Combat"
+method = "item_can_holster"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "item_max_speed"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "f32"
+
+[[hook]]
+owner = "Combat"
+method = "item_can_drop"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "item_pre_frame"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "item_respawn"
+fixed = ["item"]
+args = [["item", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "entity_restart"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "blood_color"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "i32"
+
+[[hook]]
+owner = "Combat"
+method = "trace_bleed"
+fixed = ["ent"]
+args = [["ent", "u16"], ["damage", "f32"], ["dir", "[f32; 3]"], ["bits", "i32"]]
+
+[[hook]]
+owner = "Combat"
+method = "object_caps"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "i32"
+
+[[hook]]
+owner = "Combat"
+method = "next_target"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "u16"
+
+[[hook]]
+owner = "Combat"
+method = "toggle_delay"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "f32"
+
+[[hook]]
+owner = "Combat"
+method = "on_controls"
+fixed = ["ent", "player"]
+args = [["ent", "u16"], ["player", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "body_target"
+fixed = ["ent"]
+args = [["ent", "u16"], ["target", "[f32; 3]"]]
+ret = "[f32; 3]"
+
+[[hook]]
+owner = "Combat"
+method = "item_update_client_data"
+fixed = ["item", "player"]
+args = [["item", "u16"], ["player", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "is_in_world"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "primary_ammo_index"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "i32"
+
+[[hook]]
+owner = "Combat"
+method = "secondary_ammo_index"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "i32"
+
+[[hook]]
+owner = "Combat"
+method = "item_slot"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "i32"
+
+[[hook]]
+owner = "Combat"
+method = "add_weapon"
+fixed = ["item", "player"]
+args = [["item", "u16"], ["player", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "is_useable"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "should_weapon_idle"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "on_touching_weapon"
+fixed = ["player", "weaponbox"]
+args = [["player", "u16"], ["weaponbox", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "is_weapon"
+fixed = ["item"]
+args = [["item", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "activate"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "set_object_collision_box"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+
+[[hook]]
+owner = "Combat"
+method = "is_triggered"
+fixed = ["ent", "activator"]
+args = [["ent", "u16"], ["activator", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "is_moving"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "bsp_model_question"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "has_target"
+fixed = ["ent", "target"]
+args = [["ent", "u16"], ["target", "&str"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "is_net_client"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "team_id"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "String"
+
+[[hook]]
+owner = "Combat"
+method = "ear_position"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "[f32; 3]"
+
+[[hook]]
+owner = "Combat"
+method = "should_fade_on_death"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "fvec_visible"
+fixed = ["ent", "place"]
+args = [["ent", "u16"], ["place", "[f32; 3]"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "classify"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "i32"
+
+[[hook]]
+owner = "Combat"
+method = "gun_position"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "[f32; 3]"
+
+[[hook]]
+owner = "Combat"
+method = "is_alive"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "is_player"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "is_bot"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "bool"
+
+[[hook]]
+owner = "Combat"
+method = "center"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "[f32; 3]"
+
+[[hook]]
+owner = "Combat"
+method = "eye_position"
+fixed = ["ent"]
+args = [["ent", "u16"]]
+ret = "[f32; 3]"

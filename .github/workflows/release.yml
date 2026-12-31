@@ -1,0 +1,122 @@
+name: release
+
+# Builds the server for Windows and Linux and publishes it with the plugins, by hand: Actions
+# tab, Run workflow. docs/src/contributing/releases.md explains it.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version (empty for the date, such as v2027.01.01)
+        default: ""
+      publish:
+        description: Publish it (off - only try the build)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.name.outputs.version }}
+      last: ${{ steps.name.outputs.last }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: name
+        env:
+          ASKED: ${{ inputs.version }}
+        run: |
+          last=$(gh release list --limit 1 --json tagName --jq '.[].tagName')
+          version=$ASKED
+          if [ -z "$version" ]; then
+            day=v$(date -u +%Y.%m.%d) version=$day n=2
+            while git rev-parse -q --verify "refs/tags/$version" >/dev/null; do
+              version=$day-$n n=$((n + 1))
+            done
+          fi
+          if ! [[ $version =~ ^v[0-9A-Za-z.-]+$ ]]; then
+            echo "::error::A version looks like v2027.01.01"
+            exit 1
+          fi
+          { echo "version=$version"; echo "last=$last"; } >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/check_all.sh
+        # The disk of the runner is too small for the debug info of every test.
+        env:
+          CARGO_INCREMENTAL: 0
+          CARGO_PROFILE_DEV_DEBUG: 0
+
+  build:
+    needs: plan
+    env:
+      TINYHLDS_VERSION: ${{ needs.plan.outputs.version }}
+    runs-on: ${{ matrix.on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # An old Ubuntu, so that the Linux program runs on older systems too. Its MinGW is too
+          # old for the SQLite in the Windows one.
+          - { system: linux, on: ubuntu-22.04, target: x86_64-unknown-linux-gnu, program: tinyhlds, features: "--features dynplugins" }
+          - { system: windows, on: ubuntu-24.04, target: x86_64-pc-windows-gnu, program: tinyhlds.exe, features: "" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add ${{ matrix.target }}
+      - if: matrix.system == 'windows'
+        run: sudo apt-get update && sudo apt-get install -y mingw-w64
+      - run: cargo build --release --locked -p tinyhlds --target ${{ matrix.target }} ${{ matrix.features }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.system }}
+          path: target/${{ matrix.target }}/release/${{ matrix.program }}
+          if-no-files-found: error
+
+  publish:
+    needs: [plan, check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      LAST: ${{ needs.plan.outputs.last }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: built
+      - run: >
+          python3 scripts/package.py --version "$VERSION" --linux built/linux/tinyhlds
+          --windows built/windows/tinyhlds.exe --out dist-out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist-out
+      - if: inputs.publish
+        run: |
+          cat > notes.md <<'TEXT'
+          | Download | For |
+          |---|---|
+          | `linux-x86_64.tar.gz` | Linux server, with plugins, game settings and modding files |
+          | `windows-x86_64.zip` | Windows server, with the same |
+          | `plugins.zip` | plugins, game settings and modding files alone |
+
+          [How to install or update](https://tinyhlds.github.io/tinyhlds/start/install/)
+          TEXT
+          gh release create "$VERSION" dist-out/* --target "$GITHUB_SHA" --title "tinyhlds $VERSION" \
+            --notes-file notes.md --generate-notes ${LAST:+--notes-start-tag "$LAST"}

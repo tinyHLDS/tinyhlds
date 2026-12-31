@@ -1,0 +1,31 @@
+(
+    userinfo: (name: "probe", cl_updaterate: 60, cl_lc: 1, cl_lw: 1),
+    // One usercmd at a time: each clientdata sample is the state after one command.
+    lockstep: true,
+    jointeam: Some(1),
+    joinclass: Some(1),
+    // Strafe block at the end: a jump, then 40 cmds of forward and left strafe while turning.
+    moves: [
+        (cmds: 50, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0, buttons: 0),
+        (cmds: 1, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0, buttons: 2),
+        (cmds: 30, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0, buttons: 4),
+        (cmds: 50, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0, buttons: 4),
+        (cmds: 30, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0, buttons: 0),
+        (cmds: 20, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0, buttons: 4),
+        (cmds: 1, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0, buttons: 6),
+        (cmds: 60, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0, buttons: 4),
+        (cmds: 30, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0, buttons: 0),
+        (cmds: 1, msec: 10, forward: 400.0, side: 0.0, yaw: 90.0, buttons: 2),
+        (cmds: 4, msec: 10, forward: 400.0, side: -400.0, yaw: 93.0, buttons: 0),
+        (cmds: 4, msec: 10, forward: 400.0, side: -400.0, yaw: 96.0, buttons: 0),
+        (cmds: 4, msec: 10, forward: 400.0, side: -400.0, yaw: 99.0, buttons: 0),
+        (cmds: 4, msec: 10, forward: 400.0, side: -400.0, yaw: 102.0, buttons: 0),
+        (cmds: 4, msec: 10, forward: 400.0, side: -400.0, yaw: 105.0, buttons: 0),
+        (cmds: 4, msec: 10, forward: 400.0, side: -400.0, yaw: 108.0, buttons: 0),
+        (cmds: 4, msec: 10, forward: 400.0, side: -400.0, yaw: 111.0, buttons: 0),
+        (cmds: 4, msec: 10, forward: 400.0, side: -400.0, yaw: 114.0, buttons: 0),
+        (cmds: 4, msec: 10, forward: 400.0, side: -400.0, yaw: 117.0, buttons: 0),
+        (cmds: 4, msec: 10, forward: 400.0, side: -400.0, yaw: 120.0, buttons: 0),
+        (cmds: 40, msec: 10, forward: 0.0, side: 0.0, yaw: 90.0, buttons: 0),
+    ],
+)

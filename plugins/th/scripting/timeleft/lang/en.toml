@@ -1,0 +1,4 @@
+left = "Time left: {1}"
+no_limit = "The map has no time limit."
+rounds = "Rounds left: {1}"
+time = "The time is {1}"

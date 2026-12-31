@@ -1,0 +1,61 @@
+# Who a player is: which clients may join, and which id each gets. Ids are what admins,
+# bans and statistics go by. Read at the server start and each map start.
+# docs/src/server/identity.md explains every setting.
+
+enabled = false
+
+# Required: 16 characters or more, secret, and never changed afterwards. Ids of clients
+# without real Steam are made from what they send and this text. Without it such clients
+# get no id of their own and are refused.
+salt = ""
+
+# How many players may have the same id at one time. 0 is no limit.
+clients_per_id = 1
+# Whether admin rights by id also count for ids that Steam did not confirm. Not safe.
+admin_by_unconfirmed_id = false
+# Whether the id that a sXe Injected client says (the *HID key) counts.
+sxe_ids = false
+# The one address from which HLTV may join although hltv is "refused". "" for none.
+hltv_from = "127.0.0.1"
+# "current", or "previous" if your ids were made with the older scheme.
+id_scheme = "current"
+
+# What id each kind of client gets:
+#   own               its own id, STEAM_x:y:z
+#   own-valve         its own id, VALVE_x:y:z
+#   by-address        an id made from its address, STEAM_6:y:z
+#   by-address-valve  the same as VALVE_6:y:z
+#   hltv, lan, pending, valve-lan, valve-pending, 666
+#                     the fixed ids HLTV, STEAM_ID_LAN, STEAM_ID_PENDING, VALVE_ID_LAN,
+#                     VALVE_ID_PENDING, STEAM_666:88:666
+#   refused           it may not join
+[ids]
+steam = "own"
+steam-pending = "refused"
+hltv = "refused"
+no-steam-47 = "refused"
+no-steam-48 = "refused"
+revemu = "own"
+revemu-2013 = "own"
+steamclient-2009 = "own"
+old-revemu = "own"
+steam-emu = "own"
+avsmp = "own"
+sxe = "own"
+setti = "by-address"
+
+# How the server answers queries from outside.
+[queries]
+# The reply to a server query: "source" (the current one), "goldsource" (the one of the old
+# engine, for old lists and favourites) or "hybrid" (both).
+answer = "source"
+# With "hybrid": helps the server browser that asks twice and then shows no server.
+fix_server_browser = true
+# Limits the queries of each address, and of all when very many ask.
+flood_limit = true
+# An address with more queries a second than this is not answered for so many minutes.
+# 0 minutes: no ban.
+flood_ban_rate = 400
+flood_ban_minutes = 10
+# Addresses that are never limited, such as a monitor: "1.2.3.4" or "1.2.3.4:27015".
+exceptions = []

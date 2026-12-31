@@ -1,0 +1,63 @@
+{
+"classname" "worldspawn"
+"message" "trigger_setorigin and func_tank trace"
+"wad" "testmap.wad"
+}
+{
+"classname" "info_player_start"
+"origin" "200 -200 32"
+"angles" "0 180 0"
+}
+{
+"classname" "info_player_deathmatch"
+"origin" "200 -200 32"
+"angles" "0 180 0"
+}
+{
+"classname" "light"
+"origin" "0 0 200"
+"_light" "255 255 255 300"
+}
+{
+"classname" "func_tank"
+"model" "*1"
+"origin" "-200 -200 32"
+"angles" "0 0 0"
+"spawnflags" "17"
+"firerate" "8"
+"yawrate" "360"
+"pitchrate" "360"
+"barrel" "0"
+"barrely" "0"
+"barrelz" "0"
+"yawrange" "360"
+"yawtolerance" "360"
+"pitchrange" "90"
+"pitchtolerance" "90"
+"persistence" "1"
+"bullet" "1"
+"bullet_damage" "7"
+}
+{
+"classname" "info_target"
+"targetname" "setorigin_pointer"
+"origin" "0 100 32"
+}
+{
+"classname" "info_target"
+"targetname" "setorigin_moved"
+"origin" "100 100 32"
+}
+{
+"classname" "trigger_setorigin"
+"targetname" "setorigin_start"
+"target" "setorigin_moved"
+"copypointer" "setorigin_pointer"
+"offset" "64 0 0"
+"spawnflags" "1"
+}
+{
+"classname" "trigger_auto"
+"target" "setorigin_start"
+"triggerstate" "1"
+}

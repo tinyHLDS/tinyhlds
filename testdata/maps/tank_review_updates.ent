@@ -1,0 +1,121 @@
+{ "classname" "worldspawn" "wad" "testmap.wad" }
+{ "classname" "info_player_start" "origin" "200 -200 32" "angles" "0 180 0" }
+{ "classname" "info_player_deathmatch" "origin" "200 -200 32" "angles" "0 180 0" }
+{ "classname" "info_player_deathmatch" "origin" "-200 200 32" "angles" "0 180 0" }
+{ "classname" "func_rotating" "targetname" "rvfollow_rot" "model" "*2" "origin" "10.3 20.7 33.1" "angles" "0 0 0" "speed" "37" "spawnflags" "69" }
+{ "classname" "info_target" "targetname" "rvfollow_p" "origin" "10.3 20.7 33.1" "angles" "11 23 37" }
+{ "classname" "info_target" "targetname" "rvfollow_dummy" "origin" "1 2 3" }
+{ "classname" "trigger_setorigin" "targetname" "rvfollow_go" "target" "rvfollow_p" "spawnflags" "1041" "copypointer" "rvfollow_rot" "angleoffset" "0 1.3 0.7" "offset" "3.3 1.7 9.1" }
+{ "classname" "info_target" "targetname" "rvfollow_a0" "origin" "50.1 -40.3 60.7" "angles" "5 6 7" }
+{ "classname" "info_target" "targetname" "rvfollow_a1" "origin" "51.1 -41.3 61.7" "angles" "5 6 7" }
+{ "classname" "info_target" "targetname" "rvfollow_a2" "origin" "52.1 -42.3 62.7" "angles" "5 6 7" }
+{ "classname" "info_target" "targetname" "rvfollow_a3" "origin" "53.1 -43.3 63.7" "angles" "5 6 7" }
+{ "classname" "info_target" "targetname" "rvfollow_a4" "origin" "54.1 -44.3 64.7" "angles" "5 6 7" }
+{ "classname" "info_target" "targetname" "rvfollow_a5" "origin" "55.1 -45.3 65.7" "angles" "5 6 7" }
+{ "classname" "trigger_setorigin" "targetname" "rvfollow_go" "target" "rvfollow_a0" "spawnflags" "1" "copypointer" "rvfollow_rot" "offset" "1.1 2.2 3.3" }
+{ "classname" "trigger_setorigin" "targetname" "rvfollow_go" "target" "rvfollow_a1" "spawnflags" "113" "copypointer" "rvfollow_rot" "invert_x" "1" "invert_z" "1" "angleoffset" "0.1 0.2 0.3" }
+{ "classname" "trigger_setorigin" "targetname" "rvfollow_go" "target" "rvfollow_a2" "spawnflags" "161" "copypointer" "rvfollow_p" "invert_y" "1" "offset" "0.3 0 5" }
+{ "classname" "trigger_setorigin" "targetname" "rvfollow_go" "target" "rvfollow_a3" "spawnflags" "793" "copypointer" "rvfollow_p" "offset" "0.3 0 5" }
+{ "classname" "trigger_setorigin" "targetname" "rvfollow_go" "target" "rvfollow_a4" "spawnflags" "1217" "copypointer" "rvfollow_p" }
+{ "classname" "trigger_setorigin" "targetname" "rvfollow_go" "target" "rvfollow_a5" "spawnflags" "17" "copypointer" "rvfollow_rot" "m_fRotate" "1" }
+{ "classname" "trigger_auto" "target" "rvfollow_go" "triggerstate" "1" "spawnflags" "0" }
+{ "classname" "info_target" "targetname" "rvshot_p" "origin" "10.3 20.7 33.1" "angles" "-11 23 370" }
+{ "classname" "info_target" "targetname" "rvshot_b0" "origin" "50.1 -40.3 60.7" "angles" "5 6 7" }
+{ "classname" "info_target" "targetname" "rvshot_b1" "origin" "54.1 -41.3 61.7" "angles" "5 6 7" }
+{ "classname" "info_target" "targetname" "rvshot_b2" "origin" "58.1 -42.3 62.7" "angles" "5 6 7" }
+{ "classname" "info_target" "targetname" "rvshot_b3" "origin" "62.1 -43.3 63.7" "angles" "5 6 7" }
+{ "classname" "info_target" "targetname" "rvshot_b4" "origin" "66.1 -44.3 64.7" "angles" "5 6 7" }
+{ "classname" "info_target" "targetname" "rvshot_b5" "origin" "70.1 -45.3 65.7" "angles" "5 6 7" }
+{ "classname" "trigger_setorigin" "targetname" "rvshot_go" "target" "rvshot_b0" "spawnflags" "0" "copypointer" "rvshot_p" "offset" "1 2 3" }
+{ "classname" "trigger_setorigin" "targetname" "rvshot_go" "target" "rvshot_b1" "spawnflags" "0" "offset" "1.1 2.2 3.3" "angleoffset" "1 2 3" }
+{ "classname" "trigger_setorigin" "targetname" "rvshot_go" "target" "rvshot_b2" "spawnflags" "4" "copypointer" "rvshot_p" "offset" "1 2 9" }
+{ "classname" "trigger_setorigin" "targetname" "rvshot_go" "target" "rvshot_b3" "spawnflags" "5" "copypointer" "nobody" "offset" "4 5 6" }
+{ "classname" "trigger_setorigin" "targetname" "rvshot_go" "target" "" "spawnflags" "1" "copypointer" "rvshot_p" }
+{ "classname" "trigger_setorigin" "targetname" "rvshot_go" "target" "none" "spawnflags" "1" "copypointer" "rvshot_p" }
+{ "classname" "trigger_setorigin" "targetname" "rvshot_go" "target" "rvshot_b4" "spawnflags" "1" "copypointer" "" "offset" "1 0 0" }
+{ "classname" "trigger_setorigin" "targetname" "rvshot_go" "target" "rvshot_b5" "spawnflags" "85" "copypointer" "rvshot_p" "invert_x" "1" "invert_z" "1" }
+{ "classname" "trigger_auto" "target" "rvshot_go" "triggerstate" "1" "spawnflags" "0" }
+{ "classname" "trigger_auto" "target" "rvshot_go" "triggerstate" "1" "spawnflags" "0" "delay" "2" }
+{ "classname" "trigger_auto" "target" "rvshot_go" "triggerstate" "2" "spawnflags" "0" "delay" "3" }
+{ "classname" "trigger_auto" "target" "rvshot_go" "triggerstate" "0" "spawnflags" "0" "delay" "4" }
+{ "classname" "trigger_auto" "target" "rvshot_go" "triggerstate" "1" "spawnflags" "0" "delay" "5" }
+{ "classname" "info_target" "targetname" "rvnext_p" "origin" "10 20 33" }
+{ "classname" "info_target" "targetname" "rvnext_p" "origin" "60 20 33" }
+{ "classname" "info_target" "targetname" "rvnext_p" "origin" "90 20 33" }
+{ "classname" "info_target" "targetname" "rvnext_m" "origin" "0 -40 60" }
+{ "classname" "info_target" "targetname" "rvnext_m" "origin" "0 -80 60" }
+{ "classname" "trigger_setorigin" "targetname" "rvnext_go" "target" "rvnext_m" "spawnflags" "0" "copypointer" "rvnext_p" "offset" "0 0 40" }
+{ "classname" "trigger_auto" "target" "rvnext_go" "triggerstate" "1" "spawnflags" "0" }
+{ "classname" "trigger_auto" "target" "rvnext_go" "triggerstate" "1" "spawnflags" "0" "delay" "1" }
+{ "classname" "trigger_auto" "target" "rvnext_go" "triggerstate" "1" "spawnflags" "0" "delay" "2" }
+{ "classname" "trigger_auto" "target" "rvnext_go" "triggerstate" "1" "spawnflags" "0" "delay" "3" }
+{ "classname" "trigger_auto" "target" "rvnext_go" "triggerstate" "1" "spawnflags" "0" "delay" "4" }
+{ "classname" "info_target" "targetname" "rv65_p" "origin" "10 20 33" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-100 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-97 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-94 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-91 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-88 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-85 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-82 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-79 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-76 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-73 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-70 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-67 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-64 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-61 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-58 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-55 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-52 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-49 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-46 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-43 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-40 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-37 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-34 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-31 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-28 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-25 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-22 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-19 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-16 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-13 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-10 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-7 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-4 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "-1 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "2 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "5 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "8 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "11 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "14 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "17 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "20 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "23 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "26 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "29 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "32 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "35 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "38 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "41 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "44 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "47 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "50 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "53 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "56 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "59 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "62 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "65 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "68 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "71 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "74 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "77 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "80 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "83 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "86 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "89 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "92 -40 60" }
+{ "classname" "info_target" "targetname" "rv65_m" "origin" "95 -40 60" }
+{ "classname" "trigger_setorigin" "targetname" "rv65_go" "target" "rv65_m" "spawnflags" "0" "copypointer" "rv65_p" "offset" "0 0 40" }
+{ "classname" "trigger_auto" "target" "rv65_go" "triggerstate" "1" "spawnflags" "0" }

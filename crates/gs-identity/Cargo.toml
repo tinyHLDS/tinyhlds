@@ -1,0 +1,10 @@
+[package]
+name = "gs-identity"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+sha2 = "0.10"
+toml = "1"

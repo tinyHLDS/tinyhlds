@@ -1,0 +1,1070 @@
+# Game data plugins read and write by name.
+#
+# crates/gs-hooks/build.rs generates the accessors of gs_hooks::gamedata from this
+# file, and crates/tinyhlds-plugin-api/build.rs the ids of the C header. The id of a
+# row is its place here: add rows at the end.
+#
+# [[entity]]  one field of the entvars.
+#   name    what plugins call it.
+#   type    num, int, vec3, text or ent (an entity number, or none).
+#   field   the Rust place in EntVars, when it is not `name`.
+#   ro      why it cannot be written. No `ro`: it can.
+#   min,max the range of a num, an int or each component of a vec3.
+#   mask    an int: the only bits a write may change.
+#   rule    what else a write does or checks: origin, size, model, viewmodel,
+#           angles, solid, movetype, health, score.
+
+# The data of a player, a weapon and the rules, the same way. One row on each line, as
+# TOML needs these lists before the first [[entity]].
+#   name, type (num, int, bool, vec3, text or ent), ro, min, max as below.
+#   field   the place in the game's row, when it is not `name`.
+#   get     an expression that makes the value; `p`, `w` (and `info`), or `r` (and the map
+#           state `s` and `eng`).
+#   A text row is of a player and read only.
+# A row with `get` and no `ro` is stored by data.rs, by its name.
+# An int or num with no `ro` needs a range. gs-cstrike/build.rs generates the copy and
+# the store from `field` and `get`; the side effects of a write are in its data.rs.
+player = [
+  # Money, score and team.
+  { name = "money", type = "int", field = 'account', min = 0, max = 999999 },
+  { name = "deaths", type = "int", min = 0, max = 30000 },
+  { name = "team_kills", type = "int", min = 0, max = 30000 },
+  { name = "hostages_killed", type = "int", min = 0, max = 30000 },
+  { name = "player_team", type = "int", get = 'p.team_index()', min = 1, max = 3 },
+  { name = "is_vip", type = "bool", ro = "the game's one VIP and its queue go with it" },
+  { name = "escaped", type = "bool" },
+  { name = "team_changed", type = "bool" },
+  { name = "receives_no_money_next_round", type = "bool" },
+  { name = "just_killed_teammate", type = "bool" },
+  { name = "punished_for_tk", type = "bool" },
+  { name = "user_id", type = "int", get = 'p.kill_stats.user_id()', ro = "the engine gives it" },
+  { name = "dominated", type = "int", get = 'p.kill_stats.dominated_mask()', ro = "the kills between the two players keep it" },
+  { name = "model_name", type = "int", get = 'p.model as i32', ro = "use set_player_model" },
+  # Equipment.
+  { name = "armor_type", type = "int", field = 'kevlar', min = 0, max = 2 },
+  { name = "has_defuser", type = "bool" },
+  { name = "has_nightvision", type = "bool" },
+  { name = "night_vision_on", type = "bool", ro = "the client switches it, with its sound and fade" },
+  { name = "has_c4", type = "bool", ro = "it follows the C4 in the inventory" },
+  { name = "has_primary", type = "bool", ro = "it follows the inventory" },
+  { name = "owns_shield", type = "bool", ro = "the shield goes with the inventory; use give_item or strip_weapons" },
+  { name = "shield_drawn", type = "bool", ro = "the weapon in hand draws it, with its hitbox and speed" },
+  { name = "long_jump", type = "bool" },
+  { name = "infinite_reserve", type = "bool" },
+  # Inventory. Entity numbers, -1 for none.
+  { name = "active_item", type = "ent", field = 'active', ro = "the deploy of a weapon goes with it" },
+  { name = "last_item", type = "ent", field = 'last', ro = "it names a weapon the player holds" },
+  { name = "client_active_item", type = "ent", field = 'client_active', ro = "what the client was last sent" },
+  { name = "item_slot1", type = "ent", get = 'p.items[1]', ro = "the list of held weapons; use give_item or strip_weapons" },
+  { name = "item_slot2", type = "ent", get = 'p.items[2]', ro = "the list of held weapons; use give_item or strip_weapons" },
+  { name = "item_slot3", type = "ent", get = 'p.items[3]', ro = "the list of held weapons; use give_item or strip_weapons" },
+  { name = "item_slot4", type = "ent", get = 'p.items[4]', ro = "the list of held weapons; use give_item or strip_weapons" },
+  { name = "item_slot5", type = "ent", get = 'p.items[5]', ro = "the list of held weapons; use give_item or strip_weapons" },
+  # Reserve ammo, by the name of its kind.
+  { name = "ammo_338magnum", type = "int", get = 'ammo[0]', min = 0, max = 255 },
+  { name = "ammo_762nato", type = "int", get = 'ammo[1]', min = 0, max = 255 },
+  { name = "ammo_556natobox", type = "int", get = 'ammo[2]', min = 0, max = 255 },
+  { name = "ammo_556nato", type = "int", get = 'ammo[3]', min = 0, max = 255 },
+  { name = "ammo_buckshot", type = "int", get = 'ammo[4]', min = 0, max = 255 },
+  { name = "ammo_45acp", type = "int", get = 'ammo[5]', min = 0, max = 255 },
+  { name = "ammo_57mm", type = "int", get = 'ammo[6]', min = 0, max = 255 },
+  { name = "ammo_50ae", type = "int", get = 'ammo[7]', min = 0, max = 255 },
+  { name = "ammo_357sig", type = "int", get = 'ammo[8]', min = 0, max = 255 },
+  { name = "ammo_9mm", type = "int", get = 'ammo[9]', min = 0, max = 255 },
+  { name = "ammo_flashbang", type = "int", get = 'ammo[10]', min = 0, max = 255 },
+  { name = "ammo_hegrenade", type = "int", get = 'ammo[11]', min = 0, max = 255 },
+  { name = "ammo_smokegrenade", type = "int", get = 'ammo[12]', min = 0, max = 255 },
+  { name = "ammo_c4", type = "int", get = 'ammo[13]', min = 0, max = 255 },
+  # Attack and movement.
+  { name = "next_attack", type = "num", min = -1e9, max = 1e9 },
+  { name = "can_shoot", type = "bool" },
+  { name = "velocity_modifier", type = "num", min = 0, max = 10 },
+  { name = "player_fall_velocity", field = 'fall_velocity', type = "num", min = -1e5, max = 1e5 },
+  { name = "last_hit_group", type = "int", min = 0, max = 7 },
+  { name = "blood_color", type = "int", min = -1, max = 255 },
+  { name = "penetration_level", type = "int", min = 0, max = 255 },
+  { name = "weapon_volume", type = "int", min = 0, max = 100000 },
+  { name = "weapon_flash", type = "int", min = 0, max = 100000 },
+  { name = "eject_brass", type = "num", min = -1e9, max = 1e9 },
+  { name = "last_zoom", type = "int", min = 0, max = 90 },
+  { name = "resume_zoom", type = "bool" },
+  { name = "new_movement", type = "bool", get = 'i32::from(p.movement_version >= MovementVersion::SERVER)', ro = "the client asks for it" },
+  { name = "on_train", type = "bool", ro = "it goes with the train's controls" },
+  { name = "tank", type = "ent", get = 'p.tank.map(|t| t.number())', ro = "it goes with the tank's controls" },
+  { name = "is_defusing", type = "bool", ro = "the bomb and the progress bar go with it" },
+  { name = "bomb_target", type = "ent", field = 'cur_bomb_target', ro = "the zone the player touched" },
+  # HUD.
+  { name = "zoom_fov", type = "int", field = 'hud.fov', min = 0, max = 170 },
+  { name = "hide_hud", type = "int", field = 'hud.hide_hud', min = 0, max = 255 },
+  { name = "flash_battery", type = "int", field = 'hud.flash_battery', min = 0, max = 100 },
+  { name = "flash_light_time", type = "num", field = 'hud.flash_light_time', min = -1e9, max = 1e9 },
+  { name = "progress_start", type = "num", ro = "set with the progress bar" },
+  { name = "progress_end", type = "num", ro = "set with the progress bar" },
+  # Blindness of the last flash.
+  { name = "blind_until", type = "num", field = 'blind_until_time', min = -1e9, max = 1e9 },
+  { name = "blind_start", type = "num", field = 'blind_start_time', min = -1e9, max = 1e9 },
+  { name = "blind_hold", type = "num", field = 'blind_hold_time', min = 0, max = 1e9 },
+  { name = "blind_fade", type = "num", field = 'blind_fade_time', min = 0, max = 1e9 },
+  { name = "blind_alpha", type = "int", min = 0, max = 255 },
+  # Damage over time and drowning.
+  { name = "drown_damage", type = "int", min = 0, max = 100000 },
+  { name = "drown_restored", type = "int", min = 0, max = 100000 },
+  { name = "time_damage_last", type = "num", field = 'tbd_prev', min = -1e9, max = 1e9 },
+  # Spawn, death and protection.
+  { name = "respawn_at", type = "num", get = 'p.respawn_at.unwrap_or(0.0)', min = 0, max = 1e9 },
+  { name = "dead_time", type = "num", min = -1e9, max = 1e9 },
+  { name = "death_think", type = "bool", ro = "the step of dying the game is in" },
+  { name = "num_spawns", type = "int", min = 0, max = 30000 },
+  { name = "not_killed", type = "bool" },
+  { name = "spawn_protection_end", type = "num", get = 'p.protection.end_time()', ro = "the protection starts and ends with its glow and icon" },
+  { name = "suicide_time", type = "num", field = 'next_suicide_time', min = -1e9, max = 1e9 },
+  # Joining and menus.
+  { name = "joining_state", type = "int", get = 'p.joining as i32', ro = "the join sequence owns it" },
+  { name = "just_connected", type = "bool", ro = "the join sequence owns it" },
+  { name = "menu", type = "int", get = 'p.menu as i32', ro = "the menu the client has open" },
+  { name = "vgui_menus", type = "bool" },
+  { name = "show_hints", type = "bool" },
+  { name = "auto_weapon_switch", type = "int", field = 'auto_wep_switch', min = 0, max = 2 },
+  { name = "mission_briefing", type = "bool", ro = "it goes with the join sequence" },
+  { name = "intro_camera", type = "ent", ro = "the camera of the join sequence" },
+  { name = "intro_camera_time", type = "num", field = 'intro_cam_time', min = -1e9, max = 1e9 },
+  { name = "display_history", type = "int", min = 0, max = 2147483647 },
+  # Observer.
+  { name = "observer_target", type = "ent", ro = "use the observer keys; the view goes with it" },
+  { name = "observer_last_mode", type = "int", ro = "the mode specmode set, with the view" },
+  { name = "observer_weapon", type = "int", ro = "what the observer's HUD was last sent" },
+  { name = "observer_auto_director", type = "bool" },
+  { name = "observer_c4_state", type = "int", ro = "what the observer's HUD was last sent" },
+  { name = "observer_has_defuser", type = "bool", ro = "what the observer's HUD was last sent" },
+  { name = "was_following", type = "bool" },
+  { name = "next_follow_time", type = "num", min = -1e9, max = 1e9 },
+  { name = "next_observer_input", type = "num", min = -1e9, max = 1e9 },
+  { name = "can_switch_observer_modes", type = "bool" },
+  { name = "observer_locked", type = "bool", ro = "the death camera owns it" },
+  # Buttons and idle.
+  { name = "button_last", type = "int", ro = "the game compares the next command with it" },
+  { name = "button_pressed", type = "int", ro = "made from each command" },
+  { name = "button_released", type = "int", ro = "made from each command" },
+  { name = "last_movement", type = "num", min = -1e9, max = 1e9 },
+  { name = "idle_check_time", type = "num", min = -1e9, max = 1e9 },
+  { name = "old_view_angle_x", type = "num", get = 'p.old_view[0]', ro = "the idle check's own" },
+  { name = "old_view_angle_y", type = "num", get = 'p.old_view[1]', ro = "the idle check's own" },
+  { name = "old_view_angle_z", type = "num", get = 'p.old_view[2]', ro = "the idle check's own" },
+  { name = "random_seed", type = "int", get = 'p.random_seed as i32', ro = "each command brings it" },
+  # Chat, radio, votes.
+  { name = "next_radio_time", type = "num", field = 'radio_time', min = -1e9, max = 1e9 },
+  { name = "radio_messages", type = "int", min = 0, max = 30000 },
+  { name = "ignore_radio", type = "bool", field = 'ignores_radio' },
+  { name = "ignore_chat", type = "int", get = 'p.ignores_chat as i32', ro = "use ignoremsg" },
+  { name = "auto_follow_time", type = "num", field = 'allow_auto_follow_time', min = -1e9, max = 1e9 },
+  { name = "current_kick_vote", type = "int", ro = "the votes are counted with it" },
+  { name = "next_vote_time", type = "num", min = -1e9, max = 1e9 },
+  { name = "map_vote", type = "int", ro = "the votes are counted with it" },
+  { name = "time_check_allowed", type = "int", min = 0, max = 2147483647 },
+  { name = "custom_spray_frames", type = "int", ro = "the client's logo file" },
+  { name = "next_decal_time", type = "num", min = -1e9, max = 1e9 },
+  { name = "next_status_bar_time", type = "num", field = 'next_sbar_update_time', min = -1e9, max = 1e9 },
+  { name = "status_bar_hide_time", type = "num", field = 'sbar_disappear_delay', min = -1e9, max = 1e9 },
+  { name = "next_signals_time", type = "num", field = 'next_handle_signals', min = -1e9, max = 1e9 },
+  { name = "game_hud_initialized", type = "bool", ro = "the join sequence owns it" },
+  { name = "init_hud", type = "bool", ro = "the next send owns it" },
+  { name = "weapon_data_sent", type = "bool", field = 'fweapon', ro = "what the client was last sent" },
+  # The radar place, without the # before it, and a name change that waits for the spawn.
+  { name = "location", type = "text", get = 'p.location.place()', ro = "the game keeps it" },
+  { name = "location_time", type = "num", get = 'p.location.time()', ro = "the game keeps it" },
+  { name = "new_name", type = "text", get = 'p.new_name.as_deref().unwrap_or("")', ro = "the game keeps it" },
+  { name = "status_bar_string", type = "text", get = 'p.sbar_string0', ro = "the game keeps it" },
+  { name = "status_bar_state_1", type = "int", get = 'p.sbar_state[0]', ro = "the game keeps it" },
+  { name = "status_bar_state_2", type = "int", get = 'p.sbar_state[1]', ro = "the game keeps it" },
+  { name = "status_bar_state_3", type = "int", get = 'p.sbar_state[2]', ro = "the game keeps it" },
+  { name = "status_bar_state_4", type = "int", get = 'p.sbar_state[3]', ro = "the game keeps it" },
+  # Animation.
+  { name = "anim_extension", type = "text", get = 'p.anim.anim_ext', ro = "the animation code keeps it" },
+  { name = "gait_sequence_number", type = "int", get = 'p.anim.gaitsequence', ro = "the animation code keeps it" },
+  { name = "gait_frame", type = "num", get = 'p.anim.gait_frame', ro = "the animation code keeps it" },
+  { name = "gait_yaw", type = "num", get = 'p.anim.gait_yaw', ro = "the animation code keeps it" },
+  { name = "gait_movement", type = "num", get = 'p.anim.gait_movement', ro = "the animation code keeps it" },
+  { name = "anim_yaw", type = "num", get = 'p.anim.yaw', ro = "the animation code keeps it" },
+  { name = "anim_pitch", type = "num", get = 'p.anim.pitch', ro = "the animation code keeps it" },
+  { name = "yaw_modifier", type = "num", get = 'p.anim.yaw_modifier', ro = "the animation code keeps it" },
+  { name = "activity", type = "int", get = 'p.anim.activity', ro = "the animation code keeps it" },
+  { name = "ideal_activity", type = "int", get = 'p.anim.ideal_activity', ro = "the animation code keeps it" },
+  { name = "sequence_finished", type = "bool", get = 'p.anim.sequence_finished', ro = "the animation code keeps it" },
+  { name = "sequence_loops", type = "bool", get = 'p.anim.sequence_loops', ro = "the animation code keeps it" },
+  { name = "anim_frame_rate", type = "num", get = 'p.anim.frame_rate', ro = "the animation code keeps it" },
+  { name = "flinch_time", type = "num", get = 'p.anim.flinch_time', ro = "the animation code keeps it" },
+  { name = "last_fired", type = "num", get = 'p.anim.last_fired', ro = "the animation code keeps it" },
+  { name = "throw_direction", type = "int", get = 'p.anim.throw_direction as i32', ro = "the animation code keeps it" },
+  { name = "player_model_index", type = "int", get = 'p.anim.model_index_player', ro = "the animation code keeps it" },
+  # The last hit.
+  { name = "headshot_killed", type = "bool", get = 'p.anim.headshot_killed', ro = "the damage code keeps it" },
+  { name = "high_damage", type = "bool", get = 'p.anim.high_damage', ro = "the damage code keeps it" },
+  { name = "killed_by_bomb", type = "bool", get = 'p.anim.killed_by_bomb', ro = "the damage code keeps it" },
+  { name = "killed_by_grenade", type = "bool", get = 'p.anim.killed_by_grenade', ro = "the damage code keeps it" },
+  { name = "blast_vector_x", type = "num", get = 'p.anim.blast_vector[0]', ro = "the damage code keeps it" },
+  { name = "blast_vector_y", type = "num", get = 'p.anim.blast_vector[1]', ro = "the damage code keeps it" },
+  { name = "blast_vector_z", type = "num", get = 'p.anim.blast_vector[2]', ro = "the damage code keeps it" },
+  { name = "time_based_damage_1", type = "int", get = 'p.time_based_damage[0]', ro = "the damage code keeps it" },
+  { name = "time_based_damage_2", type = "int", get = 'p.time_based_damage[1]', ro = "the damage code keeps it" },
+  { name = "time_based_damage_3", type = "int", get = 'p.time_based_damage[2]', ro = "the damage code keeps it" },
+  { name = "time_based_damage_4", type = "int", get = 'p.time_based_damage[3]', ro = "the damage code keeps it" },
+  { name = "time_based_damage_5", type = "int", get = 'p.time_based_damage[4]', ro = "the damage code keeps it" },
+  { name = "time_based_damage_6", type = "int", get = 'p.time_based_damage[5]', ro = "the damage code keeps it" },
+  { name = "time_based_damage_7", type = "int", get = 'p.time_based_damage[6]', ro = "the damage code keeps it" },
+  { name = "time_based_damage_8", type = "int", get = 'p.time_based_damage[7]', ro = "the damage code keeps it" },
+  { name = "time_based_damage_last_tick", type = "num", get = 'p.tbd_prev', ro = "the damage code keeps it" },
+  { name = "last_attacked_teammate_time", type = "num", get = 'p.last_attacked_teammate', ro = "the damage code keeps it" },
+  { name = "spawn_protection_effects", type = "bool", get = 'p.protection.effects()', ro = "the damage code keeps it" },
+  # What the client was last told.
+  { name = "client_health", type = "int", get = 'p.hud.client_health', ro = "the client update keeps it" },
+  { name = "client_battery", type = "int", get = 'p.hud.client_battery', ro = "the client update keeps it" },
+  { name = "client_hide_hud", type = "int", get = 'p.hud.client_hide_hud', ro = "the client update keeps it" },
+  { name = "client_fov", type = "int", get = 'p.hud.client_fov', ro = "the client update keeps it" },
+  { name = "hud_damage", type = "int", get = 'p.hud.hud_damage', ro = "the client update keeps it" },
+  { name = "damage_type", type = "int", get = 'p.hud.damage_type', ro = "the client update keeps it" },
+  { name = "train", type = "int", get = 'p.hud.train', ro = "the client update keeps it" },
+  { name = "geiger_range_prev", type = "int", get = 'p.hud.geiger_range_prev', ro = "the client update keeps it" },
+  { name = "last_account", type = "int", get = 'p.hud.last_account', ro = "the client update keeps it" },
+  { name = "last_client_health", type = "int", get = 'p.hud.last_client_health', ro = "the client update keeps it" },
+  { name = "geiger_range", type = "num", get = 'p.hud.geiger_range', ro = "the client update keeps it" },
+  { name = "geiger_delay", type = "num", get = 'p.hud.geiger_delay', ro = "the client update keeps it" },
+  { name = "next_radar_update", type = "num", get = 'p.hud.next_radar_update', ro = "the client update keeps it" },
+  { name = "next_account_health_update", type = "num", get = 'p.hud.next_account_health_update', ro = "the client update keeps it" },
+  { name = "last_radar_origin_x", type = "num", get = 'p.hud.last_origin[0]', ro = "the client update keeps it" },
+  { name = "last_radar_origin_y", type = "num", get = 'p.hud.last_origin[1]', ro = "the client update keeps it" },
+  { name = "last_radar_origin_z", type = "num", get = 'p.hud.last_origin[2]', ro = "the client update keeps it" },
+  { name = "weapon_hud_sent", type = "bool", get = 'p.fweapon', ro = "the client update keeps it" },
+  # Command and chat times.
+  { name = "full_update_time", type = "num", get = 'p.command_times.full_update()', ro = "the flood check of the command keeps it" },
+  { name = "night_vision_time", type = "num", get = 'p.command_times.night_vision()', ro = "the flood check of the command keeps it" },
+  { name = "list_maps_time", type = "num", get = 'p.command_times.list_maps', ro = "the flood check of the command keeps it" },
+  { name = "vote_map_time", type = "num", get = 'p.command_times.vote_map', ro = "the flood check of the command keeps it" },
+  { name = "list_players_time", type = "num", get = 'p.list_command_time', ro = "the flood check of the command keeps it" },
+  { name = "vote_time", type = "num", get = 'p.vote_command_time', ro = "the flood check of the command keeps it" },
+  { name = "last_talk_time", type = "num", get = 'p.chat.last_talk()', ro = "the flood check of the command keeps it" },
+  { name = "last_say_time", type = "num", get = 'p.chat.last_say()', ro = "the flood check of the command keeps it" },
+  { name = "last_say_team_time", type = "num", get = 'p.chat.last_say_team()', ro = "the flood check of the command keeps it" },
+  # Signals, hints, autobuy and the movement code.
+  { name = "signals", type = "int", get = 'p.signals.get_signal()', ro = "the game keeps it" },
+  { name = "signal_state", type = "int", get = 'p.signals.get_state()', ro = "the game keeps it" },
+  { name = "hints_queued", type = "int", get = 'p.hint_queue.len()', ro = "the game keeps it" },
+  { name = "hint_end_time", type = "num", get = 'p.hint_queue.message_end()', ro = "the game keeps it" },
+  { name = "autobuy_string", type = "text", get = 'p.buy_memory.auto_buy.as_str()', ro = "the game keeps it" },
+  { name = "rebuy_string", type = "text", get = 'p.buy_memory.rebuy.as_deref().unwrap_or("")', ro = "the game keeps it" },
+  { name = "in_rebuy", type = "bool", get = 'p.buy_memory.in_rebuy', ro = "the game keeps it" },
+  { name = "movement_version", type = "int", get = 'p.movement_version.number()', ro = "the game keeps it" },
+  { name = "carried_item_id_1", type = "int", get = 'p.rg_items[0]', ro = "the game keeps it" },
+  { name = "carried_item_id_2", type = "int", get = 'p.rg_items[1]', ro = "the game keeps it" },
+  { name = "carried_item_id_3", type = "int", get = 'p.rg_items[2]', ro = "the game keeps it" },
+  { name = "carried_item_id_4", type = "int", get = 'p.rg_items[3]', ro = "the game keeps it" },
+]
+weapon = [
+  { name = "weapon_owner", type = "ent", get = 'w.owner', ro = "the inventory links it to the player" },
+  { name = "next_item", type = "ent", get = 'w.next', ro = "the inventory links the slot's list" },
+  { name = "weapon_id", type = "int", get = 'w.id as i32', ro = "the class of the weapon" },
+  { name = "clip", type = "int", min = 0, max = 255 },
+  { name = "default_ammo", type = "int", min = 0, max = 255 },
+  { name = "primary_ammo_type", type = "int", field = 'primary_ammo', ro = "the ammo slot of its kind" },
+  { name = "secondary_ammo_type", type = "int", field = 'secondary_ammo', ro = "the ammo slot of its kind" },
+  { name = "client_clip", type = "int", ro = "what the client was last sent" },
+  { name = "client_weapon_state", type = "int", field = 'client_state', ro = "what the client was last sent" },
+  { name = "weapon_state", type = "int", min = 0, max = 1023 },
+  { name = "item_max_speed", type = "num", field = 'max_speed', ro = "the deploy sets it, and the player's speed follows" },
+  { name = "next_primary_attack", type = "num", min = -1e9, max = 1e9 },
+  { name = "next_secondary_attack", type = "num", min = -1e9, max = 1e9 },
+  { name = "time_weapon_idle", type = "num", min = -1e9, max = 1e9 },
+  { name = "next_reload", type = "num", min = -1e9, max = 1e9 },
+  { name = "last_fire", type = "num", min = -1e9, max = 1e9 },
+  { name = "last_fire_time", type = "num", min = -1e9, max = 1e9 },
+  { name = "decrease_shots_fired", type = "num", min = -1e9, max = 1e9 },
+  { name = "shots_fired", type = "int", min = 0, max = 1000000 },
+  { name = "delay_fire", type = "bool" },
+  { name = "in_reload", type = "bool" },
+  { name = "in_special_reload", type = "int", min = 0, max = 2 },
+  { name = "fire_on_empty", type = "bool" },
+  { name = "play_empty_sound", type = "bool" },
+  { name = "accuracy", type = "num", min = 0, max = 100 },
+  { name = "glock18_shoot", type = "num", min = -1e9, max = 1e9 },
+  { name = "glock18_shots_fired", type = "int", min = 0, max = 100 },
+  { name = "famas_shoot", type = "num", min = -1e9, max = 1e9 },
+  { name = "famas_shots_fired", type = "int", min = 0, max = 100 },
+  { name = "burst_spread", type = "num", min = 0, max = 10 },
+  { name = "swing", type = "int", min = 0, max = 1000000 },
+  { name = "direction", type = "bool" },
+  { name = "start_throw", type = "num", min = -1e9, max = 1e9 },
+  { name = "release_throw", type = "num", min = -1e9, max = 1e9 },
+  { name = "started_arming", type = "bool", field = 'arming.started', ro = "the arming, its bar and animation go together" },
+  { name = "armed_time", type = "num", field = 'arming.armed_time', min = -1e9, max = 1e9 },
+  { name = "bomb_placed_animation", type = "bool", field = 'arming.placed_animation', ro = "what the client was shown" },
+  # What every weapon of its kind shares.
+  { name = "item_slot", type = "int", get = 'info.slot', ro = "one table for each kind of weapon" },
+  { name = "item_position", type = "int", get = 'info.position', ro = "one table for each kind of weapon" },
+  { name = "item_flags", type = "int", get = 'info.flags', ro = "one table for each kind of weapon" },
+  { name = "item_weight", type = "int", get = 'info.weight', ro = "one table for each kind of weapon" },
+  { name = "max_clip", type = "int", get = 'info.max_clip', ro = "one table for each kind of weapon" },
+  { name = "max_ammo1", type = "int", get = 'info.max_ammo1', ro = "one table for each kind of weapon" },
+  { name = "max_ammo2", type = "int", get = 'info.max_ammo2', ro = "one table for each kind of weapon" },
+]
+rules = [
+  { name = "freeze_period", type = "bool", ro = "the round's flow ends it" },
+  { name = "bomb_dropped", type = "bool", ro = "it follows the bomb" },
+  { name = "bomb_planted", type = "bool", ro = "it follows the bomb" },
+  { name = "target_bombed", type = "bool", ro = "the round's end reads and clears it" },
+  { name = "bomb_defused", type = "bool", ro = "the round's end reads and clears it" },
+  { name = "c4_timer", type = "int", min = 1, max = 3600 },
+  { name = "c4_player_index", type = "int", field = 'c4_guy', min = 0, max = 32 },
+  { name = "round_time", type = "int", min = 0, max = 3600 },
+  { name = "freeze_time", type = "int", field = 'intro_round_time', min = 0, max = 3600 },
+  { name = "round_time_seconds", type = "int", field = 'round_time_secs', min = 0, max = 100000 },
+  { name = "round_start_time", type = "num", ro = "use round_time_seconds" },
+  { name = "round_start_time_real", type = "num", ro = "the round's own clock" },
+  { name = "restart_round_time", type = "num", min = 0, max = 1e9 },
+  { name = "hostages_rescued", type = "int", min = 0, max = 100 },
+  { name = "win_status", type = "int", get = 'r.win_status as i32', ro = "use end_round" },
+  { name = "ct_wins", type = "int", min = 0, max = 30000 },
+  { name = "t_wins", type = "int", min = 0, max = 30000 },
+  { name = "account_ct", type = "int", min = 0, max = 999999 },
+  { name = "account_t", type = "int", min = 0, max = 999999 },
+  { name = "loser_bonus", type = "int", min = 0, max = 999999 },
+  { name = "consecutive_ct_loses", type = "int", field = 'consec_ct_loses', min = 0, max = 30000 },
+  { name = "consecutive_t_loses", type = "int", field = 'consec_t_loses', min = 0, max = 30000 },
+  { name = "num_ct", type = "int", ro = "counted from the players" },
+  { name = "num_t", type = "int", ro = "counted from the players" },
+  { name = "num_spawnable_ct", type = "int", ro = "counted from the players" },
+  { name = "num_spawnable_t", type = "int", ro = "counted from the players" },
+  { name = "limit_teams", type = "int", ro = "read from mp_limitteams" },
+  { name = "unbalanced_rounds", type = "int", min = 0, max = 30000 },
+  { name = "num_escapers", type = "int", ro = "counted at the round start" },
+  { name = "have_escaped", type = "int", ro = "counted from the players" },
+  { name = "num_escape_rounds", type = "int", min = 0, max = 30000 },
+  { name = "complete_reset", type = "bool" },
+  { name = "max_idle_period", type = "num", min = 0, max = 1e9 },
+  { name = "game_over", type = "bool", ro = "the intermission starts with it" },
+  { name = "game_started", type = "bool", ro = "the first round's step" },
+  { name = "needed_players", type = "bool", ro = "the round's own check" },
+  { name = "intermission_start", type = "num", ro = "the intermission's own clock" },
+  { name = "intermission_end", type = "num", min = 0, max = 1e9 },
+  { name = "end_intermission_button", type = "bool", field = 'end_intermission_button_hit' },
+  { name = "game_start_time", type = "num", min = 0, max = 1e9 },
+  { name = "total_rounds_played", type = "int", min = 0, max = 1000000 },
+  { name = "max_rounds", type = "int", min = 0, max = 30000 },
+  { name = "max_rounds_won", type = "int", min = 0, max = 30000 },
+  { name = "round_win_difference", type = "int", min = 0, max = 30000 },
+  { name = "time_limit", type = "num", ro = "follows mp_timelimit" },
+  { name = "next_periodic_think", type = "num", min = -1e9, max = 1e9 },
+  { name = "allow_spectators_sent", type = "int", field = 'stored_spect_value', ro = "what the clients were last sent" },
+  { name = "force_camera", type = "num", get = 'r.force_cam[0]', ro = "follows mp_forcecamera" },
+  { name = "force_chase_cam", type = "num", get = 'r.force_cam[1]', ro = "follows mp_forcechasecam" },
+  { name = "fade_to_black", type = "num", get = 'r.force_cam[2]', ro = "follows mp_fadetoblack" },
+  { name = "map_cameras", type = "int", get = 'r.map_cameras.map_or(-1,|n| n as i32)', ro = "counted from the map" },
+  { name = "map_has_bomb_target", type = "bool", field = 'map.bomb_target', ro = "found in the map" },
+  { name = "map_has_bomb_zone", type = "bool", field = 'map.bomb_zone', ro = "found in the map" },
+  { name = "map_has_buy_zone", type = "bool", field = 'map.buy_zone', ro = "found in the map" },
+  { name = "map_has_rescue_zone", type = "bool", field = 'map.rescue_zone', ro = "found in the map" },
+  { name = "map_has_escape_zone", type = "bool", field = 'map.escape_zone', ro = "found in the map" },
+  { name = "map_has_vip_safety_zone", type = "bool", field = 'map.vip_zone', ro = "found in the map" },
+  { name = "total_gun_count", type = "int", get = 'r.armoury_totals.guns', ro = "counted from the map" },
+  { name = "total_grenade_count", type = "int", get = 'r.armoury_totals.grenades', ro = "counted from the map" },
+  { name = "total_armour_count", type = "int", get = 'r.armoury_totals.armour', ro = "counted from the map" },
+  { name = "vip", type = "ent", ro = "the VIP and his model go together" },
+  { name = "consecutive_vip", type = "int", min = 0, max = 30000 },
+  { name = "last_vip_pick", type = "int", min = 0, max = 30000 },
+  { name = "vip_queue1", type = "ent", get = 'r.vip_queue[0]', ro = "the queue's own order" },
+  { name = "vip_queue2", type = "ent", get = 'r.vip_queue[1]', ro = "the queue's own order" },
+  { name = "vip_queue3", type = "ent", get = 'r.vip_queue[2]', ro = "the queue's own order" },
+  { name = "vip_queue4", type = "ent", get = 'r.vip_queue[3]', ro = "the queue's own order" },
+  { name = "vip_queue5", type = "ent", get = 'r.vip_queue[4]', ro = "the queue's own order" },
+  # The spawn points, and what the map's info_map_parameters and the cvars set.
+  { name = "spawn_points", type = "int", get = 's.spawn_points.len()', ro = "the map sets it" },
+  { name = "last_ct_spawn", type = "ent", get = 's.last_ct_spawn', ro = "the next spawn takes it" },
+  { name = "last_t_spawn", type = "ent", get = 's.last_t_spawn', ro = "the next spawn takes it" },
+  { name = "ct_cant_buy", type = "bool", get = 'crate::buy::cant_buy_flags(s.map_buying()).0', ro = "the map sets it" },
+  { name = "t_cant_buy", type = "bool", get = 'crate::buy::cant_buy_flags(s.map_buying()).1', ro = "the map sets it" },
+  { name = "bomb_radius", type = "num", get = 'crate::bomb::radius(s)', ro = "the map sets it" },
+  { name = "plant_c4_anywhere", type = "bool", get = 'eng.cvar_get_float(CvarRef::Handle(r.cvars.plant_c4_anywhere)) != 0.0', ro = "set the cvar mp_plant_c4_anywhere" },
+  { name = "jump_height", type = "num", get = 'eng.cvar_get_float(CvarRef::Handle(r.cvars.jump_height))', ro = "set the cvar mp_jump_height" },
+  # The spectator cvars as last seen, and the training map's state.
+  { name = "stored_spectator_value", type = "int", get = 'r.stored_spect_value', ro = "the cvar check keeps it" },
+  { name = "training", type = "bool", get = 'r.training', ro = "the training map keeps it" },
+  { name = "training_fill_account_time", type = "num", get = 'r.training_fill_account_time', ro = "the training map keeps it" },
+  { name = "training_in_buy_area", type = "bool", get = 'r.training_in_buy_area', ro = "the training map keeps it" },
+  { name = "training_visited_buy_area", type = "bool", get = 'r.training_visited_buy_area', ro = "the training map keeps it" },
+  { name = "training_vgui_menus", type = "bool", get = 'r.training_vgui_menus', ro = "the training map keeps it" },
+  # The votes for each map of the cycle, by the map's number in listmaps.
+  { name = "map_votes_1", type = "int", get = 'r.map_votes[0]', ro = "the votemap command keeps it" },
+  { name = "map_votes_2", type = "int", get = 'r.map_votes[1]', ro = "the votemap command keeps it" },
+  { name = "map_votes_3", type = "int", get = 'r.map_votes[2]', ro = "the votemap command keeps it" },
+  { name = "map_votes_4", type = "int", get = 'r.map_votes[3]', ro = "the votemap command keeps it" },
+  { name = "map_votes_5", type = "int", get = 'r.map_votes[4]', ro = "the votemap command keeps it" },
+  { name = "map_votes_6", type = "int", get = 'r.map_votes[5]', ro = "the votemap command keeps it" },
+  { name = "map_votes_7", type = "int", get = 'r.map_votes[6]', ro = "the votemap command keeps it" },
+  { name = "map_votes_8", type = "int", get = 'r.map_votes[7]', ro = "the votemap command keeps it" },
+  { name = "map_votes_9", type = "int", get = 'r.map_votes[8]', ro = "the votemap command keeps it" },
+  { name = "map_votes_10", type = "int", get = 'r.map_votes[9]', ro = "the votemap command keeps it" },
+  { name = "map_votes_11", type = "int", get = 'r.map_votes[10]', ro = "the votemap command keeps it" },
+  { name = "map_votes_12", type = "int", get = 'r.map_votes[11]', ro = "the votemap command keeps it" },
+  { name = "map_votes_13", type = "int", get = 'r.map_votes[12]', ro = "the votemap command keeps it" },
+  { name = "map_votes_14", type = "int", get = 'r.map_votes[13]', ro = "the votemap command keeps it" },
+  { name = "map_votes_15", type = "int", get = 'r.map_votes[14]', ro = "the votemap command keeps it" },
+  { name = "map_votes_16", type = "int", get = 'r.map_votes[15]', ro = "the votemap command keeps it" },
+  { name = "map_votes_17", type = "int", get = 'r.map_votes[16]', ro = "the votemap command keeps it" },
+  { name = "map_votes_18", type = "int", get = 'r.map_votes[17]', ro = "the votemap command keeps it" },
+  { name = "map_votes_19", type = "int", get = 'r.map_votes[18]', ro = "the votemap command keeps it" },
+  { name = "map_votes_20", type = "int", get = 'r.map_votes[19]', ro = "the votemap command keeps it" },
+  { name = "map_votes_21", type = "int", get = 'r.map_votes[20]', ro = "the votemap command keeps it" },
+  { name = "map_votes_22", type = "int", get = 'r.map_votes[21]', ro = "the votemap command keeps it" },
+  { name = "map_votes_23", type = "int", get = 'r.map_votes[22]', ro = "the votemap command keeps it" },
+  { name = "map_votes_24", type = "int", get = 'r.map_votes[23]', ro = "the votemap command keeps it" },
+  { name = "map_votes_25", type = "int", get = 'r.map_votes[24]', ro = "the votemap command keeps it" },
+  { name = "map_votes_26", type = "int", get = 'r.map_votes[25]', ro = "the votemap command keeps it" },
+  { name = "map_votes_27", type = "int", get = 'r.map_votes[26]', ro = "the votemap command keeps it" },
+  { name = "map_votes_28", type = "int", get = 'r.map_votes[27]', ro = "the votemap command keeps it" },
+  { name = "map_votes_29", type = "int", get = 'r.map_votes[28]', ro = "the votemap command keeps it" },
+  { name = "map_votes_30", type = "int", get = 'r.map_votes[29]', ro = "the votemap command keeps it" },
+  { name = "map_votes_31", type = "int", get = 'r.map_votes[30]', ro = "the votemap command keeps it" },
+  { name = "map_votes_32", type = "int", get = 'r.map_votes[31]', ro = "the votemap command keeps it" },
+  { name = "map_votes_33", type = "int", get = 'r.map_votes[32]', ro = "the votemap command keeps it" },
+  { name = "map_votes_34", type = "int", get = 'r.map_votes[33]', ro = "the votemap command keeps it" },
+  { name = "map_votes_35", type = "int", get = 'r.map_votes[34]', ro = "the votemap command keeps it" },
+  { name = "map_votes_36", type = "int", get = 'r.map_votes[35]', ro = "the votemap command keeps it" },
+  { name = "map_votes_37", type = "int", get = 'r.map_votes[36]', ro = "the votemap command keeps it" },
+  { name = "map_votes_38", type = "int", get = 'r.map_votes[37]', ro = "the votemap command keeps it" },
+  { name = "map_votes_39", type = "int", get = 'r.map_votes[38]', ro = "the votemap command keeps it" },
+  { name = "map_votes_40", type = "int", get = 'r.map_votes[39]', ro = "the votemap command keeps it" },
+  { name = "map_votes_41", type = "int", get = 'r.map_votes[40]', ro = "the votemap command keeps it" },
+  { name = "map_votes_42", type = "int", get = 'r.map_votes[41]', ro = "the votemap command keeps it" },
+  { name = "map_votes_43", type = "int", get = 'r.map_votes[42]', ro = "the votemap command keeps it" },
+  { name = "map_votes_44", type = "int", get = 'r.map_votes[43]', ro = "the votemap command keeps it" },
+  { name = "map_votes_45", type = "int", get = 'r.map_votes[44]', ro = "the votemap command keeps it" },
+  { name = "map_votes_46", type = "int", get = 'r.map_votes[45]', ro = "the votemap command keeps it" },
+  { name = "map_votes_47", type = "int", get = 'r.map_votes[46]', ro = "the votemap command keeps it" },
+  { name = "map_votes_48", type = "int", get = 'r.map_votes[47]', ro = "the votemap command keeps it" },
+  { name = "map_votes_49", type = "int", get = 'r.map_votes[48]', ro = "the votemap command keeps it" },
+  { name = "map_votes_50", type = "int", get = 'r.map_votes[49]', ro = "the votemap command keeps it" },
+  { name = "map_votes_51", type = "int", get = 'r.map_votes[50]', ro = "the votemap command keeps it" },
+  { name = "map_votes_52", type = "int", get = 'r.map_votes[51]', ro = "the votemap command keeps it" },
+  { name = "map_votes_53", type = "int", get = 'r.map_votes[52]', ro = "the votemap command keeps it" },
+  { name = "map_votes_54", type = "int", get = 'r.map_votes[53]', ro = "the votemap command keeps it" },
+  { name = "map_votes_55", type = "int", get = 'r.map_votes[54]', ro = "the votemap command keeps it" },
+  { name = "map_votes_56", type = "int", get = 'r.map_votes[55]', ro = "the votemap command keeps it" },
+  { name = "map_votes_57", type = "int", get = 'r.map_votes[56]', ro = "the votemap command keeps it" },
+  { name = "map_votes_58", type = "int", get = 'r.map_votes[57]', ro = "the votemap command keeps it" },
+  { name = "map_votes_59", type = "int", get = 'r.map_votes[58]', ro = "the votemap command keeps it" },
+  { name = "map_votes_60", type = "int", get = 'r.map_votes[59]', ro = "the votemap command keeps it" },
+  { name = "map_votes_61", type = "int", get = 'r.map_votes[60]', ro = "the votemap command keeps it" },
+  { name = "map_votes_62", type = "int", get = 'r.map_votes[61]', ro = "the votemap command keeps it" },
+  { name = "map_votes_63", type = "int", get = 'r.map_votes[62]', ro = "the votemap command keeps it" },
+  { name = "map_votes_64", type = "int", get = 'r.map_votes[63]', ro = "the votemap command keeps it" },
+  { name = "map_votes_65", type = "int", get = 'r.map_votes[64]', ro = "the votemap command keeps it" },
+  { name = "map_votes_66", type = "int", get = 'r.map_votes[65]', ro = "the votemap command keeps it" },
+  { name = "map_votes_67", type = "int", get = 'r.map_votes[66]', ro = "the votemap command keeps it" },
+  { name = "map_votes_68", type = "int", get = 'r.map_votes[67]', ro = "the votemap command keeps it" },
+  { name = "map_votes_69", type = "int", get = 'r.map_votes[68]', ro = "the votemap command keeps it" },
+  { name = "map_votes_70", type = "int", get = 'r.map_votes[69]', ro = "the votemap command keeps it" },
+  { name = "map_votes_71", type = "int", get = 'r.map_votes[70]', ro = "the votemap command keeps it" },
+  { name = "map_votes_72", type = "int", get = 'r.map_votes[71]', ro = "the votemap command keeps it" },
+  { name = "map_votes_73", type = "int", get = 'r.map_votes[72]', ro = "the votemap command keeps it" },
+  { name = "map_votes_74", type = "int", get = 'r.map_votes[73]', ro = "the votemap command keeps it" },
+  { name = "map_votes_75", type = "int", get = 'r.map_votes[74]', ro = "the votemap command keeps it" },
+  { name = "map_votes_76", type = "int", get = 'r.map_votes[75]', ro = "the votemap command keeps it" },
+  { name = "map_votes_77", type = "int", get = 'r.map_votes[76]', ro = "the votemap command keeps it" },
+  { name = "map_votes_78", type = "int", get = 'r.map_votes[77]', ro = "the votemap command keeps it" },
+  { name = "map_votes_79", type = "int", get = 'r.map_votes[78]', ro = "the votemap command keeps it" },
+  { name = "map_votes_80", type = "int", get = 'r.map_votes[79]', ro = "the votemap command keeps it" },
+  { name = "map_votes_81", type = "int", get = 'r.map_votes[80]', ro = "the votemap command keeps it" },
+  { name = "map_votes_82", type = "int", get = 'r.map_votes[81]', ro = "the votemap command keeps it" },
+  { name = "map_votes_83", type = "int", get = 'r.map_votes[82]', ro = "the votemap command keeps it" },
+  { name = "map_votes_84", type = "int", get = 'r.map_votes[83]', ro = "the votemap command keeps it" },
+  { name = "map_votes_85", type = "int", get = 'r.map_votes[84]', ro = "the votemap command keeps it" },
+  { name = "map_votes_86", type = "int", get = 'r.map_votes[85]', ro = "the votemap command keeps it" },
+  { name = "map_votes_87", type = "int", get = 'r.map_votes[86]', ro = "the votemap command keeps it" },
+  { name = "map_votes_88", type = "int", get = 'r.map_votes[87]', ro = "the votemap command keeps it" },
+  { name = "map_votes_89", type = "int", get = 'r.map_votes[88]', ro = "the votemap command keeps it" },
+  { name = "map_votes_90", type = "int", get = 'r.map_votes[89]', ro = "the votemap command keeps it" },
+  { name = "map_votes_91", type = "int", get = 'r.map_votes[90]', ro = "the votemap command keeps it" },
+  { name = "map_votes_92", type = "int", get = 'r.map_votes[91]', ro = "the votemap command keeps it" },
+  { name = "map_votes_93", type = "int", get = 'r.map_votes[92]', ro = "the votemap command keeps it" },
+  { name = "map_votes_94", type = "int", get = 'r.map_votes[93]', ro = "the votemap command keeps it" },
+  { name = "map_votes_95", type = "int", get = 'r.map_votes[94]', ro = "the votemap command keeps it" },
+  { name = "map_votes_96", type = "int", get = 'r.map_votes[95]', ro = "the votemap command keeps it" },
+  { name = "map_votes_97", type = "int", get = 'r.map_votes[96]', ro = "the votemap command keeps it" },
+  { name = "map_votes_98", type = "int", get = 'r.map_votes[97]', ro = "the votemap command keeps it" },
+  { name = "map_votes_99", type = "int", get = 'r.map_votes[98]', ro = "the votemap command keeps it" },
+  { name = "map_votes_100", type = "int", get = 'r.map_votes[99]', ro = "the votemap command keeps it" },
+]
+
+[[entity]]
+name = "classname"
+type = "text"
+ro = "the game picks an entity's behaviour by it"
+
+[[entity]]
+name = "globalname"
+type = "text"
+ro = "the key of the state a map carries over"
+
+[[entity]]
+name = "targetname"
+type = "text"
+
+[[entity]]
+name = "target"
+type = "text"
+
+[[entity]]
+name = "netname"
+type = "text"
+ro = "the game owns a player's name"
+
+[[entity]]
+name = "message"
+type = "text"
+
+[[entity]]
+name = "noise"
+type = "text"
+
+[[entity]]
+name = "noise1"
+type = "text"
+
+[[entity]]
+name = "noise2"
+type = "text"
+
+[[entity]]
+name = "noise3"
+type = "text"
+
+[[entity]]
+name = "model"
+type = "text"
+rule = "model"
+
+[[entity]]
+name = "viewmodel"
+type = "text"
+rule = "viewmodel"
+
+[[entity]]
+name = "modelindex"
+type = "int"
+ro = "it follows model"
+
+[[entity]]
+name = "weaponmodel"
+type = "int"
+ro = "a model index that the client cannot check"
+
+[[entity]]
+name = "origin"
+type = "vec3"
+rule = "origin"
+
+[[entity]]
+name = "oldorigin"
+type = "vec3"
+
+[[entity]]
+name = "velocity"
+type = "vec3"
+
+[[entity]]
+name = "basevelocity"
+type = "vec3"
+
+[[entity]]
+name = "clbasevelocity"
+type = "vec3"
+
+[[entity]]
+name = "movedir"
+type = "vec3"
+
+[[entity]]
+name = "angles"
+type = "vec3"
+rule = "angles"
+
+[[entity]]
+name = "avelocity"
+type = "vec3"
+
+[[entity]]
+name = "v_angle"
+type = "vec3"
+
+[[entity]]
+name = "punchangle"
+type = "vec3"
+
+[[entity]]
+name = "view_ofs"
+type = "vec3"
+
+[[entity]]
+name = "endpos"
+type = "vec3"
+
+[[entity]]
+name = "startpos"
+type = "vec3"
+
+[[entity]]
+name = "impacttime"
+type = "num"
+
+[[entity]]
+name = "starttime"
+type = "num"
+
+[[entity]]
+name = "fixangle"
+type = "int"
+min = 0
+max = 2
+
+[[entity]]
+name = "idealpitch"
+type = "num"
+
+[[entity]]
+name = "pitch_speed"
+type = "num"
+
+[[entity]]
+name = "ideal_yaw"
+type = "num"
+
+[[entity]]
+name = "yaw_speed"
+type = "num"
+
+[[entity]]
+name = "absmin"
+type = "vec3"
+ro = "the engine computes it when it links the entity"
+
+[[entity]]
+name = "absmax"
+type = "vec3"
+ro = "the engine computes it when it links the entity"
+
+[[entity]]
+name = "mins"
+type = "vec3"
+rule = "size"
+min = -4096
+max = 4096
+
+[[entity]]
+name = "maxs"
+type = "vec3"
+rule = "size"
+min = -4096
+max = 4096
+
+[[entity]]
+name = "size"
+type = "vec3"
+ro = "it follows mins and maxs"
+
+[[entity]]
+name = "ltime"
+type = "num"
+
+[[entity]]
+name = "nextthink"
+type = "num"
+
+[[entity]]
+name = "movetype"
+type = "int"
+rule = "movetype"
+
+[[entity]]
+name = "solid"
+type = "int"
+rule = "solid"
+min = 0
+max = 3
+
+[[entity]]
+name = "skin"
+type = "int"
+min = -100
+max = 255
+
+[[entity]]
+name = "body"
+type = "int"
+min = 0
+max = 255
+
+[[entity]]
+name = "effects"
+type = "int"
+min = 0
+max = 255
+
+[[entity]]
+name = "gravity"
+type = "num"
+
+[[entity]]
+name = "friction"
+type = "num"
+
+[[entity]]
+name = "light_level"
+type = "num"
+
+[[entity]]
+name = "sequence"
+type = "int"
+min = 0
+max = 255
+
+[[entity]]
+name = "gaitsequence"
+type = "int"
+min = 0
+max = 255
+
+[[entity]]
+name = "frame"
+type = "num"
+
+[[entity]]
+name = "animtime"
+type = "num"
+
+[[entity]]
+name = "framerate"
+type = "num"
+
+[[entity]]
+name = "controller0"
+type = "int"
+field = "controller[0]"
+min = 0
+max = 255
+
+[[entity]]
+name = "controller1"
+type = "int"
+field = "controller[1]"
+min = 0
+max = 255
+
+[[entity]]
+name = "controller2"
+type = "int"
+field = "controller[2]"
+min = 0
+max = 255
+
+[[entity]]
+name = "controller3"
+type = "int"
+field = "controller[3]"
+min = 0
+max = 255
+
+[[entity]]
+name = "blending0"
+type = "int"
+field = "blending[0]"
+min = 0
+max = 255
+
+[[entity]]
+name = "blending1"
+type = "int"
+field = "blending[1]"
+min = 0
+max = 255
+
+[[entity]]
+name = "scale"
+type = "num"
+min = 0
+max = 1000000000.0
+
+[[entity]]
+name = "rendermode"
+type = "int"
+min = 0
+max = 5
+
+[[entity]]
+name = "renderamt"
+type = "num"
+min = 0
+max = 255
+
+[[entity]]
+name = "rendercolor"
+type = "vec3"
+min = 0
+max = 255
+
+[[entity]]
+name = "renderfx"
+type = "int"
+min = 0
+max = 20
+
+[[entity]]
+name = "health"
+type = "num"
+rule = "health"
+min = 1
+max = 1000000000.0
+
+[[entity]]
+name = "max_health"
+type = "num"
+min = 1
+max = 1000000000.0
+
+[[entity]]
+name = "frags"
+type = "num"
+rule = "score"
+
+[[entity]]
+name = "weapons"
+type = "int"
+ro = "the game keeps the items and these bits together; use give_item"
+
+[[entity]]
+name = "takedamage"
+type = "int"
+min = 0
+max = 2
+
+[[entity]]
+name = "deadflag"
+type = "int"
+ro = "dying and respawning are the game's steps; use kill or respawn"
+
+[[entity]]
+name = "button"
+type = "int"
+
+[[entity]]
+name = "oldbuttons"
+type = "int"
+
+[[entity]]
+name = "impulse"
+type = "int"
+min = 0
+max = 255
+
+[[entity]]
+name = "dmg_inflictor"
+type = "ent"
+
+[[entity]]
+name = "aiment"
+type = "ent"
+
+[[entity]]
+name = "owner"
+type = "ent"
+
+[[entity]]
+name = "groundentity"
+type = "ent"
+
+[[entity]]
+name = "spawnflags"
+type = "int"
+
+[[entity]]
+name = "flags"
+type = "int"
+mask = 4551
+
+[[entity]]
+name = "colormap"
+type = "int"
+
+[[entity]]
+name = "team"
+type = "int"
+
+[[entity]]
+name = "playerclass"
+type = "int"
+
+[[entity]]
+name = "groupinfo"
+type = "int"
+
+[[entity]]
+name = "teleport_time"
+type = "num"
+
+[[entity]]
+name = "armorvalue"
+type = "num"
+min = 0
+max = 999
+
+[[entity]]
+name = "armortype"
+type = "num"
+min = 0
+max = 1000000000.0
+
+[[entity]]
+name = "waterlevel"
+type = "int"
+ro = "the movement code computes it"
+
+[[entity]]
+name = "watertype"
+type = "int"
+ro = "the movement code computes it"
+
+[[entity]]
+name = "dmg_take"
+type = "num"
+
+[[entity]]
+name = "dmg_save"
+type = "num"
+
+[[entity]]
+name = "dmg"
+type = "num"
+
+[[entity]]
+name = "dmgtime"
+type = "num"
+
+[[entity]]
+name = "speed"
+type = "num"
+
+[[entity]]
+name = "air_finished"
+type = "num"
+
+[[entity]]
+name = "pain_finished"
+type = "num"
+
+[[entity]]
+name = "radsuit_finished"
+type = "num"
+
+[[entity]]
+name = "maxspeed"
+type = "num"
+min = 0
+max = 1000000000.0
+
+[[entity]]
+name = "fov"
+type = "num"
+min = 0
+max = 180
+
+[[entity]]
+name = "weaponanim"
+type = "int"
+min = 0
+max = 255
+
+[[entity]]
+name = "pushmsec"
+type = "int"
+
+[[entity]]
+name = "in_duck"
+type = "int"
+field = "b_in_duck"
+min = 0
+max = 1
+
+[[entity]]
+name = "time_step_sound"
+type = "int"
+field = "fl_time_step_sound"
+
+[[entity]]
+name = "swim_time"
+type = "int"
+field = "fl_swim_time"
+
+[[entity]]
+name = "duck_time"
+type = "int"
+field = "fl_duck_time"
+
+[[entity]]
+name = "step_left"
+type = "int"
+field = "i_step_left"
+min = 0
+max = 1
+
+[[entity]]
+name = "fall_velocity"
+type = "num"
+
+[[entity]]
+name = "gamestate"
+type = "int"
+
+[[entity]]
+name = "iuser1"
+type = "int"
+
+[[entity]]
+name = "iuser2"
+type = "int"
+
+[[entity]]
+name = "iuser3"
+type = "int"
+
+[[entity]]
+name = "iuser4"
+type = "int"
+
+[[entity]]
+name = "fuser1"
+type = "num"
+
+[[entity]]
+name = "fuser2"
+type = "num"
+
+[[entity]]
+name = "fuser3"
+type = "num"
+
+[[entity]]
+name = "fuser4"
+type = "num"
+
+[[entity]]
+name = "vuser1"
+type = "vec3"
+
+[[entity]]
+name = "vuser2"
+type = "vec3"
+
+[[entity]]
+name = "vuser3"
+type = "vec3"
+
+[[entity]]
+name = "vuser4"
+type = "vec3"

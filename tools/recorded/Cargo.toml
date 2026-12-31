@@ -1,0 +1,9 @@
+[package]
+name = "recorded"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+bzip2 = "0.6"

@@ -1,0 +1,19 @@
+[package]
+name = "gs-pm"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+gs-hooks = { path = "../gs-hooks" }
+gs-bsp = { path = "../gs-bsp" }
+gs-studio = { path = "../gs-studio" }
+
+[dev-dependencies]
+recorded = { path = "../../tools/recorded" }
+serde_json = "1"
+
+[[bench]]
+name = "pm_usercmds"
+harness = false

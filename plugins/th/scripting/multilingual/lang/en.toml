@@ -1,0 +1,3 @@
+title = "Language"
+chosen = "Your language is now {1}."
+hint = "Type /th_langmenu to choose your language."

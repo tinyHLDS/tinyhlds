@@ -1,0 +1,5 @@
+from_admin = "(ADMIN) {1} :  {2}"
+from_player = "(PLAYER) {1} :  {2}"
+to_all = "(ALL) {1} :  {2}"
+private = "({1}) :  {2}"
+private_sent = "(to {1}) :  {2}"

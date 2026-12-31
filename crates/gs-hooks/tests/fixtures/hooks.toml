@@ -1,0 +1,13 @@
+# The context-parameter fixture. build.rs generates it into OUT_DIR for
+# tests/context.rs; it is separate from the real hooks.toml.
+
+[[source]]
+owner = "HookProbe"
+file = "crates/gs-hooks/tests/fixtures/probe.rs"
+context = ["eng", "&mut dyn crate::probe::ProbeCtx"]
+
+[[hook]]
+owner = "HookProbe"
+method = "bump"
+args = [["n", "u32"]]
+ret = "u32"

@@ -1,0 +1,12 @@
+// a comment
+usercmd_t none
+{
+	DEFINE_DELTA( lerp_msec, DT_SHORT, 9, 1.0 ),
+	DEFINE_DELTA( msec, DT_BYTE, 8, 1.0 ),
+	DEFINE_DELTA( viewangles[1], DT_ANGLE, 16, 1.0 ),
+	DEFINE_DELTA_POST( forwardmove, DT_SIGNED | DT_FLOAT, 12, 1.0, 8.0 )
+}
+event_t gamedll Event_Encode
+{
+	DEFINE_DELTA( origin[0], DT_SIGNED | DT_FLOAT, 27, 8.0 )
+}

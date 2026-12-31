@@ -1,0 +1,10 @@
+{ "classname" "worldspawn" "wad" "testmap.wad" }
+{ "classname" "info_player_start" "origin" "200 -200 32" "angles" "0 180 0" }
+{ "classname" "info_player_deathmatch" "origin" "200 -200 32" "angles" "0 180 0" }
+{ "classname" "info_player_deathmatch" "origin" "-200 200 32" "angles" "0 180 0" }
+{ "classname" "env_explosion" "targetname" "b" "origin" "20 10 50" "iMagnitude" "120" "spawnflags" "2" }
+{ "classname" "trigger_auto" "target" "b" "triggerstate" "1" "spawnflags" "0" }
+{ "classname" "monster_hevsuit_dead" "origin" "0 0 40" "angles" "0 30 0" "pose" "1" }
+{ "classname" "monster_hevsuit_dead" "origin" "0 60 40" "angles" "0 30 0" "pose" "1" }
+{ "classname" "monster_hevsuit_dead" "origin" "30 0 40" "angles" "0 30 0" "pose" "1" "rendermode" "2" "renderamt" "100" }
+{ "classname" "monster_hevsuit_dead" "origin" "33 5 41" "angles" "0 30 0" "pose" "1" "rendermode" "5" "renderamt" "0" }

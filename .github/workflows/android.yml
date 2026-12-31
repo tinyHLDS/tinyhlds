@@ -1,0 +1,37 @@
+name: android
+
+# By hand only: start a run from the Actions tab (Run workflow).
+# Builds libtinyhlds_ffi.so for arm64 Android and the platform/android library AAR.
+# No emulator run yet.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: 1.100.1
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # The runner image has the Android SDK and NDK; ANDROID_NDK_LATEST_HOME is its NDK.
+      - name: Build the Rust library
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME" >> "$GITHUB_ENV"
+          bash platform/android/build_rust.sh
+      # No Gradle wrapper is committed, so Gradle comes from setup-gradle.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Build the AAR
+        working-directory: platform/android
+        run: gradle assembleDebug

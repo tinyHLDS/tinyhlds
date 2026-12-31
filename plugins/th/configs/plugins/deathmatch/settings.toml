@@ -1,0 +1,315 @@
+# Deathmatch settings.
+
+# The weapons bots pick from. Each must be in the menus below.
+botsecondary = ["deagle", "usp", "elite", "fiveseven"]
+botprimary = ["ak47", "m4a1", "aug", "sg552", "galil", "famas", "scout", "awp", "sg550", "m249", "g3sg1", "mp5navy", "m3", "xm1014"]
+
+[settings]
+
+# Sets whether CSDM is enabled or not.
+enabled = true
+
+# Sets whether or not players should be stripped of weapons on round start
+# (excludes knife)
+strip_weapons = true
+
+# Sets how long weapons should stay on the ground for after being dropped
+# in seconds.  note that enabling this can create lots of lag for clients
+# AND server.  0 is immediate, -1 is infinite.
+weapons_stay = 0
+
+# Sets the spawn mode.
+# "none" - users spawn at normal map spawn points
+# "preset" - uses predefined spawns in config files
+# -- others may be supplied by 3rd party plugins
+spawnmode = "preset"
+
+# Sets whether the bomb is removed
+remove_bomb = true
+
+# Sets the spawn waiting time
+spawn_wait_time = 0.75
+
+[ffa]
+# Set whether free for all mode is enabled by default
+enabled = false
+
+# Set whether the radar is scrambled (0) or hidden at all (1)
+radar_disable = false
+
+[misc]
+# Map objectives are removed by their flags.
+# a - as_ maps
+# b - buyzones are removed
+# c - cs_ maps
+# d - de_ maps
+remove_objectives = "abcd"
+
+# Blocks people from using all buy commands
+block_buy = true
+
+# Auto-refills ammo when it gets depleted
+ammo_refill = true
+
+# Says a radio command to a player when they respawn
+spawn_radio_msg = false
+
+# Hide money if block_buy is true
+hide_money = true
+
+# Hide timer if remove_objectives is acd or abcd
+hide_timer = true
+
+[stripper]
+# Is stripping entities enabled?
+enabled = true
+
+# write here the list of entities You want to remove from the map
+# Note:
+# It's not recommended to put more then these listed below.
+# HL sometimes behaves strange when You want to remove some entities
+# so the plugin author cannot give You the warranty it will work
+# with all entities You will write here.
+# These default ones below are tested and the game is not crashing with them
+
+classes = ["player_weaponstrip", "game_player_equip", "item_healthkit", "item_battery", "armoury_entity", "item_longjump"]
+
+[ticketing]
+
+# Is round ticketing enabled?
+enabled = false
+
+# Number of times a team can have players respawn before they stop
+# being able to respawn or (if the ticketing_player is enabled)
+# number of times the player is able to respawn during one round
+tickets = 10
+
+# Shows the state of tickets: 0 - disabled, 1 - as HUD, 2 - as chat
+show_state = 1
+
+# Ticketing is counted for team (0) or separatelly for each player (1)
+ticketing_player = false
+
+[protection]
+
+# Is spawn protection enabled?
+enabled = true
+
+# Is glowing enabled if protection is on?
+glowing = true
+
+# Colors of glow shell
+# The digits are R, G, B, A where A is the alpha transparency
+# (as A gets higher, the glow shell is thicker)
+colorst = "255 0 0 200"
+colorsct = "0 0 255 200"
+colorsffa = "0 255 0 200"
+
+# Number of seconds someone is protected after respawn.
+time = 3
+
+[equip]
+
+# Equip Menu flags:
+# p - primary
+# s - secondary
+# a - armor
+# g - grenade
+# b - buy
+menus = "ps"
+
+# Autoitem flags:
+# a - armor
+# h - helmet
+# g - grenades
+# d - defusekit (CTs only!)
+# n - nightvision
+autoitems = "ahg"
+
+# Grenade flags:
+# f - flashbang
+# h - he grenade
+# s - smoke grenade
+grenades = "fhs"
+
+# Sets number of flashbangs given if
+# grenades are enabled
+fnadesnum = 2
+
+# Enables the guns menu always when the players uses say "guns"
+always_allow_gunmenu = false
+
+# Weapon menus, in the order shown. enabled = false blocks the weapon.
+
+[[secondary]]
+weapon = "usp"
+name = "USP"
+enabled = true
+[[secondary]]
+weapon = "glock18"
+name = "Glock"
+enabled = true
+[[secondary]]
+weapon = "deagle"
+name = "Deagle"
+enabled = true
+[[secondary]]
+weapon = "p228"
+name = "P228"
+enabled = true
+[[secondary]]
+weapon = "elite"
+name = "Elite"
+enabled = true
+[[secondary]]
+weapon = "fiveseven"
+name = "Five Seven"
+enabled = true
+
+[[primary]]
+weapon = "m4a1"
+name = "M4A1"
+enabled = true
+[[primary]]
+weapon = "ak47"
+name = "AK47"
+enabled = true
+[[primary]]
+weapon = "aug"
+name = "AUG"
+enabled = true
+[[primary]]
+weapon = "sg552"
+name = "SG552"
+enabled = true
+[[primary]]
+weapon = "galil"
+name = "Galil"
+enabled = true
+[[primary]]
+weapon = "famas"
+name = "Famas"
+enabled = true
+[[primary]]
+weapon = "scout"
+name = "Scout"
+enabled = true
+[[primary]]
+weapon = "awp"
+name = "AWP"
+enabled = true
+[[primary]]
+weapon = "sg550"
+name = "SG550"
+enabled = true
+[[primary]]
+weapon = "m249"
+name = "M249"
+enabled = true
+[[primary]]
+weapon = "g3sg1"
+name = "G3SG1"
+enabled = true
+[[primary]]
+weapon = "ump45"
+name = "UMP 45"
+enabled = true
+[[primary]]
+weapon = "mp5navy"
+name = "MP5 Navy"
+enabled = true
+[[primary]]
+weapon = "m3"
+name = "M3"
+enabled = true
+[[primary]]
+weapon = "xm1014"
+name = "XM1014"
+enabled = true
+[[primary]]
+weapon = "tmp"
+name = "TMP"
+enabled = true
+[[primary]]
+weapon = "mac10"
+name = "Mac 10"
+enabled = true
+[[primary]]
+weapon = "p90"
+name = "P90"
+enabled = true
+
+[items]
+
+# Is item mode enabled?
+enabled = false
+
+# If set to 1, players will drop a pack of goodies when they die
+# (include weapon, ammo & jetpack); if set to 2  - same as one
+# but includes armor & heatlh also
+drop_packs = 0
+
+# Sets the number of armor given by a battery. Default is 15.
+battery = 15
+
+# Sets the number of health given by a medkit. Default is 15.
+medkit = 15
+
+# Sets the time to wait for an item to reappear on its place. Default is 20 (0 = permanent)
+item_time = 20
+
+# Sets how long packs stay on the ground. (Max is 30 seconds)
+drop_time = 10
+
+# If set to 1 the item will not have the falling down effect. Default is 0.
+persistent_items = false
+
+# Sets how many he nades the user may keep in his hands. Default is 1.
+max_hnades = 1
+
+# Sets how many flashbangs the user may keep in his hands. Default is 2.
+max_fnades = 2
+
+# Sets how many smoke nades the user may keep in his hands. Default is 1.
+max_snades = 1
+
+# Allows/disallows to use gun menu if item mode is enabled.
+# For example to pickup ammo You need item mode enabled, but guns You may
+# want to get from the menu instead from the ground.
+no_gun_menu = true
+
+# Remove the # to restrict an item, or a weapon by its short name (m4a1, awp ...).
+[item_restrictions]
+# m4a1 = 0
+# ak47 = 0
+# aug = 0
+# sg552 = 0
+# galil = 0
+# famas = 0
+# scout = 0
+# awp = 0
+# sg550 = 0
+# m249 = 0
+# g3sg1 = 0
+# ump45 = 0
+# mp5navy = 0
+# m3 = 0
+# xm1014 = 0
+# tmp = 0
+# mac10 = 0
+# p90 = 0
+# elite = 0
+# longjump = 0
+# medkit = 0
+# battery = 0
+# pistolammo = 0
+# rifleammo = 0
+# shotammo = 0
+# smgammo = 0
+# awpammo = 0
+# paraammo = 0
+# fullammo = 0
+# armor = 0
+# flashbang = 0
+# hegrenade = 0
+# smokegrenade = 0

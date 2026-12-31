@@ -1,0 +1,39 @@
+# Checks of files in a player's game. Read at the server start and at each map start.
+# Without this file, or with enabled = false, no file is checked.
+#
+# At the start of each map the client answers each file below with a hash of its copy. When
+# the player spawns, the command of each check that the answer matched runs as a server
+# command. The answer comes from the player's computer, so a changed client can lie.
+
+enabled = false
+
+# One [[check]] block for each check. The checks of a file run in the order written here.
+#
+#   file     the path from the game folder, such as "sound/weapons/ak47-1.wav". It may
+#            start with "../". At most 63 bytes.
+#   hash     "missing": the player does not have the file.
+#            "unknown": any copy that no earlier `ignore` check of the file names.
+#            Else the first 8 to 32 hex digits of the MD5 of one copy (`md5sum file`).
+#   command  the server command. These words are replaced:
+#            [name] [userid] [id] [steamid] [ip] [file_name] [file_md5hash] [file_hash]
+#            ([file_hash] is the hash with its bytes in reverse order). The quotes,
+#            semicolons, line breaks, % and // of a player's name are replaced.
+#   ignore   true: this copy is a good one, and "unknown" passes over it. No command.
+#   stop     true: when this check matches, no check after it runs for this player.
+#
+# Harmless examples. Change the paths and hashes to your own.
+#
+# [[check]]
+# file = "sound/misc/example.wav"
+# hash = "0123456789abcdef0123456789abcdef"
+# ignore = true
+#
+# [[check]]
+# file = "sound/misc/example.wav"
+# hash = "unknown"
+# command = "echo [name] [steamid] has another [file_name]: [file_md5hash]"
+#
+# [[check]]
+# file = "sound/misc/example.wav"
+# hash = "missing"
+# command = "echo [name] does not have [file_name]"

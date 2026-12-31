@@ -1,0 +1,4 @@
+head = "Commands you may use, page {1} of {2}:"
+more = "Next page: th_help {1}"
+found = "Commands found: {1}"
+hint = "Type th_help in your console to see your commands."

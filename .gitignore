@@ -1,0 +1,6 @@
+/target
+__pycache__
+# Written by the Sys_Error tests.
+testdata/sys_error.log
+/docs/node_modules
+/docs/.astro

@@ -1,0 +1,16 @@
+# Voice between old and new clients.
+#
+# Old clients speak and hear Speex. New Steam clients speak and hear Opus. With this on,
+# the server converts what one says so that the other hears it. With it off, voice goes
+# on as it comes in.
+#
+# The server reads this file at its start and on a map change.
+
+enabled = false
+
+# What a client is taken to understand until it says which game version it has: "speex"
+# or "opus". A client whose game is newer than build 4554 gets "opus" after it answers.
+default_codec = "speex"
+
+# What an HLTV proxy gets: "speex" or "opus".
+hltv_codec = "opus"

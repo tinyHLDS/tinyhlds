@@ -1,0 +1,26 @@
+[package]
+name = "gs-cstrike"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+gs-proto = { path = "../gs-proto" }
+gs-bsp = { path = "../gs-bsp" }
+gs-hooks = { path = "../gs-hooks" }
+gs-nav = { path = "../gs-nav" }
+gs-pm = { path = "../gs-pm" }
+gs-studio = { path = "../gs-studio" }
+luajit-sys = { path = "../luajit-sys" }
+
+[build-dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+
+[dev-dependencies]
+recorded = { path = "../../tools/recorded" }
+gs-engine = { path = "../gs-engine" }
+gs-mod = { path = "../gs-mod" }
+gs-script = { path = "../gs-script" }
+serde_json = "1"

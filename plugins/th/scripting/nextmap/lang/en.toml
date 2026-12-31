@@ -1,0 +1,4 @@
+next = "Next map: {1}"
+current = "Current map: {1}"
+ff_on = "Friendly fire is on."
+ff_off = "Friendly fire is off."

@@ -1,0 +1,7 @@
+title = "Choose the next map"
+extend = "Stay on {1}"
+keep = "No vote"
+started = "Choose the next map!"
+chosen = "The next map is {1} ({2} votes)."
+extended = "The map goes on."
+none = "The map cycle decides."

@@ -1,0 +1,144 @@
+[package]
+name = "gs-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# Not a workspace member: libfuzzer-sys needs nightly and cargo-fuzz.
+[workspace]
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+libfuzzer-sys = "0.4"
+gs-bsp = { path = "../crates/gs-bsp" }
+gs-cstrike = { path = "../crates/gs-cstrike" }
+gs-engine = { path = "../crates/gs-engine" }
+gs-hooks = { path = "../crates/gs-hooks" }
+gs-nav = { path = "../crates/gs-nav" }
+gs-proto = { path = "../crates/gs-proto" }
+gs-studio = { path = "../crates/gs-studio" }
+
+[[bin]]
+name = "bsp_parse"
+path = "fuzz_targets/bsp_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bit_reader"
+path = "fuzz_targets/bit_reader.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "clc"
+path = "fuzz_targets/clc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "connect"
+path = "fuzz_targets/connect.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "decal"
+path = "fuzz_targets/decal.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "delta"
+path = "fuzz_targets/delta.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "delta_lst"
+path = "fuzz_targets/delta_lst.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hashpak"
+path = "fuzz_targets/hashpak.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lists"
+path = "fuzz_targets/lists.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mdl"
+path = "fuzz_targets/mdl.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "moves"
+path = "fuzz_targets/moves.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nav"
+path = "fuzz_targets/nav.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "netchan"
+path = "fuzz_targets/netchan.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "query"
+path = "fuzz_targets/query.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rcon"
+path = "fuzz_targets/rcon.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "spr"
+path = "fuzz_targets/spr.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wad"
+path = "fuzz_targets/wad.rs"
+test = false
+doc = false
+bench = false

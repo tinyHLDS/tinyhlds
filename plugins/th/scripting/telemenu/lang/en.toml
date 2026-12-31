@@ -1,0 +1,6 @@
+who = "Teleport whom?"
+title = "Teleport {1}"
+save = "Save where I stand"
+send = "Send {1} there"
+no_room = "There is no room at that place."
+teleported = "teleported {1}"

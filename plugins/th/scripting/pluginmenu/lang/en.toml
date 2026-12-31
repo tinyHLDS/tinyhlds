@@ -1,0 +1,5 @@
+settings_of = "Settings of which plugin?"
+commands_of = "Commands of which plugin?"
+type = "Type what {1} gets and press enter."
+nothing = "Choose from the menu first."
+empty = "There is nothing to show."
