@@ -80,3 +80,25 @@ For every player, in the chat:
 | `/switch`, `/hudtest` | The summary after your death on or off; show where it appears. |
 | `/msounds` | The announcer's voice on or off for you. |
 | `guns`, `respawn` | Deathmatch: bring the gun menu back; come back when dead. |
+
+## Which release runs
+
+These commands have no `th_` and need no right. They work in the server console, over rcon and in
+the console of a player:
+
+| Command | In the server console | For a player |
+|---|---|---|
+| `status`, `server`, `serverstatus` | The name, release, address and map of the server, and the players | The same, without the players' addresses |
+| `meta` | The release, and how to use `meta` | The release |
+| `meta info` | The release, and the plugins | The release |
+
+In `status` the release ends the version line:
+
+```
+version :  48/1.1.2.7/Stdio 10211 insecure  (10) tinyhlds v2026.12.31
+```
+
+A server you built yourself shows the number of the source, such as `tinyhlds 0.1.0`.
+
+For the server console and rcon only: `version` shows the release with the protocol and the build
+number, `meta stats` the time each plugin used.

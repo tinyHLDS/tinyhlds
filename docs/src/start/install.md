@@ -89,3 +89,6 @@ Stop the server, copy the new `tinyhlds` and `cstrike/addons/th` over the old on
 it again. The archive holds none of the settings files in `configs`, so yours stay as they
 are. Leave `game.cfg`, `game_init.cfg` and `BotProfile.db` out if you changed them. If you
 edited a ready plugin, keep your copy under another name, or the update replaces it.
+
+Type `status` in the server console: the end of the version line shows the release that runs, such
+as `tinyhlds v2026.12.31` ([more](../server/commands.md#which-release-runs)).

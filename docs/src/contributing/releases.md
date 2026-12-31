@@ -20,7 +20,8 @@ press "Run workflow". Leave the version empty for the usual name. Switch "Publis
 try the build.
 
 A release is named by its date, such as `v2027.01.01`; a second one on the same day gets `-2`.
-The text of a release lists the changes since the last one.
+The text of a release lists the changes since the last one. The server shows this name in `status`
+and `meta`: the workflow builds it with `TINYHLDS_VERSION` set to the name.
 
 ## What goes in
 

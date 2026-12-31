@@ -16,7 +16,8 @@ game rules. These are the differences that you can notice.
   When a map cannot be loaded, the old one stays.
 - **The release is shown.** `status`, `server`, `serverstatus`, `meta` and `meta info` show the
   release that runs, such as `tinyhlds v2026.12.31`, in the server console and in the console of
-  a player. In `status` it stands at the end of the version line.
+  a player. In `status` it stands at the end of the version line
+  ([Commands](commands.md#which-release-runs)).
 - **The server log is complete after a crash.** The original loses its last lines.
 
 ## With some settings
