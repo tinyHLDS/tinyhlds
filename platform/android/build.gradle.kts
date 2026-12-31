@@ -9,7 +9,12 @@ android {
     namespace = "com.tinyhlds"
     compileSdk = 35
     // The NDK build_rust.sh linked the library with, when set.
-    System.getenv("ANDROID_NDK_HOME")?.let { ndkPath = it }
+    System.getenv("ANDROID_NDK_HOME")?.let { home ->
+        ndkPath = home
+        // Gradle refuses an NDK whose version is not the one named here.
+        ndkVersion = file("$home/source.properties").readLines()
+            .first { it.startsWith("Pkg.Revision") }.substringAfter("=").trim()
+    }
 
     defaultConfig {
         minSdk = 26
