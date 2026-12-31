@@ -19,7 +19,7 @@ pub fn guide_page(name: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
-/// The pages of the guide after each other, without the two plugins of
+/// The start page and the pages of the guide after each other, without the two plugins of
 /// library-example.md, which run in a test of their own.
 pub fn guide() -> String {
     let dir = format!("{}/../../docs/src/mods", env!("CARGO_MANIFEST_DIR"));
@@ -33,6 +33,7 @@ pub fn guide() -> String {
         })
         .filter(|name| name.ends_with(".md") && name != "library-example.md")
         .collect();
+    names.push("../index.md".to_string());
     names.sort();
     names.iter().map(|name| guide_page(name)).collect()
 }

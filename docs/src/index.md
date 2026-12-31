@@ -4,16 +4,120 @@ tinyhlds is a dedicated server for Counter-Strike 1.6, written in Rust. Players 
 the normal game, and it plays like the server you know: same movement, same weapons, same
 rounds, same bots. It starts with the same options and reads the same `server.cfg` and maps.
 
-What you get on top:
+The engine, the game, the bots and the plugin system are one program. Until now you put them
+together from several projects: Valve's HLDS or ReHLDS for the engine, ReGameDLL for the game,
+Metamod and AMX Mod X for plugins.
 
-- **One program.** The engine, the game and the plugin system are one file. There is nothing
-  else to install.
-- **Ready plugins.** Admins, votes, menus, statistics, map voting, deathmatch and more come
-  with it, and each has a settings file.
-- **Mods in Lua.** Save a script and reload it while the server runs. A mistake in a script
-  is a line in the log, not a crash.
-- **Light.** With 32 players it uses about a fifth of one processor core and 67 MB of memory
-  ([how this was measured](contributing/speed.md)).
+## Lighter and smoother
+
+<div class="charts">
+<figure>
+<figcaption><strong>Memory</strong> 32 test players, shooting. Less is better.</figcaption>
+<table style="--max:402"><tbody>
+<tr style="--v:402"><th scope="row">Valve HLDS</th><td>402 MB</td></tr>
+<tr style="--v:296"><th scope="row">ReHLDS + ReGameDLL</th><td>296 MB</td></tr>
+<tr style="--v:300"><th scope="row">ReHLDS + ReGameDLL + AMX Mod X</th><td>300 MB</td></tr>
+<tr class="ours" style="--v:84"><th scope="row">tinyhlds, plugins included</th><td>84 MB</td></tr>
+</tbody></table>
+</figure>
+<figure>
+<figcaption><strong>Updates each player gets</strong> Per second, with 32 test players at a limit of 100. More is better.</figcaption>
+<table style="--max:100"><tbody>
+<tr style="--v:71"><th scope="row">Valve HLDS</th><td>71</td></tr>
+<tr style="--v:71"><th scope="row">ReHLDS + ReGameDLL</th><td>71</td></tr>
+<tr style="--v:68"><th scope="row">ReHLDS + ReGameDLL + AMX Mod X</th><td>68</td></tr>
+<tr class="ours" style="--v:93"><th scope="row">tinyhlds, plugins included</th><td>93</td></tr>
+</tbody></table>
+</figure>
+<figure>
+<figcaption><strong>Frames the server reaches</strong> Per second, when you ask for 1000, on an empty server. More is better.</figcaption>
+<table style="--max:1000"><tbody>
+<tr style="--v:733"><th scope="row">Valve HLDS</th><td>733</td></tr>
+<tr style="--v:761"><th scope="row">ReHLDS + ReGameDLL</th><td>761</td></tr>
+<tr style="--v:755"><th scope="row">ReHLDS + ReGameDLL + AMX Mod X</th><td>755</td></tr>
+<tr class="ours" style="--v:1000"><th scope="row">tinyhlds, plugins included</th><td>1000</td></tr>
+</tbody></table>
+</figure>
+<figure>
+<figcaption><strong>Processor</strong> 32 test players, shooting, in % of one core. Less is better.</figcaption>
+<table style="--max:30.4"><tbody>
+<tr style="--v:30.4"><th scope="row">Valve HLDS</th><td>30.4 %</td></tr>
+<tr style="--v:21.4"><th scope="row">ReHLDS + ReGameDLL</th><td>21.4 %</td></tr>
+<tr style="--v:22.2"><th scope="row">ReHLDS + ReGameDLL + AMX Mod X</th><td>22.2 %</td></tr>
+<tr class="ours" style="--v:24.6"><th scope="row">tinyhlds, plugins included</th><td>24.6 %</td></tr>
+</tbody></table>
+</figure>
+</div>
+
+- **A fifth of the memory** of Valve's server, and less than a third of ReHLDS.
+- **31% more updates for each player** than ReHLDS, because tinyhlds holds the frame rate you
+  ask for. A game that asks for 100 updates a second gets 93 instead of 71.
+- **Processor:** less than Valve's server. It is a little more than ReHLDS in total, and about
+  12% less for each update sent.
+
+## Faster scripts
+
+The same work in a Pawn plugin and in a Lua script, time for one run:
+
+<div class="charts">
+<figure>
+<figcaption><strong>Decimal maths</strong> 20,480 distances between players. Less is better.</figcaption>
+<table style="--max:1050"><tbody>
+<tr style="--v:1050"><th scope="row">AMX Mod X 1.10</th><td>1.05 ms</td></tr>
+<tr class="ours" style="--v:74"><th scope="row">tinyhlds</th><td>0.07 ms</td></tr>
+</tbody></table>
+</figure>
+<figure>
+<figcaption><strong>Look up by name</strong> 1,280 values stored and read back. Less is better.</figcaption>
+<table style="--max:201"><tbody>
+<tr style="--v:201"><th scope="row">AMX Mod X 1.10</th><td>0.20 ms</td></tr>
+<tr class="ours" style="--v:30"><th scope="row">tinyhlds</th><td>0.03 ms</td></tr>
+</tbody></table>
+</figure>
+</div>
+
+Not everything is faster. Whole-number maths takes about a fifth less time, building texts
+takes about the same, and reading the data of objects was a little faster in AMX Mod X.
+
+[How all of this was measured](contributing/speed.md#compared-with-other-servers), with every
+number.
+
+## Easier to mod
+
+| | ReHLDS + ReGameDLL + AMX Mod X | tinyhlds |
+|---|---|---|
+| To install | an engine, a game library, Metamod and AMX Mod X | one program and its `cstrike` folder |
+| Language | Pawn, compiled before use | Lua, no compiling |
+| Try a change | compile, then change the map | `th reload name`, in the running game |
+| A plugin that takes too long | the server waits for it | it is paused, and the log names it |
+| Game data | by name, some of it by offsets | by name, 460 names |
+| Web requests | with an extra module | built in |
+| Databases | SQLite and MySQL, the server waits for a query unless it is a threaded one | SQLite and MySQL, the server never waits |
+| Help in the editor | made by the community | comes with it, for every function and event |
+
+A whole mod can be this short. It gives back health for each kill:
+
+<!-- example: reward | expect: rewarded player -->
+```lua
+hl.on_post_killed(function(victim, inflictor, killer)
+  if killer ~= victim and hl.classname(killer) == "player" then
+    hl.set(killer, "health", math.min(hl.get(killer, "health") + 20, 100))
+    hl.chat(killer, "+20 health")
+    hl.log("rewarded player " .. killer)
+  end
+end)
+```
+
+You have more than 300 [events](lua/index.md#events) to react to and more than 350
+[functions](lua/index.md) to call. Admins, votes, menus, statistics, map voting and deathmatch
+are [ready plugins](server/addons.md).
+
+## When the others are the better choice
+
+- **You depend on existing plugins.** AMX Mod X has thousands, and they do not run here. They
+  have to be [rewritten in Lua](mods/moving-over.md).
+- **You want what is proven.** The others have run public servers for many years. tinyhlds is
+  new.
 
 ## Where to go
 

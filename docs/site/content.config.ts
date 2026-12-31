@@ -4,11 +4,6 @@ import type { LoaderContext } from 'astro/loaders';
 import { pathToFileURL } from 'node:url';
 import { files, page, slug, SRC } from './pages.mjs';
 
-/** On every page until the first release: the links to downloads lead nowhere yet. */
-const banner = {
-  content: 'There is no release to download yet. Until then, build tinyhlds from its source.',
-};
-
 /** What the start page shows above its text. */
 const start = (base: string) => ({
   template: 'splash',
@@ -30,7 +25,7 @@ async function load({ store, config, parseData, renderMarkdown, generateDigest }
   for (const file of files()) {
     const { body, ...head } = page(file, base);
     const id = slug(file);
-    const data = await parseData({ id, data: { ...head, banner, ...(id === 'index' && start(base)) } });
+    const data = await parseData({ id, data: { ...head, ...(id === 'index' && start(base)) } });
     const rendered = await renderMarkdown(body, { fileURL: pathToFileURL(SRC + file) });
     store.set({ id, data, body, rendered, filePath: `src/${file}`, digest: generateDigest(body) });
   }

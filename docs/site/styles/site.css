@@ -9,3 +9,83 @@
   --sl-color-accent: #985800;
   --sl-color-accent-high: #4a2b00;
 }
+
+/* The bar charts of the start page: tables, so that a page without styles still shows the
+   numbers. --max is the full width of a chart, --v the value of a row. */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.charts > * {
+  margin: 0 !important;
+}
+
+.charts figure {
+  padding: 1.1rem 1.25rem 1.25rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+}
+
+.charts figcaption {
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+  line-height: 1.45;
+}
+
+.charts figcaption strong {
+  display: block;
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-lg);
+}
+
+.charts table,
+.charts tbody {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+
+.charts tr {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin-top: 0.65rem;
+  border: 0;
+  background: none;
+}
+
+.charts :is(th, td) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+  font-weight: 400;
+  text-align: start;
+}
+
+.charts td {
+  font-variant-numeric: tabular-nums;
+}
+
+.charts tr::after {
+  content: '';
+  grid-column: 1 / -1;
+  width: calc(100% * var(--v) / var(--max));
+  min-width: 3px;
+  height: 0.6rem;
+  margin-top: 0.25rem;
+  border-radius: 0 0.25rem 0.25rem 0;
+  background: var(--sl-color-gray-4);
+}
+
+.charts tr.ours :is(th, td) {
+  color: var(--sl-color-white);
+  font-weight: 700;
+}
+
+.charts tr.ours::after {
+  background: var(--sl-color-accent);
+}
