@@ -236,7 +236,10 @@ fn a_player_joins_with_the_id_steam_approves() {
     }
 
     h.command("status");
-    h.until("status", |h| h.console().contains(" secure  (10)\n"));
+    h.until("status", |h| {
+        let end = format!(" secure  (10) tinyhlds {}\n", crate::VERSION);
+        h.console().contains(&end)
+    });
     let live = h.server.live_info().steam.expect("a session");
     assert_eq!((live.id, live.secure), (90000000000000001, true));
 
@@ -361,7 +364,8 @@ fn without_steam_nothing_changes() {
         assert_eq!(h.log(), "");
         assert!(h.server.live_info().steam.is_none());
         h.command("status");
-        assert!(h.console().contains(" insecure  (10)\n"));
+        let end = format!(" insecure  (10) tinyhlds {}\n", crate::VERSION);
+        assert!(h.console().contains(&end));
         assert!(Path::new(&h.folder.dir).exists());
     }
     assert_eq!(replies[0].get(4), Some(&b'B'));

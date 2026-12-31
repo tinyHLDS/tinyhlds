@@ -86,6 +86,30 @@ fn meta_without_a_plugin_host_says_so() {
 }
 
 #[test]
+fn meta_and_meta_info_start_with_the_release() {
+    let mut cv = Cvars::engine();
+    let mut console = Console::new();
+    let mut out = String::new();
+    let mut host = |words: &[String]| format!("{words:?}\n");
+    let mut env = Env {
+        cvars: &mut cv,
+        files: None,
+        out: &mut out,
+        sv: None,
+        meta: Some(&mut host),
+        game: None,
+        engine_hooks: None,
+    };
+    console.execute_string(&mut env, b"meta");
+    console.execute_string(&mut env, b"meta info");
+    let release = gs_engine::VERSION;
+    assert_eq!(
+        out,
+        format!("tinyhlds {release}\n[]\ntinyhlds {release}\n[\"list\"]\n")
+    );
+}
+
+#[test]
 fn exec_runs_a_file_with_comments_quotes_semicolons_aliases_and_wait() {
     let dir = game_dir(
         "exec-run",

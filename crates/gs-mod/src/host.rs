@@ -688,7 +688,7 @@ impl<G: 'static> FrameHost<G> for PluginHost<G> {
 
     fn meta(&mut self, args: &[String], hooks: &mut GameHooks<G>) -> String {
         const USAGE: &str =
-            "Usage: meta list | meta stats | meta pause <id> | meta resume <id> | meta unload <id>\n";
+            "Usage: meta info | meta list | meta stats | meta pause <id> | meta resume <id> | meta unload <id>\n";
         if args.first().is_some_and(|w| w == "th") {
             return self
                 .manage(|m, host| m.command(host, &args[1..], hooks))

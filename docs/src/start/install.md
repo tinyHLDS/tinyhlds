@@ -52,8 +52,8 @@ of the computer; with `+ip 127.0.0.1` only you can join. Players from outside ne
 
 In the game, open the console and type `connect 192.168.1.10:27015`.
 
-The server console takes commands while it runs: `status` lists the players, `th plugins`
-the plugins, `quit` stops the server.
+The server console takes commands while it runs: `status` shows the release and
+the players, `th plugins` the plugins, `quit` stops the server.
 
 ## 4. Make yourself an admin
 

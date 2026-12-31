@@ -156,9 +156,11 @@ fn stat_uses_the_fixed_formatted_status_header() {
     cvars.set_string(gs_hooks::surface::CvarRef::Name("hostname"), "test server");
     let got = run(&files, &mut sv, &mut cvars, "stat");
 
-    assert!(got.starts_with(
-        "hostname:  test server\nversion :  48/1.0.1.4 10211 insecure\ntcp/ip  :  127.0.0.1:27015\nmap     :  de_test at: 0 x, 0 y, 0 z\nplayers :  1 active (8 max)\n\n# \tname"
-    ));
+    let head = format!(
+        "hostname:  test server\nversion :  48/1.0.1.4 10211 insecure tinyhlds {}\ntcp/ip  :  127.0.0.1:27015\nmap     :  de_test at: 0 x, 0 y, 0 z\nplayers :  1 active (8 max)\n\n# \tname",
+        gs_engine::VERSION
+    );
+    assert!(got.starts_with(&head), "{got}");
     assert!(got.contains("\tBOT                 \t2   \t02:05   \t10  \t0   \t"));
     assert!(
         !got.contains("10.0.0.2:27005"),

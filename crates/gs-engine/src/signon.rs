@@ -346,9 +346,12 @@ const USERMSG_NAME_LEN: usize = 16;
 const GAME_CMD_MAX: usize = 127;
 /// `src_client`.
 const SRC_CLIENT: u8 = 0;
-/// `clcommands`: what a client may ask of the engine.
-const ENGINE_COMMANDS: [&str; 19] = [
+/// `clcommands`: what a client may ask of the engine, with the names of ours that show the release.
+const ENGINE_COMMANDS: [&str; 22] = [
     "status",
+    "server",
+    "serverstatus",
+    "meta",
     "name",
     "kill",
     "pause",
@@ -9069,7 +9072,9 @@ impl Client {
                     return self.new_f(sh, eng, game);
                 }
             }
-            "status" => self.status_f(sh, eng),
+            "status" | "server" | "serverstatus" => self.status_f(sh, eng),
+            // The plugins are the business of the owner.
+            "meta" => self.print_f(eng, &format!("tinyhlds {}\n", crate::VERSION)),
             "god" => self.god_f(eng),
             "notarget" => self.notarget_f(eng),
             // `name` has no command and no cvar on a dedicated server, so Cmd_ExecuteString does
@@ -15118,6 +15123,11 @@ mod tests {
         want.extend(b"# 1");
         assert!(has(&seen, &want), "the row starts a print: {seen:?}");
         assert!(has(&seen, b"\0\x08version :  48/"));
+        for cmd in ["status", "server", "serverstatus", "meta", "meta info"] {
+            let seen = say(&mut lobby, &mut server, &mut client, from, cmd, &mut now);
+            let release = format!("tinyhlds {}\n", crate::VERSION);
+            assert!(has(&seen, release.as_bytes()), "{cmd}");
+        }
 
         let refusal = print_msg("You can't 'kick' because you are not a server operator\n");
         let seen = say(&mut lobby, &mut server, &mut client, from, "kick", &mut now);

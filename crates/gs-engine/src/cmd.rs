@@ -681,7 +681,9 @@ impl Console {
         c.add_command("cmdlist", Builtin::Cmdlist);
         c.add_command("delta_stats", Builtin::DeltaStats);
         c.add_command("delta_clear", Builtin::DeltaClear);
-        c.add_command("status", Builtin::Status);
+        for name in ["status", "server", "serverstatus"] {
+            c.add_command(name, Builtin::Status);
+        }
         c.add_command("kick", Builtin::Kick);
         c.add_command("users", Builtin::Users);
         c.add_command("say", Builtin::Say);
@@ -1576,11 +1578,19 @@ fn th(env: &mut Env, args: &Args) {
     }
 }
 
-/// `meta`: the plugin commands. The host runs them, so they go through `Env::meta`.
+/// `meta`: the plugin commands. The host runs them, so they go through `Env::meta`. `meta` alone and
+/// `meta info` start with the release.
 fn meta(env: &mut Env, args: &Args) {
-    let words: Vec<String> = (1..args.argc())
+    let mut words: Vec<String> = (1..args.argc())
         .map(|i| gs_proto::text::decode(args.argv(i)).into_owned())
         .collect();
+    let info = words.first().is_some_and(|w| w == "info");
+    if info || words.is_empty() {
+        env.out.push_str(&format!("tinyhlds {}\n", crate::VERSION));
+    }
+    if info {
+        words = vec!["list".to_string()];
+    }
     match env.meta.as_mut() {
         Some(run) => env.out.push_str(&run(&words)),
         None => env.out.push_str("no plugins loaded\n"),

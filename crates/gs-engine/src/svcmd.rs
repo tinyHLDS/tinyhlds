@@ -319,10 +319,11 @@ pub(crate) fn status_formatted_prints(
 ) {
     print(&format!("hostname:  {}\n", sv.hostname));
     print(&format!(
-        "version :  {PROTOCOL_VERSION}/{} {} {}\n",
+        "version :  {PROTOCOL_VERSION}/{} {} {} tinyhlds {}\n",
         sv.version,
         sv.build,
-        secure_word(sv)
+        secure_word(sv),
+        crate::VERSION
     ));
     if !no_ip {
         let local = read_local_address(&sv.local_address).unwrap_or_default();
@@ -961,7 +962,8 @@ pub fn startdemos(env: &mut Env) {
     }
 }
 
-/// The calls of Host_Status_f, one `print` per call. A client's `status` (`conprint` false) sends
+/// The calls of Host_Status_f, one `print` per call. The release ends the version line instead of
+/// having its own: tools that read this text count its lines. A client's `status` (`conprint` false) sends
 /// each as its own svc_print, and shows an address only for a proxy. Every row of `sv.players` is
 /// an admitted client, a bot too, so their number is the count.
 pub(crate) fn status_prints(
@@ -973,14 +975,15 @@ pub(crate) fn status_prints(
 ) {
     print(&format!("hostname:  {}\n", sv.hostname));
     print(&format!(
-        "version :  {}/{} {} {} {}{} ({})\n",
+        "version :  {}/{} {} {} {}{} ({}) tinyhlds {}\n",
         PROTOCOL_VERSION,
         sv.version,
         sv.build,
         secure_word(sv),
         sv.steam_note,
         sv.steam_universe,
-        GAME_APP_ID
+        GAME_APP_ID,
+        crate::VERSION
     ));
     if !no_ip {
         let local = read_local_address(&sv.local_address).unwrap_or_default();
@@ -1998,7 +2001,7 @@ mod tests {
         let got = run(&mut sv, &mut cvars, "status");
         let want = format!(
             "hostname:  tiny\n\
-             version :  48/1.0.1.4 {} insecure  (10)\n\
+             version :  48/1.0.1.4 {} insecure  (10) tinyhlds {}\n\
              tcp/ip  :  127.0.0.1:27015\n\
              map     :  de_dust2 at: 0 x, 0 y, 0 z\n\
              players :  1 active (8 max)\n\
@@ -2006,9 +2009,13 @@ mod tests {
              #      name userid uniqueid frag time ping loss adr\n\
              # 1    \"bob\" 3 STEAM_ID_LAN   0 02:05   40    1 10.0.0.2:27005\n\
              1 users\n",
-            build_number()
+            build_number(),
+            crate::VERSION
         );
         assert_eq!(got, want);
+        for name in ["server", "serverstatus"] {
+            assert_eq!(run(&mut sv, &mut cvars, name), want, "{name}");
+        }
         // The time on a clock that a `sys_timescale` has put out of range.
         sv.players[0].connected_secs = i32::MIN;
         let got = run(&mut sv, &mut Cvars::new(), "status");
@@ -2017,7 +2024,7 @@ mod tests {
         sv.steam_note = "(secure mode enabled, disconnected from Steam3)";
         sv.steam_universe = "(u)";
         let got = run(&mut sv, &mut Cvars::new(), "status");
-        let want = "insecure (secure mode enabled, disconnected from Steam3)(u) (10)\n";
+        let want = "insecure (secure mode enabled, disconnected from Steam3)(u) (10) tinyhlds ";
         assert!(got.contains(want), "{got}");
         // Cvar_VariableString("hostname") as it is now, not as it was when the console's lines
         // started to run.

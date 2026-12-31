@@ -14,6 +14,9 @@ game rules. These are the differences that you can notice.
 - **Mistakes in a map or a plugin do not end the server.** A damaged model, a wrong size or a
   sound out of range ends the original. tinyhlds writes the same text to the console and goes on.
   When a map cannot be loaded, the old one stays.
+- **The release is shown.** `status`, `server`, `serverstatus`, `meta` and `meta info` show the
+  release that runs, such as `tinyhlds v2026.12.31`, in the server console and in the console of
+  a player. In `status` it stands at the end of the version line.
 - **The server log is complete after a crash.** The original loses its last lines.
 
 ## With some settings
