@@ -14,20 +14,31 @@ revemu = "own"
 no-steam-48 = "by-address"   # refused unless you say otherwise
 ```
 
-**The salt.** It needs 16 characters or more. Ids of clients without real Steam are made
-from what their client sends and this text. Keep it secret and never change it: with
-another salt every such player gets another id. Moving from another server add-on of this
-kind, use the same salt and your players keep their ids. Without a salt no id is made from
-what a client sends, and such clients are refused where their rule is `"own"`.
+## The salt
 
-**Confirmed ids.** Only an id that Steam approved is confirmed. That needs the connection
+**Set the salt once and never change it.** With another salt, every player without real Steam
+gets a new id, and loses the bans, statistics and admin rights of the old one.
+
+- Write 16 characters or more; the first 63 count. `openssl rand -hex 16` makes a good one.
+- Keep it secret, and keep a copy with your backups.
+- Use the same salt on all servers that share bans or statistics.
+- Moving from another server add-on of this kind? Use its salt, and your players keep their ids.
+
+Ids of clients without real Steam are made from what the client sends and the salt. Without a
+salt, such clients are refused where their rule is `"own"`.
+
+## Confirmed ids
+
+Only an id that Steam approved is confirmed. That needs the connection
 to Steam ([its page](steam.md)): without it even real Steam players count as `no-steam-47` or
 `no-steam-48`, which are refused by default. Any other id is only as true as what the
 client says, so somebody who learns it can play under it. For that reason an entry of
 `admins.toml` with a `steam_id` counts for confirmed players only. Give other admins a
 name with a password, or set `admin_by_unconfirmed_id = true` and accept the risk.
 
-**Kinds and ids.** The `[ids]` table has one line for each kind: `steam`, `steam-pending`
+## Kinds and ids
+
+The `[ids]` table has one line for each kind: `steam`, `steam-pending`
 (a client whose number cannot be used), `hltv`, `no-steam-47`, `no-steam-48`, `revemu`,
 `revemu-2013`, `steamclient-2009`, `old-revemu`, `steam-emu`, `avsmp`, `sxe` and `setti`.
 The file that comes with the server lists the words each line takes. `clients_per_id`
@@ -37,7 +48,9 @@ name its own id. `id_scheme = "previous"` is for ids made with the older scheme.
 
 Protocol 47 clients can join while identity is on.
 
-**Queries.** The `[queries]` table answers server lists. `answer` is `"source"`,
+## Queries
+
+The `[queries]` table answers server lists. `answer` is `"source"`,
 `"goldsource"` (for old lists and favourites) or `"hybrid"` (both; `fix_server_browser`
 helps the old server browser with it). With identity on, a player or rules query needs
 the number the server gave that address first. `flood_limit` limits the queries of each
@@ -46,7 +59,9 @@ address: more than `flood_ban_rate` a second and it gets no answer for
 already in, because an address in a query can be forged. `exceptions` lists addresses
 that are never limited.
 
-**Scripts.** `hl.identity(player)` gives `kind`, `protocol` and `confirmed`:
+## Scripts
+
+`hl.identity(player)` gives `kind`, `protocol` and `confirmed`:
 
 ```lua
 local who = hl.identity(player)

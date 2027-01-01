@@ -4,9 +4,12 @@
 
 enabled = false
 
-# Required: 16 characters or more, secret, and never changed afterwards. Ids of clients
-# without real Steam are made from what they send and this text. Without it such clients
-# get no id of their own and are refused.
+# !!! SET THIS ONCE AND NEVER CHANGE IT !!!
+# With another salt, every player without real Steam gets a new id, and loses the bans,
+# statistics and admin rights of the old one. Keep a copy of it, and keep it secret.
+#
+# Required: 16 characters or more (the first 63 count). Ids of clients without real Steam are
+# made from what they send and this text. Without it they get no id of their own and are refused.
 salt = ""
 
 # How many players may have the same id at one time. 0 is no limit.
