@@ -15,11 +15,14 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use gs_bsp::x87::F80;
 use gs_hooks::surface::{CvarRef, EntVars, PlayerBlend};
-use gs_studio::{player_blend, Hull, Model, Pose, Stance};
+use gs_studio::{player_blend, Drawn, Hull, Model, Pose, Stance};
 
 use crate::cvars::Cvars;
 use crate::edict::{Edict, EdictTable, FL_CLIENT};
 use crate::world::WorldTrace;
+
+mod drawn;
+pub(crate) use drawn::View;
 
 /// STUDIO_CACHE_SIZE: the cache keeps this many hull sets.
 pub const STUDIO_CACHE_SIZE: usize = 16;
@@ -33,7 +36,8 @@ const CENTRED_CONTROLLER: u8 = 0x7F;
 
 /// The inputs R_CheckStudioCache compares. The player's blend record is not one of them, as in the
 /// original, where the yaw and gait reach the bones through the edict and not through the key; a
-/// record change that moves none of these keeps the cached hulls.
+/// record change that moves none of these keeps the cached hulls. A pose as a client draws it
+/// (`sv_drawn_hitboxes`) has them in its key.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct CacheKey {
     model: u16,
@@ -44,6 +48,7 @@ struct CacheKey {
     size: [f32; 3],
     controller: [u8; 4],
     blending: [u8; 2],
+    drawn: Option<([f32; 2], i32, Option<f32>, Drawn)>,
 }
 
 impl CacheKey {
@@ -57,6 +62,9 @@ impl CacheKey {
             size,
             controller: pose.controller,
             blending: pose.blending,
+            drawn: pose
+                .drawn
+                .map(|d| ([pose.yaw, pose.pitch], pose.gaitsequence, pose.gaityaw, d)),
         }
     }
 }
@@ -130,6 +138,7 @@ pub struct StudioState {
     /// r_cachestudio != 0 as last synced from the cvars.
     cache_on: bool,
     cache: Mutex<HullCache>,
+    pictures: drawn::Pictures,
     /// SV_StudioSetupBones's chain, shared with the server's `EngineHooks`.
     pub(crate) setup_bones: BonesChain,
 }
@@ -162,6 +171,7 @@ impl Clone for StudioState {
             client_trace: self.client_trace,
             cache_on: self.cache_on,
             cache: Mutex::new(cache.clone()),
+            pictures: self.pictures.clone(),
             setup_bones: self.setup_bones.clone(),
         }
     }
@@ -179,6 +189,7 @@ impl StudioState {
             client_trace: 1.0,
             cache_on: true,
             cache: Mutex::new(HullCache::default()),
+            pictures: drawn::Pictures::default(),
             setup_bones: BonesChain::default(),
         }
     }
@@ -245,11 +256,12 @@ impl StudioState {
         }
     }
 
-    /// Reads sv_clienttrace and r_cachestudio into the trace state. The engine
+    /// Reads sv_clienttrace, r_cachestudio and sv_drawn_hitboxes into the trace state. The engine
     /// calls it wherever a game call may have changed them.
     pub fn sync_cvars(&mut self, cvars: &Cvars) {
         self.client_trace = cvars.float(CvarRef::Name("sv_clienttrace"));
         self.cache_on = cvars.float(CvarRef::Name("r_cachestudio")) != 0.0;
+        self.pictures.on = cvars.float(CvarRef::Name("sv_drawn_hitboxes")) != 0.0;
     }
 }
 
@@ -296,6 +308,7 @@ fn own_pose(v: &EntVars, origin: [f32; 3]) -> Pose {
         pitch: 0.0,
         gaitsequence: 1,
         gaityaw: None,
+        drawn: None,
     }
 }
 
@@ -304,7 +317,7 @@ fn own_pose(v: &EntVars, origin: [f32; 3]) -> Pose {
 /// the low byte of `blend`, and the controllers sit at 0x7F. Its nine-way yaw, pitch and gait and
 /// its gait yaw come from the game's blend record. Other entities use their own angles, controller
 /// and blending, with what those functions return for an entity that is not a player. None when a
-/// client's sequence is not in the model.
+/// client's sequence is not in the model. `sv_drawn_hitboxes` poses a client as it is drawn.
 fn trace_pose(studio: &StudioState, num: usize, ent: &Edict, model: &Model) -> Option<Pose> {
     let v = &ent.v;
     let pose = own_pose(v, v.origin);
@@ -312,10 +325,13 @@ fn trace_pose(studio: &StudioState, num: usize, ent: &Edict, model: &Model) -> O
     if v.flags & FL_CLIENT == 0 {
         return Some(pose);
     }
+    if let Some(shown) = studio.shown_pose(num, v.origin) {
+        return Some(shown);
+    }
     let seq = model.sequences().get(usize::try_from(v.sequence).ok()?)?;
     let record = studio.blend(num as u16);
     let (blend, pitch) = player_blend(seq, v.angles[0]);
-    Some(Pose {
+    let pose = Pose {
         angles: [pitch, v.angles[1], v.angles[2]],
         controller: [CENTRED_CONTROLLER; 4],
         blending: [blend as u8, 0],
@@ -324,6 +340,11 @@ fn trace_pose(studio: &StudioState, num: usize, ent: &Edict, model: &Model) -> O
         gaitsequence: record.gaitsequence,
         gaityaw: Some(record.gaityaw),
         ..pose
+    };
+    Some(if studio.draws() {
+        StudioState::walking_pose(pose, &record)
+    } else {
+        pose
     })
 }
 
@@ -612,13 +633,19 @@ pub(crate) fn sphere_hit(edicts: &EdictTable, num: usize, start: [f32; 3], end: 
     let Some(model) = edicts.studio.model(ent.v.modelindex) else {
         return true;
     };
-    let seq = usize::try_from(ent.v.sequence)
-        .ok()
-        .and_then(|i| model.sequences().get(i));
-    let Some(seq) = seq else {
+    let corner = |sequence: i32| {
+        let seq = model.sequences().get(usize::try_from(sequence).ok()?)?;
+        Some([0, 1, 2].map(|i| seq.bbmax[i].abs().max(seq.bbmin[i].abs())))
+    };
+    let shown = edicts.studio.shown_pose(num, ent.v.origin);
+    let Some(mut max_dim) = corner(shown.map_or(ent.v.sequence, |pose| pose.sequence)) else {
         return true;
     };
-    let max_dim = [0, 1, 2].map(|i| seq.bbmax[i].abs().max(seq.bbmin[i].abs()));
+    // Two sequences that blend are inside the larger of both.
+    let last = shown.and_then(|pose| pose.drawn?.last);
+    if let Some(other) = last.and_then(|last| corner(last.sequence)) {
+        max_dim = [0, 1, 2].map(|i| max_dim[i].max(other[i]));
+    }
     let dir = [0, 1, 2].map(|i| end[i] - start[i]);
     does_sphere_intersect(ent.v.origin, max_dim, start, dir)
 }
@@ -801,6 +828,7 @@ mod tests {
             pitch: 0.0,
             gaitsequence: 0,
             gaityaw: Some(0.0),
+            drawn: None,
         };
         let mut hulls = Vec::new();
         model

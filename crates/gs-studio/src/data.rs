@@ -231,6 +231,7 @@ mod tests {
                         controller: [step * 31; 4],
                         pitch: 128.0,
                         gaityaw: None,
+                        drawn: None,
                     };
                     let bones = |m: &Model| {
                         let mut out = Vec::new();

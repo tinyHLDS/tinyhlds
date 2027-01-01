@@ -8,6 +8,7 @@ use gs_hooks::surface::{CvarRef, EntityState};
 
 use crate::cvars::Cvars;
 use crate::edict::EdictTable;
+use crate::studio_trace::View;
 use crate::world::link_edict;
 
 /// MAX_CLIENTS.
@@ -25,6 +26,11 @@ impl Slots {
     pub fn set(&mut self, slot: usize, on: bool) {
         debug_assert!(slot < MAX_CLIENTS);
         self.0 = self.0 & !(1 << slot) | u32::from(on) << slot;
+    }
+
+    /// The slots that are in both sets.
+    pub fn both(self, other: Self) -> Self {
+        Self(self.0 & other.0)
     }
 }
 
@@ -120,7 +126,61 @@ pub struct AdjustedPosition {
     pub temp_org: [f32; 3],
 }
 
+/// The time on a client's screen, for `sv_drawn_hitboxes`. `LagInput::latency` stays the same until
+/// the client has the next update, so the original moves the targets in steps. This goes on with the
+/// client's commands.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct ScreenClock {
+    /// The newest update that the client has had.
+    acked: u32,
+    /// On the clock of `LagInput::realtime`. 0 before the first update.
+    time: f64,
+    /// The seconds of commands since that update.
+    since: f64,
+    /// How much longer than its commands the client's time is, less 1: a command has whole
+    /// milliseconds, rounded down.
+    longer: f64,
+}
+
+impl ScreenClock {
+    /// A packet with `seconds` of new commands came. When it is the first after an update, the
+    /// client drew that update during these commands.
+    pub fn packet(&mut self, cl: &LagInput<'_>, seconds: f64) {
+        let sent = cl.frames.frame(cl.acked).senttime;
+        if cl.acked == self.acked || sent == 0.0 {
+            return;
+        }
+        self.acked = cl.acked;
+        let since = std::mem::take(&mut self.since);
+        // With more than one update in these commands, this one came with the last of them.
+        let drawn = seconds.min(cl.next_messageinterval) / 2.0;
+        let off = sent + drawn - seconds * (1.0 + self.longer) - self.time;
+        if off.abs() > 0.1 || seconds == 0.0 {
+            self.time += off;
+            return;
+        }
+        // One update can be late, so the clock takes a part of the difference.
+        self.time += off / 4.0;
+        self.longer = (self.longer + off / since.max(0.001) / 64.0).clamp(0.0, 1.0);
+    }
+
+    /// A command of `seconds` runs. Returns the latency to its screen.
+    pub fn command(&mut self, cl: &LagInput<'_>, seconds: f64) -> f32 {
+        if self.time == 0.0 {
+            return cl.latency;
+        }
+        self.since += seconds;
+        self.time = (self.time + seconds * (1.0 + self.longer)).min(cl.realtime);
+        if cl.frames.frame(cl.acked).senttime == 0.0 {
+            // That update is no longer known.
+            return cl.latency;
+        }
+        (cl.realtime - self.time) as f32
+    }
+}
+
 /// What the lag compensation reads of the shooting client (client_t), and of the server.
+#[derive(Clone, Copy)]
 pub struct LagInput<'a> {
     /// The client's slot: its player edict is slot + 1.
     pub slot: usize,
@@ -144,6 +204,10 @@ pub struct LagInput<'a> {
     pub cvars: LagCvars,
     /// `realtime`: the clock the frames' `senttime` is stamped with (signon.rs `sh.realtime`).
     pub realtime: f64,
+    /// The server time that goes with `realtime`.
+    pub time: f64,
+    /// `cl->netchan.incoming_acknowledged`: the newest frame the client has.
+    pub acked: u32,
 }
 
 /// The lag compensation state of one usercmd: `truepositions` and `nofind`.
@@ -246,6 +310,11 @@ fn is_lag_compensation_active(cl: &LagInput<'_>, maxclients: usize) -> bool {
 /// The sum is rounded once, to the double SV_SetupMove keeps. A float would lose whole frames
 /// once the server has been up for a day.
 pub fn unlag_target_time(cl: &LagInput<'_>, cvars: &mut Cvars) -> f64 {
+    unlag_times(cl, cvars).0
+}
+
+/// The time of `unlag_target_time`, and the latency in it.
+fn unlag_times(cl: &LagInput<'_>, cvars: &mut Cvars) -> (f64, f32) {
     let mut latency = cl.latency;
     if latency > 1.5 {
         latency = 1.5;
@@ -276,9 +345,14 @@ pub fn unlag_target_time(cl: &LagInput<'_>, cvars: &mut Cvars) -> f64 {
 
     let targettime = F80::from(cl.realtime) - latency - cl_interptime + cl.cvars.unlagpush;
     if targettime > cl.realtime {
-        return cl.realtime;
+        return (cl.realtime, latency);
     }
-    targettime.to_f64()
+    (targettime.to_f64(), latency)
+}
+
+/// VectorMA(a, frac, b - a)
+pub(crate) fn between(a: [f32; 3], b: [f32; 3], frac: f32) -> [f32; 3] {
+    std::array::from_fn(|i| a[i] + frac * (b[i] - a[i]))
 }
 
 /// Where `targettime` lies between the two frames: 0 at the older, 1 at the newer.
@@ -295,6 +369,19 @@ pub fn calc_unlag_fraction(older: &SentFrame<'_>, newer: &SentFrame<'_>, targett
         return 0.0;
     }
     frac
+}
+
+/// The newest entities that the client had. With a latency over the limit, these are the ones it
+/// would have had at the limit, as its targets are only moved back that far.
+fn latest_entities<'a>(cl: &LagInput<'a>, latency: f32) -> &'a [EntityState] {
+    if latency == cl.latency {
+        return cl.frames.frame(cl.acked).entities;
+    }
+    let seen = cl.realtime - f64::from(latency);
+    (1..=cl.frames.backup() as u32)
+        .map(|i| cl.frames.frame(cl.outgoing_sequence.wrapping_sub(i)))
+        .find(|frame| frame.senttime <= seen)
+        .map_or(&[], |frame| frame.entities)
 }
 
 impl Unlag {
@@ -368,7 +455,7 @@ impl Unlag {
     }
 
     /// Moves the other players to their interpolated positions between the two frames, and
-    /// relinks each one that moved.
+    /// relinks each one that moved. Returns the players it has placed.
     fn apply_adjusted_positions(
         &mut self,
         cl: &LagInput<'_>,
@@ -377,7 +464,8 @@ impl Unlag {
         frac: f32,
         edicts: &mut EdictTable,
         bsp: &Bsp,
-    ) {
+    ) -> Slots {
+        let mut placed = Slots::default();
         let maxclients = edicts.max_clients.min(MAX_CLIENTS);
         for state in older.entities {
             if state.number <= 0 {
@@ -395,19 +483,7 @@ impl Unlag {
             }
 
             let origin = match find_ent_in_pack(state.number, newer.entities) {
-                Some(next) => {
-                    let delta = [
-                        next.origin[0] - state.origin[0],
-                        next.origin[1] - state.origin[1],
-                        next.origin[2] - state.origin[2],
-                    ];
-                    // VectorMA(state->origin, frac, delta, origin)
-                    [
-                        state.origin[0] + frac * delta[0],
-                        state.origin[1] + frac * delta[1],
-                        state.origin[2] + frac * delta[2],
-                    ]
-                }
+                Some(next) => between(state.origin, next.origin, frac),
                 None => state.origin,
             };
 
@@ -421,7 +497,9 @@ impl Unlag {
                 link_edict(num, edicts, bsp);
                 self.positions[slot].needrelink = true;
             }
+            placed.set(slot, true);
         }
+        placed
     }
 
     /// Rewinds the other players to where the client saw them when it issued its usercmd. Called
@@ -444,7 +522,7 @@ impl Unlag {
 
         self.save_true_positions(cl, edicts, maxclients);
 
-        let targettime = unlag_target_time(cl, cvars);
+        let (targettime, latency) = unlag_times(cl, cvars);
         let Some((older, newer)) = self.find_unlag_frames(cl, targettime, maxclients) else {
             self.positions = [AdjustedPosition::default(); MAX_CLIENTS];
             self.nofind = true;
@@ -455,12 +533,24 @@ impl Unlag {
             Some(newer) => (newer, calc_unlag_fraction(&older, &newer, targettime)),
             None => (older, 0.0),
         };
-        self.apply_adjusted_positions(cl, &older, &newer, frac, edicts, bsp);
+        let placed = self.apply_adjusted_positions(cl, &older, &newer, frac, edicts, bsp);
+        if edicts.studio.draws() {
+            edicts.studio.show(&View {
+                viewer: cl.slot,
+                time: cl.time - f64::from(latency),
+                placed,
+                older,
+                newer,
+                frac,
+                latest: latest_entities(cl, latency),
+            });
+        }
     }
 
     /// Puts back the players SV_SetupMove moved, where the game module has not moved them since.
     /// Called after the command ends.
     pub fn restore_move(&mut self, cl: &LagInput<'_>, edicts: &mut EdictTable, bsp: &Bsp) {
+        edicts.studio.stop_showing();
         if self.nofind {
             self.nofind = false;
             return;
@@ -608,6 +698,8 @@ mod tests {
             frames,
             cvars,
             realtime: 1.0,
+            time: 1.0,
+            acked: 11,
         }
     }
 
@@ -617,6 +709,45 @@ mod tests {
             (10, 0.90, 0.05, vec![player(2, [target_older, 0.0, 0.0])]),
             (11, 1.00, 0.05, vec![player(2, [target_newer, 0.0, 0.0])]),
         ])
+    }
+
+    /// The clock of the screen goes on with the commands, from the update that the client has. It
+    /// follows a late update by a part, a far one at once, and never passes the server's.
+    #[test]
+    fn the_screen_clock_goes_on_with_the_commands() {
+        let frames = Frames(vec![
+            (10, 0.90, 0.05, Vec::new()),
+            (11, 0.93, 0.05, Vec::new()),
+            (12, 5.0, 0.05, Vec::new()),
+            (14, 5.03, 0.05, Vec::new()),
+        ]);
+        let mut clock = ScreenClock::default();
+        // `lost` commands run again before the new ones of a packet.
+        let mut run = |acked, realtime, lost: u32, commands: u32, seconds: f64| {
+            let cl = LagInput {
+                acked,
+                realtime,
+                next_messageinterval: 0.03,
+                ..shooter(&frames, &[true; 2], LagCvars::default(), true)
+            };
+            for _ in 0..lost {
+                clock.command(&cl, seconds);
+            }
+            clock.packet(&cl, seconds * f64::from(commands));
+            let screens = (0..commands).map(|_| realtime - f64::from(clock.command(&cl, seconds)));
+            screens.last().expect("a command")
+        };
+        let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-3, "{a} is not {b}");
+        near(run(10, 1.0, 0, 1, 0.01), 0.905);
+        near(run(10, 1.01, 0, 1, 0.01), 0.915);
+        // Two lost commands count, also with the next update in the same packet.
+        near(run(11, 1.04, 2, 1, 0.01), 0.9425);
+        near(run(12, 5.1, 0, 1, 0.01), 5.005);
+        near(run(12, 5.1, 0, 200, 0.01), 5.1);
+        // An update that the server does not know leaves the client's latency.
+        near(run(13, 5.2, 0, 1, 0.01), 5.15);
+        // The commands of a frozen player have no time.
+        near(run(14, 5.2, 0, 1, 0.0), 5.03);
     }
 
     /// The target is rewound to the position SV_CalcUnlagFraction gives between the two frames, and

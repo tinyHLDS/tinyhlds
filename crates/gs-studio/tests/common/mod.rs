@@ -45,5 +45,6 @@ pub fn zero_pose() -> Pose {
         pitch: 0.0,
         gaitsequence: 0,
         gaityaw: None,
+        drawn: None,
     }
 }

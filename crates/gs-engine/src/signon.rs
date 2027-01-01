@@ -6302,6 +6302,7 @@ impl<G: GameDll + GameView> SignonServer<G> {
         };
         self.infos[join.slot].ident.userinfo = userinfo;
         self.clients[join.slot] = Some(client);
+        self.edicts.studio.forget_picture(join.slot);
         self.msgs.voice.joined(join.slot);
         self.msgs.clear_one(join.slot);
         self.msgs.set_waiting(join.slot, 0);
@@ -8718,6 +8719,9 @@ impl Client {
             frames: &frames,
             cvars: LagCvars::read(eng.cvars),
             realtime: sh.realtime,
+            // The game time of this frame is added after the packets are read.
+            time: sh.time + sh.frametime,
+            acked: self.chan.incoming_acknowledged(),
         };
         let ctx = MoveCtx {
             movevars: &movevars_for_pm(&sh.info.data.movevars),

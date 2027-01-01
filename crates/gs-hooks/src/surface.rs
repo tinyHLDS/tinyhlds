@@ -1303,6 +1303,8 @@ pub struct PlayerBlend {
     /// The gait yaw in degrees, which the trace turns the player to instead of
     /// `angles[1]`.
     pub gaityaw: f32,
+    /// The frame of the gait sequence. The original's trace does not have it.
+    pub gaitframe: f32,
 }
 
 /// How the game names a cvar: by name, which is case-insensitive as `Q_stricmp` is,

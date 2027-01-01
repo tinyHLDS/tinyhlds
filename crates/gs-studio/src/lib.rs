@@ -22,7 +22,7 @@ mod mdl;
 pub mod testmodel;
 
 pub use blend::player_blend;
-pub use bones::{BoneMatrix, Pose, Stance};
+pub use bones::{BoneMatrix, Drawn, LastSequence, Pose, Stance};
 pub use data::Blocks;
 pub use hitbox::Hull;
 pub use mdl::{body_variations, BoneController, Model, SeqDesc, StudioEvent};

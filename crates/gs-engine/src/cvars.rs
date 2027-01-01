@@ -651,6 +651,8 @@ const ENGINE_CVARS: &[(&str, &str, u32)] = &[
     ("sv_maxunlag", "0.5", 0),
     ("sv_unlagpush", "0.0", 0),
     ("sv_unlagsamples", "1", 0),
+    // Not in the original: poses players as the clients draw them.
+    ("sv_drawn_hitboxes", "1", 0),
     // Read by SV_ShouldSendConsistencyList and the game DLL.
     ("mp_consistency", "1", fcvar::SERVER),
     ("max_queries_sec", "3.0", fcvar::SERVER | fcvar::PROTECTED),

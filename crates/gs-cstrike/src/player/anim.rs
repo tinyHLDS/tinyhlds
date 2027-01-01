@@ -1144,6 +1144,7 @@ pub(crate) fn push_blend(eng: &mut dyn EngineApi, anim: &Anim, ent: u16) {
             pitch: anim.pitch,
             gaitsequence: anim.gaitsequence,
             gaityaw: anim.gait_yaw,
+            gaitframe: anim.gait_frame,
         },
     );
 }
@@ -1543,6 +1544,7 @@ mod tests {
             pitch: 127.0,
             gaitsequence: 4,
             gait_yaw: 30.0,
+            gait_frame: 12.5,
             ..Anim::default()
         };
         push_blend(&mut eng, &anim, 1);
@@ -1558,6 +1560,7 @@ mod tests {
                         pitch: 127.0,
                         gaitsequence: 4,
                         gaityaw: 30.0,
+                        gaitframe: 12.5,
                     }
                 ),
                 (
@@ -1567,6 +1570,7 @@ mod tests {
                         pitch: 127.0,
                         gaitsequence: 3,
                         gaityaw: 30.0,
+                        gaitframe: 12.5,
                     }
                 ),
             ]

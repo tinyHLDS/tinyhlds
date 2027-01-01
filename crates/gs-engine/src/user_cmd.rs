@@ -23,7 +23,7 @@ use crate::fs::GameFs;
 use crate::movevars::Movevars;
 use crate::pm_links;
 use crate::signon::Touching;
-use crate::unlag::{LagInput, Unlag};
+use crate::unlag::{LagInput, ScreenClock, Unlag};
 use crate::world::{self, Dropped, ModelRef, PmParts, PmSound, TouchEngine, WorldTrace};
 
 /// `MAX_DROPPED_CMDS`.
@@ -60,6 +60,7 @@ pub struct CmdClock {
     cmdtime: f64,
     /// `ignorecmdtime`: no command runs before this time.
     ignorecmdtime: f64,
+    screen: ScreenClock,
 }
 
 impl CmdClock {
@@ -110,6 +111,7 @@ impl Default for MoveState {
 }
 
 /// What a packet's commands run against.
+#[derive(Clone, Copy)]
 pub struct MoveCtx<'a> {
     /// The movevars the movement reads: the engine's, as sent to the client.
     pub movevars: &'a MoveVars,
@@ -356,6 +358,14 @@ pub fn run_packet<E: TouchEngine>(
         *net_drop = lost.min(0);
     }
 
+    if let Some(lag) = &ctx.lag {
+        let msec: u32 = cmds[..numcmds]
+            .iter()
+            .map(|c| u32::from(decode(c).msec))
+            .sum();
+        state.clock.screen.packet(lag, f64::from(msec) / 1000.0);
+    }
+
     // The most recent command is at index 0, so the oldest new one runs first, with seed
     // `incoming_sequence - i`.
     for i in (0..numcmds).rev() {
@@ -509,13 +519,20 @@ fn run_cmd<E: TouchEngine>(
     num: usize,
 ) -> Result<(), Dropped> {
     let cmd = decode(img);
+    let mut ctx = *ctx;
+    if let Some(lag) = &mut ctx.lag {
+        let latency = clock.screen.command(lag, f64::from(cmd.msec) / 1000.0);
+        if eng.edicts().studio.draws() {
+            lag.latency = latency;
+        }
+    }
     if clock.ignores(cmd.msec, ctx.realtime) {
         return Ok(());
     }
     if from_net && !eng.check_cmd(num, cmd.msec, lerp_msec(img))? {
         return Ok(());
     }
-    run_half(cmd, seed, clock, stuck, ctx, eng, num);
+    run_half(cmd, seed, clock, stuck, &ctx, eng, num);
     Ok(())
 }
 

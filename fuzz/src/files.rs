@@ -11,7 +11,7 @@ use gs_nav::{PlaceNames, Vec3};
 use gs_proto::bits::{BitReader, BitWriter, SizeBuf, PAD};
 use gs_proto::delta::{self as deltas, layout, lst, Delta, DESC_IMAGE};
 use gs_proto::delta::{DT_BYTE, DT_INTEGER, DT_SHORT, DT_STRING};
-use gs_studio::{Model, Pose, Stance};
+use gs_studio::{Drawn, LastSequence, Model, Pose, Stance};
 
 use super::{cvars, take, Folder, DELTA_LST};
 
@@ -29,8 +29,18 @@ pub fn mdl(data: &[u8]) -> bool {
     let mut stance = Stance::default();
     let (mut bones, mut hulls, mut again) = (Vec::new(), Vec::new(), Vec::new());
     for sequence in (-1..9).chain([i32::MAX]) {
+        let frame = float(&mut tail);
+        // Every other pose is as a client draws it, and reuses the frame.
+        let drawn = (sequence % 2 != 0).then_some(Drawn {
+            gaitframe: frame,
+            last: Some(LastSequence {
+                sequence: sequence.saturating_sub(1),
+                frame,
+                weight: frame,
+            }),
+        });
         let pose = Pose {
-            frame: float(&mut tail),
+            frame,
             sequence,
             angles: std::array::from_fn(|_| float(&mut tail)),
             origin: [8.0, -8.0, 0.5],
@@ -40,6 +50,7 @@ pub fn mdl(data: &[u8]) -> bool {
             pitch: float(&mut tail),
             gaitsequence: 8 - sequence.min(8),
             gaityaw: None,
+            drawn,
         };
         if model.bone_transforms_into(&pose, &mut bones).is_ok() {
             assert_eq!(bones.len(), model.num_bones());

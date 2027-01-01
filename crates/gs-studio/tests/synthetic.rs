@@ -6,7 +6,9 @@ mod common;
 use common::zero_pose;
 use gs_bsp::Trace;
 use gs_studio::testmodel::{tiny_mdl, HitboxSpec, ModelBuilder};
-use gs_studio::{player_blend, BoneMatrix, Hull, Model, Pose, SeqDesc, Stance, StudioError};
+use gs_studio::{
+    player_blend, BoneMatrix, Drawn, Hull, LastSequence, Model, Pose, SeqDesc, Stance, StudioError,
+};
 
 fn close(a: f32, b: f32, tol: f32) -> bool {
     (a - b).abs() <= tol
@@ -516,4 +518,45 @@ fn a_sequence_is_labelled_in_any_case_and_only_by_its_whole_label() {
     // A label that is not UTF-8 counts as empty.
     seq.label[0] = 0xff;
     assert!(seq.is_labelled("") && !seq.is_labelled("im_1"));
+}
+
+/// A player as the game client draws it: the legs take the gait sequence at its own frame, also
+/// in a sequence without nine blends, and the rest blends with the sequence before.
+#[test]
+fn a_drawn_player_moves_its_legs_and_blends_from_its_last_sequence() {
+    let build = |bone| {
+        let b = ModelBuilder::new()
+            .bone(bone, None)
+            .sequence(seq_with("gait", 5, 1, 0.0, 0.0))
+            .sequence(seq_with("reload", 5, 1, 0.0, 0.0))
+            .x_track(&[0, 10, 20, 30, 40]);
+        Model::parse(&b.build()).expect("parse")
+    };
+    let x = |model: &Model, drawn| {
+        let pose = Pose {
+            sequence: 1,
+            drawn,
+            ..zero_pose()
+        };
+        let mut bones = Vec::new();
+        model
+            .bone_transforms_into(&pose, &mut bones)
+            .expect("bones");
+        bones[0][0][3]
+    };
+    let at = |gaitframe, last| Some(Drawn { gaitframe, last });
+    let last = Some(LastSequence {
+        sequence: 0,
+        frame: 128.0,
+        weight: 0.25,
+    });
+    let legs = build("Bip01 Pelvis");
+    assert_eq!(x(&legs, None), 0.0);
+    assert_eq!(x(&legs, at(2.5, None)), 25.0);
+    assert_eq!(x(&legs, at(2.5, last)), 25.0);
+    // Past the last frame, the client takes the first.
+    assert_eq!(x(&legs, at(4.5, None)), 0.0);
+    let body = build("Bip01 Spine");
+    assert_eq!(x(&body, at(2.5, None)), 0.0);
+    assert_eq!(x(&body, at(2.5, last)), 5.0);
 }

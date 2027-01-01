@@ -66,6 +66,7 @@ fn pose(f: &HashMap<&str, &str>) -> Pose {
         pitch: 0.0,
         gaitsequence: 1,
         gaityaw: None,
+        drawn: None,
     };
     if f["player"] == "0" {
         return pose;

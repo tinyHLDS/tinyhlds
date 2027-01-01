@@ -71,6 +71,7 @@ fn set_entity(edicts: &mut EdictTable, record: &str) -> ([f32; 3], [f32; 3]) {
             pitch: float("pitch"),
             gaitsequence: f["gaitsequence"].parse().expect("gait sequence"),
             gaityaw: float("gaityaw"),
+            gaitframe: 0.0,
         };
         edicts.studio.set_blend(1, blend);
     }

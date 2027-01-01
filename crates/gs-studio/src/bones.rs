@@ -50,6 +50,30 @@ pub struct Pose {
     pub gaitsequence: i32,
     /// A player's gait yaw, which replaces `angles[1]` for the root transform.
     pub gaityaw: Option<f32>,
+    /// Set to pose a player as the game client draws it. None poses it as the original
+    /// server does: the gait sequence stays at its first frame and moves only the legs of
+    /// nine-way sequences.
+    pub drawn: Option<Drawn>,
+}
+
+/// What the game client draws of a player beyond the original server's pose. The legs take the
+/// gait sequence in every sequence that has a gait, also in one that is not nine-way (a reload).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Drawn {
+    /// The frame of the gait sequence, from 0 up to its number of frames.
+    pub gaitframe: f32,
+    /// The sequence before this one, while the two blend.
+    pub last: Option<LastSequence>,
+}
+
+/// The sequence that a player comes from. The pose moves from it to the new one in 0.2 s.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LastSequence {
+    pub sequence: i32,
+    /// The frame it stopped at, in the unit of `Pose::frame`.
+    pub frame: f32,
+    /// How much of it is left, 0..=1.
+    pub weight: f32,
 }
 
 const STUDIO_X: i32 = 0x0001;
@@ -112,6 +136,7 @@ struct Inputs {
     gaitsequence: i32,
     controller: [u8; 4],
     blending: [u8; 2],
+    drawn: Option<Drawn>,
     bones: BoneSet,
 }
 
@@ -162,6 +187,7 @@ impl Model {
             gaitsequence: pose.gaitsequence,
             controller: pose.controller,
             blending: pose.blending,
+            drawn: pose.drawn,
             bones: wanted,
         };
         if stance.inputs == Some(inputs) {
@@ -176,48 +202,49 @@ impl Model {
         let sequence = clamp_index(pose.sequence, nseq);
         let seq = &self.seqs[sequence];
         let adj = self.bone_adj(pose.controller);
-        let (frame, s) = estimate_frame(seq.numframes, pose.frame)?;
-        let near = self.data.block(get_anim(seq));
-        let clip = |anim: usize| Clip {
-            anim,
-            near,
-            frame,
-            s,
-        };
-
-        let mix = if seq.numblends == NUM_BLENDING {
-            let (blends, s_yaw, t_pitch) = nine_way(pose.yaw, pose.pitch);
-            let clips = blends.map(|index| clip(self.lookup_animation(seq, index)));
-            Mix::Four(clips, s_yaw, t_pitch)
-        } else if seq.numblends > 1 {
-            let b = (f64::from(pose.blending[0]) / 255.0) as f32;
-            Mix::Two([get_anim(seq), self.blend_anim(seq, 1)].map(clip), b)
-        } else {
-            Mix::One(clip(get_anim(seq)))
+        let mix = self.sequence_mix(seq, pose.frame, pose)?;
+        let last = match pose.drawn.and_then(|d| d.last) {
+            Some(last) => {
+                let seq = &self.seqs[clamp_index(last.sequence, nseq)];
+                Some((self.sequence_mix(seq, last.frame, pose)?, last.weight))
+            }
+            None => None,
         };
 
         // The lower body of a player takes the gait sequence.
         let sequence_no = sequence as i32;
-        let has_gait = seq.numblends == NUM_BLENDING
+        let has_gait = (seq.numblends == NUM_BLENDING || pose.drawn.is_some())
             && sequence_no < ANIM_FIRST_DEATH_SEQUENCE
             && sequence_no != ANIM_SWIM_1
             && sequence_no != ANIM_SWIM_2;
-        let gait = get_anim(&self.seqs[clamp_index(pose.gaitsequence, nseq)]);
+        let gait = &self.seqs[clamp_index(pose.gaitsequence, nseq)];
+        let gaitframe = pose.drawn.map_or(0.0, |d| d.gaitframe);
+        // The client takes the first frame for one past the last.
+        let gaitframe = if gaitframe > (gait.numframes - 1) as f32 {
+            0.0
+        } else {
+            gaitframe.max(0.0)
+        };
         let gait = Mix::One(Clip {
-            anim: gait,
-            near: self.data.block(gait),
-            frame: 0,
-            s: 0.0,
+            anim: get_anim(gait),
+            near: self.data.block(get_anim(gait)),
+            frame: gaitframe as usize,
+            s: gaitframe.fract(),
         });
         let gait_bones = if has_gait { self.lower_body } else { 0 };
 
         for (j, bone) in self.wanted_bones(wanted) {
-            let mix = if gait_bones & bone_bit(j) == 0 {
-                &mix
+            let motion = if gait_bones & bone_bit(j) != 0 {
+                self.mixed(j, bone, &gait, &adj)?
             } else {
-                &gait
+                let motion = self.mixed(j, bone, &mix, &adj)?;
+                match &last {
+                    Some((last, weight)) => {
+                        motion.slerp(&self.mixed(j, bone, last, &adj)?, *weight)
+                    }
+                    None => motion,
+                }
             };
-            let motion = self.mixed(j, bone, mix, &adj)?;
             let mut bm = quaternion_matrix(motion.q);
             for (r, row) in bm.iter_mut().enumerate() {
                 row[3] = motion.pos[r];
@@ -226,6 +253,29 @@ impl Model {
         }
         stance.inputs = Some(inputs);
         Ok(())
+    }
+
+    /// The animations of `seq` at `frame`, with the blends of `pose`.
+    fn sequence_mix(&self, seq: &SeqDesc, frame: f32, pose: &Pose) -> Result<Mix<'_>, StudioError> {
+        let (frame, s) = estimate_frame(seq.numframes, frame)?;
+        let near = self.data.block(get_anim(seq));
+        let clip = |anim: usize| Clip {
+            anim,
+            near,
+            frame,
+            s,
+        };
+
+        Ok(if seq.numblends == NUM_BLENDING {
+            let (blends, s_yaw, t_pitch) = nine_way(pose.yaw, pose.pitch);
+            let clips = blends.map(|index| clip(self.lookup_animation(seq, index)));
+            Mix::Four(clips, s_yaw, t_pitch)
+        } else if seq.numblends > 1 {
+            let b = (f64::from(pose.blending[0]) / 255.0) as f32;
+            Mix::Two([get_anim(seq), self.blend_anim(seq, 1)].map(clip), b)
+        } else {
+            Mix::One(clip(get_anim(seq)))
+        })
     }
 
     fn wanted_bones(&self, wanted: BoneSet) -> impl Iterator<Item = (usize, &Bone)> {

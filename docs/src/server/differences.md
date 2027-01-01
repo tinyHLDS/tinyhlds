@@ -21,6 +21,9 @@ game rules. These are the differences that you can notice.
 - **Chat is plain text.** A `#` or `%` that a player types is shown in its wide form, so it
   cannot turn into another text on the screens of the others. Invisible characters at the ends go,
   and a long line never ends inside a letter. `sv_safe_chat 0` brings the original back.
+- **Shots hit what the shooter sees.** The original moves a target back to where the shooter saw it,
+  but with still legs and its present animation. Here the legs, the animation and the place are
+  those of the shooter's screen. `sv_drawn_hitboxes 0` brings the original back.
 - **The server log is complete after a crash.** The original loses its last lines.
 
 ## With some settings
