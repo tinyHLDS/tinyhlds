@@ -837,6 +837,12 @@ pub(crate) fn set_size(
 ) -> Result<bool, BackwardsBounds> {
     if let Some(ed) = edict_mut(edicts, e) {
         set_min_max_size(&mut ed.v, min, max)?;
+        if let Some(slot) = usize::from(e)
+            .checked_sub(1)
+            .filter(|&s| s < crate::unlag::MAX_CLIENTS)
+        {
+            edicts.rewound_boxes.set(slot, false);
+        }
         if let Some(bsp) = world {
             return Ok(link_edict(usize::from(e), edicts, bsp));
         }

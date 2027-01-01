@@ -110,6 +110,8 @@ pub struct EdictTable {
     /// The pairs of objects that pass through each other (`EngineApi::set_collide`), the
     /// lower number first. Empty unless a script filled it.
     pub(crate) no_collide: std::collections::BTreeSet<(u16, u16)>,
+    /// The players that have the box of the rewind now (unlag.rs). `set_size` ends it.
+    pub(crate) rewound_boxes: crate::unlag::Slots,
 }
 
 /// The pairs a script can list at once.
@@ -185,6 +187,7 @@ impl EdictTable {
             physents: PhysentBuffers::default(),
             world_notices: Arc::new(Mutex::new(WorldNotices::new(max_edicts))),
             no_collide: Default::default(),
+            rewound_boxes: Default::default(),
         }
     }
 

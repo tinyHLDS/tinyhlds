@@ -524,6 +524,7 @@ fn run_cmd<E: TouchEngine>(
         let latency = clock.screen.command(lag, f64::from(cmd.msec) / 1000.0);
         if eng.edicts().studio.draws() {
             lag.latency = latency;
+            lag.acked = clock.screen.newest(lag);
         }
     }
     if clock.ignores(cmd.msec, ctx.realtime) {

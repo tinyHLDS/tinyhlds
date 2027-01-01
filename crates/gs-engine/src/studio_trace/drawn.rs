@@ -85,6 +85,11 @@ impl StudioState {
         self.pictures.on
     }
 
+    #[cfg(test)]
+    pub(crate) fn pose_as_drawn(&mut self) {
+        self.pictures.on = true;
+    }
+
     /// Poses the players as `view` shows them, until `stop_showing`.
     pub(crate) fn show(&mut self, view: &View<'_>) {
         let clients = &mut self.pictures.clients;

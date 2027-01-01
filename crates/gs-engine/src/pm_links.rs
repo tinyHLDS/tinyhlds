@@ -145,6 +145,17 @@ impl Walk<'_, '_> {
             .true_min_max(cl, e.checked_sub(1)?, self.maxclients())
     }
 
+    /// The `mins` and `maxs` of the client edict `e` before the rewind, when it has those of the
+    /// rewind now.
+    fn true_box(&self, e: usize) -> Option<[[f32; 3]; 2]> {
+        if !self.edicts.rewound_boxes.has(e.checked_sub(1)?) {
+            return None;
+        }
+        let cl = self.lag?;
+        self.unlag
+            .true_box(cl, e.checked_sub(1)?, self.maxclients())
+    }
+
     fn collidable(&self, e: usize) -> bool {
         let edict = &self.edicts.edicts[e];
         let v = &edict.v;
@@ -212,7 +223,8 @@ impl Walk<'_, '_> {
         let (mins, maxs) = if model.is_some() || studio {
             ([0.0; 3], [0.0; 3])
         } else {
-            (v.mins, v.maxs)
+            let [mins, maxs] = self.true_box(e).unwrap_or([v.mins, v.maxs]);
+            (mins, maxs)
         };
 
         Some(Physent {

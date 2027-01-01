@@ -4,7 +4,7 @@
 
 use gs_bsp::x87::F80;
 use gs_bsp::Bsp;
-use gs_hooks::surface::{CvarRef, EntityState};
+use gs_hooks::surface::{CvarRef, EntVars, EntityState};
 
 use crate::cvars::Cvars;
 use crate::edict::EdictTable;
@@ -111,7 +111,8 @@ pub trait SentFrames {
 }
 
 /// sv_adjusted_positions_t, one per player slot: where the other players were before the rewind
-/// (`oldorg`, `oldabsmin`, `oldabsmax`) and where the rewind put them.
+/// (`oldorg`, `oldabsmin`, `oldabsmax`) and where the rewind put them. `sv_drawn_hitboxes` rewinds
+/// the box (`mins`, `maxs`) too: that of a player who crouched or stood up in between.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct AdjustedPosition {
     pub active: bool,
@@ -124,6 +125,8 @@ pub struct AdjustedPosition {
     pub neworg: [f32; 3],
     pub initial_correction_org: [f32; 3],
     pub temp_org: [f32; 3],
+    pub oldbox: [[f32; 3]; 2],
+    pub newbox: [[f32; 3]; 2],
 }
 
 /// The time on a client's screen, for `sv_drawn_hitboxes`. `LagInput::latency` stays the same until
@@ -140,28 +143,51 @@ pub(crate) struct ScreenClock {
     /// How much longer than its commands the client's time is, less 1: a command has whole
     /// milliseconds, rounded down.
     longer: f64,
+    /// The latency of the last command, and the most that those of this packet can have.
+    latency: f32,
+    most: f32,
 }
+
+/// The pings of the original can differ by this much before it stops moving the targets back. So
+/// one packet makes the latency at most this much longer: a client can hold its commands back.
+const MAX_RISE: f32 = 0.2;
 
 impl ScreenClock {
     /// A packet with `seconds` of new commands came. When it is the first after an update, the
     /// client drew that update during these commands.
     pub fn packet(&mut self, cl: &LagInput<'_>, seconds: f64) {
+        self.most = self.latency + MAX_RISE;
         let sent = cl.frames.frame(cl.acked).senttime;
-        if cl.acked == self.acked || sent == 0.0 {
+        if self.newest(cl) == self.acked || sent == 0.0 {
             return;
         }
         self.acked = cl.acked;
         let since = std::mem::take(&mut self.since);
         // With more than one update in these commands, this one came with the last of them.
         let drawn = seconds.min(cl.next_messageinterval) / 2.0;
-        let off = sent + drawn - seconds * (1.0 + self.longer) - self.time;
-        if off.abs() > 0.1 || seconds == 0.0 {
+        let mut off = sent + drawn - seconds * (1.0 + self.longer) - self.time;
+        if self.time != 0.0 {
+            // A client could hold its acks back to get a long rewind for one shot.
+            off = off.max(-0.1);
+        }
+        if off.abs() >= 0.1 || seconds == 0.0 {
             self.time += off;
             return;
         }
         // One update can be late, so the clock takes a part of the difference.
         self.time += off / 4.0;
         self.longer = (self.longer + off / since.max(0.001) / 64.0).clamp(0.0, 1.0);
+    }
+
+    /// The newest update that the client has had. Only a changed client acks an older one, or one
+    /// that was never sent.
+    pub fn newest(&self, cl: &LagInput<'_>) -> u32 {
+        let older = (self.acked.wrapping_sub(cl.acked) as i32) > 0;
+        let never_sent = (cl.outgoing_sequence.wrapping_sub(cl.acked) as i32) <= 0;
+        if self.time != 0.0 && older || never_sent {
+            return self.acked;
+        }
+        cl.acked
     }
 
     /// A command of `seconds` runs. Returns the latency to its screen.
@@ -175,7 +201,8 @@ impl ScreenClock {
             // That update is no longer known.
             return cl.latency;
         }
-        (cl.realtime - self.time) as f32
+        self.latency = ((cl.realtime - self.time) as f32).min(self.most);
+        self.latency
     }
 }
 
@@ -372,16 +399,24 @@ pub fn calc_unlag_fraction(older: &SentFrame<'_>, newer: &SentFrame<'_>, targett
 }
 
 /// The newest entities that the client had. With a latency over the limit, these are the ones it
-/// would have had at the limit, as its targets are only moved back that far.
+/// would have had at the limit, as its targets are only moved back that far. The same when it has
+/// acked nothing for a while.
 fn latest_entities<'a>(cl: &LagInput<'a>, latency: f32) -> &'a [EntityState] {
-    if latency == cl.latency {
-        return cl.frames.frame(cl.acked).entities;
-    }
     let seen = cl.realtime - f64::from(latency);
+    let acked = cl.frames.frame(cl.acked);
+    if latency == cl.latency && seen - acked.senttime < 0.2 {
+        return acked.entities;
+    }
     (1..=cl.frames.backup() as u32)
         .map(|i| cl.frames.frame(cl.outgoing_sequence.wrapping_sub(i)))
         .find(|frame| frame.senttime <= seen)
         .map_or(&[], |frame| frame.entities)
+}
+
+fn set_box(v: &mut EntVars, [mins, maxs]: [[f32; 3]; 2]) {
+    v.mins = mins;
+    v.maxs = maxs;
+    v.size = std::array::from_fn(|i| maxs[i] - mins[i]);
 }
 
 impl Unlag {
@@ -396,6 +431,7 @@ impl Unlag {
             pos.oldorg = v.origin;
             pos.oldabsmin = v.absmin;
             pos.oldabsmax = v.absmax;
+            pos.oldbox = [v.mins, v.maxs];
             pos.active = true;
         }
     }
@@ -455,13 +491,16 @@ impl Unlag {
     }
 
     /// Moves the other players to their interpolated positions between the two frames, and
-    /// relinks each one that moved. Returns the players it has placed.
+    /// relinks each one that moved. A player in `latest` gets the box it has there, which goes
+    /// with the pose that the client draws. Returns the players it has placed.
+    #[allow(clippy::too_many_arguments)]
     fn apply_adjusted_positions(
         &mut self,
         cl: &LagInput<'_>,
         older: &SentFrame<'_>,
         newer: &SentFrame<'_>,
         frac: f32,
+        latest: &[EntityState],
         edicts: &mut EdictTable,
         bsp: &Bsp,
     ) -> Slots {
@@ -490,10 +529,19 @@ impl Unlag {
             let pos = &mut self.positions[slot];
             pos.neworg = origin;
             pos.initial_correction_org = origin;
+            pos.newbox = find_ent_in_pack(state.number, latest)
+                .map(|seen| [seen.mins, seen.maxs])
+                .filter(|[mins, maxs]| mins != maxs)
+                .unwrap_or(pos.oldbox);
 
             let num = state.number as usize;
-            if origin != edicts.edicts[num].v.origin {
-                edicts.edicts[num].v.origin = origin;
+            if origin != pos.oldorg || pos.newbox != pos.oldbox {
+                let v = &mut edicts.edicts[num].v;
+                v.origin = origin;
+                if pos.newbox != pos.oldbox {
+                    set_box(v, pos.newbox);
+                    edicts.rewound_boxes.set(slot, true);
+                }
                 link_edict(num, edicts, bsp);
                 self.positions[slot].needrelink = true;
             }
@@ -514,6 +562,7 @@ impl Unlag {
         let maxclients = edicts.max_clients.min(MAX_CLIENTS);
         self.positions = [AdjustedPosition::default(); MAX_CLIENTS];
         self.nofind = true;
+        edicts.rewound_boxes = Slots::default();
 
         if !is_lag_compensation_active(cl, maxclients) {
             return;
@@ -533,8 +582,14 @@ impl Unlag {
             Some(newer) => (newer, calc_unlag_fraction(&older, &newer, targettime)),
             None => (older, 0.0),
         };
-        let placed = self.apply_adjusted_positions(cl, &older, &newer, frac, edicts, bsp);
-        if edicts.studio.draws() {
+        let draws = edicts.studio.draws();
+        let latest = if draws {
+            latest_entities(cl, latency)
+        } else {
+            &[]
+        };
+        let placed = self.apply_adjusted_positions(cl, &older, &newer, frac, latest, edicts, bsp);
+        if draws {
             edicts.studio.show(&View {
                 viewer: cl.slot,
                 time: cl.time - f64::from(latency),
@@ -542,7 +597,7 @@ impl Unlag {
                 older,
                 newer,
                 frac,
-                latest: latest_entities(cl, latency),
+                latest,
             });
         }
     }
@@ -561,21 +616,33 @@ impl Unlag {
             return;
         }
 
+        let rewound = edicts.rewound_boxes;
         for (i, &pos) in self.positions.iter().enumerate().take(maxclients) {
             if i == cl.slot || !cl.slots_active.has(i) {
                 continue;
             }
-            if pos.neworg == pos.oldorg || !pos.needrelink {
+            let moved = pos.neworg != pos.oldorg;
+            let resized = pos.newbox != pos.oldbox;
+            if !(moved || resized) || !pos.needrelink {
                 continue;
             }
             if !pos.active {
                 continue;
             }
 
-            // Skip the players the game module has moved in the meantime.
+            // Skip the players the game module has moved in the meantime, and the boxes it has
+            // changed.
             let num = i + 1;
-            if pos.initial_correction_org == edicts.edicts[num].v.origin {
-                edicts.edicts[num].v.origin = pos.oldorg;
+            let v = &mut edicts.edicts[num].v;
+            let move_back = moved && pos.initial_correction_org == v.origin;
+            let size_back = rewound.has(i) && pos.newbox == [v.mins, v.maxs];
+            if move_back {
+                v.origin = pos.oldorg;
+            }
+            if size_back {
+                set_box(v, pos.oldbox);
+            }
+            if move_back || size_back {
                 link_edict(num, edicts, bsp);
             }
         }
@@ -624,6 +691,18 @@ impl Unlag {
     ) -> Option<([f32; 3], [f32; 3])> {
         self.moved_position(cl, player, maxclients)
             .map(|pos| (pos.oldabsmin, pos.oldabsmax))
+    }
+
+    /// The `mins` and `maxs` a player had before the rewind, if the rewind changed them.
+    pub fn true_box(
+        &self,
+        cl: &LagInput<'_>,
+        player: usize,
+        maxclients: usize,
+    ) -> Option<[[f32; 3]; 2]> {
+        self.moved_position(cl, player, maxclients)
+            .filter(|pos| pos.newbox != pos.oldbox)
+            .map(|pos| pos.oldbox)
     }
 }
 
@@ -727,6 +806,7 @@ mod tests {
             let cl = LagInput {
                 acked,
                 realtime,
+                outgoing_sequence: 15,
                 next_messageinterval: 0.03,
                 ..shooter(&frames, &[true; 2], LagCvars::default(), true)
             };
@@ -748,6 +828,134 @@ mod tests {
         near(run(13, 5.2, 0, 1, 0.01), 5.15);
         // The commands of a frozen player have no time.
         near(run(14, 5.2, 0, 1, 0.0), 5.03);
+    }
+
+    /// A client with 100 pictures and 33 updates a second, 25 ms away each way. Command `i` comes
+    /// `late(i)` seconds late and acks the update that came `held(i)` before the newest. Gives for
+    /// each command the real age of its picture, the original's latency and that of the clock.
+    fn latencies(late: impl Fn(u32) -> f64, held: impl Fn(u32) -> u32) -> Vec<[f32; 3]> {
+        let mut frames = Frames(
+            (1..=400)
+                .map(|s| (s, f64::from(s) * 0.03, -1.0, vec![]))
+                .collect(),
+        );
+        let mut clock = ScreenClock::default();
+        let (mut acked, mut arrived) = (0, 0.0f64);
+        let mut out = Vec::new();
+        for i in 100..1000 {
+            let drawn = f64::from(i) * 0.01;
+            // Packets come in order.
+            arrived = arrived.max(drawn + 0.05 + late(i));
+            let newest = ((drawn + 1e-9) / 0.03) as u32 - held(i);
+            if newest != acked {
+                acked = newest;
+                let frame = &mut frames.0[acked as usize - 1];
+                frame.2 = (arrived - frame.1) as f32;
+            }
+            let latency = compute_latency(&frames, acked, 1.0);
+            let slots = [true, true];
+            let cl = LagInput {
+                latency,
+                next_messageinterval: 0.03,
+                realtime: arrived,
+                outgoing_sequence: (arrived / 0.03) as u32 + 1,
+                acked,
+                ..shooter(&frames, &slots, LagCvars::default(), true)
+            };
+            clock.packet(&cl, 0.01);
+            out.push([(arrived - drawn) as f32, latency, clock.command(&cl, 0.01)]);
+        }
+        out.split_off(100)
+    }
+
+    /// The original gives up the correction for four updates when one packet is late. The clock
+    /// of `sv_drawn_hitboxes` does not use the pings.
+    #[test]
+    fn a_late_packet_does_not_end_the_correction() {
+        let spikes = |i: u32| if i.is_multiple_of(50) { 0.25 } else { 0.0 };
+        let got = latencies(spikes, |_| 0);
+        let without = got.iter().filter(|l| l[1] == 0.0).count();
+        let off: Vec<f32> = got.iter().map(|l| (l[2] - l[0]).abs()).collect();
+        let worst = off.iter().copied().fold(0.0, f32::max);
+        let far = off.iter().filter(|&&o| o > 0.02).count();
+        eprintln!("no correction for {without} of 800, clock off for {far}, at most {worst}");
+        assert!(without > got.len() / 10);
+        // The first command after each of the 16 gaps of 0.25 s, for the 0.05 s over `MAX_RISE`.
+        assert!(far <= 16 && worst < 0.06, "{far}, {worst}");
+    }
+
+    /// A client that chooses which update it acks is not moved back further than one whose ping is
+    /// always as high, and only in steps. `sv_maxunlag` limits all of them.
+    #[test]
+    fn a_client_cannot_choose_its_rewind() {
+        let most = |got: &[[f32; 3]]| got.iter().map(|l| l[2]).fold(0.0, f32::max);
+        // The most that the latency of the next command is longer.
+        let step = |got: &[[f32; 3]]| {
+            let steps = got.windows(2).map(|l| l[1][2] - l[0][2]);
+            steps.fold(0.0, f32::max)
+        };
+        let honest = most(&latencies(|_| 0.0, |_| 0));
+        let steady = most(&latencies(|_| 0.0, |_| 15));
+        // One old ack for one shot.
+        for back in [1, 6, 10, 15] {
+            let held = |i: u32| if i.is_multiple_of(50) { back } else { 0 };
+            let got = most(&latencies(|_| 0.0, held));
+            assert!(got <= honest + 0.01, "{back}: {got}, {honest}");
+        }
+        for every in [2, 7, 30, 90] {
+            let held = |i: u32| if (i / every).is_multiple_of(2) { 15 } else { 0 };
+            let got = latencies(|_| 0.0, held);
+            assert!(most(&got) <= steady + 0.015, "{every}: {}", most(&got));
+            assert!(step(&got) <= 0.101, "{every}: {}", step(&got));
+        }
+        // No new ack for 0.45 s, then one update further for one shot.
+        let held = |i: u32| {
+            let newest = |i: u32| i / 3;
+            let since = i % 100;
+            match since {
+                0..45 => newest(i) - newest(i - since),
+                45 => newest(i) - newest(i - since) - 1,
+                _ => 0,
+            }
+        };
+        let got = latencies(|_| 0.0, held);
+        assert!(step(&got) <= 0.101, "{}", step(&got));
+
+        // A client that acks an update that was never sent, and one that is silent for 0.45 s.
+        let sent = (1..=64).map(|s| (s, f64::from(s) * 0.03, 0.05, vec![]));
+        let frames = Frames(sent.chain([(1000, 0.3, 0.05, vec![])]).collect());
+        for (wrong_ack, silent) in [(true, 0.0), (false, 0.45)] {
+            let mut clock = ScreenClock::default();
+            let mut out = Vec::new();
+            for i in 20..140 {
+                let gap = if i >= 80 { silent } else { 0.0 };
+                let realtime = f64::from(i) * 0.01 + gap;
+                let acked = match i {
+                    80 if wrong_ack => 1000,
+                    80 => 25,
+                    _ => ((realtime - 0.05) / 0.03) as u32,
+                };
+                let cl = LagInput {
+                    realtime,
+                    acked,
+                    outgoing_sequence: (realtime / 0.03) as u32 + 1,
+                    next_messageinterval: 0.03,
+                    ..shooter(&frames, &[true; 2], LagCvars::default(), true)
+                };
+                clock.packet(&cl, 0.01);
+                out.push([0.0, 0.0, clock.command(&cl, 0.01)]);
+                assert!(clock.newest(&cl) < cl.outgoing_sequence);
+            }
+            assert!(step(&out) <= 0.201, "{silent}: {}", step(&out));
+            let end = out.last().expect("a command")[2];
+            assert!(end < 0.07, "{wrong_ack}: {end}");
+        }
+
+        let frames = two_frames(0.0, 100.0);
+        let slots = [true, true];
+        let mut cl = shooter(&frames, &slots, LagCvars::default(), true);
+        cl.latency = 9.0;
+        assert_eq!(unlag_times(&cl, &mut Cvars::new()).1, 0.5);
     }
 
     /// The target is rewound to the position SV_CalcUnlagFraction gives between the two frames, and
@@ -794,6 +1002,78 @@ mod tests {
             edicts.edicts[2].v.origin, true_origin,
             "back at the true origin"
         );
+    }
+
+    /// The box goes back with the place, and only with `sv_drawn_hitboxes`. The movement of the
+    /// shooter keeps the true one, and a box that the game changes in the command stays.
+    #[test]
+    fn a_target_that_has_crouched_since_has_its_standing_box() {
+        const STAND: [[f32; 3]; 2] = [[-16.0, -16.0, -36.0], [16.0, 16.0, 36.0]];
+        const DUCK: [[f32; 3]; 2] = [[-16.0, -16.0, -18.0], [16.0, 16.0, 32.0]];
+        const DEAD: [[f32; 3]; 2] = [[-1.0; 3], [1.0; 3]];
+        let bsp = testroom();
+        let mut cvars = Cvars::new();
+        let mut frames = two_frames(0.0, 0.0);
+        for frame in &mut frames.0 {
+            for state in &mut frame.3 {
+                [state.mins, state.maxs] = STAND;
+            }
+        }
+        let slots = [true, true];
+        let cl = shooter(&frames, &slots, LagCvars::default(), true);
+        // One that crouched on the spot, and one that fell 18 units with it.
+        for z in [0.0, -18.0] {
+            let origin = [0.0, 0.0, z];
+            let mut edicts = table(&bsp, origin);
+            set_box(&mut edicts.edicts[2].v, DUCK);
+            link_edict(2, &mut edicts, &bsp);
+            let look = |t: &EdictTable| {
+                let v = &t.edicts[2].v;
+                ([v.mins, v.maxs], v.size[2], v.absmin[2], v.absmax[2])
+            };
+            let before = look(&edicts);
+            assert_eq!(before, (DUCK, 50.0, z - 19.0, z + 33.0));
+            let mut unlag = Unlag::default();
+
+            unlag.setup_move(&cl, &mut edicts, &mut cvars, &bsp);
+            assert_eq!(look(&edicts).0, DUCK, "the original");
+            unlag.restore_move(&cl, &mut edicts, &bsp);
+            assert_eq!(look(&edicts), before);
+
+            edicts.studio.pose_as_drawn();
+            unlag.setup_move(&cl, &mut edicts, &mut cvars, &bsp);
+            assert_eq!(look(&edicts), (STAND, 72.0, -37.0, 37.0));
+            assert_eq!(unlag.true_box(&cl, 1, 2), Some(DUCK));
+            unlag.restore_move(&cl, &mut edicts, &bsp);
+            assert_eq!(look(&edicts), before);
+            assert_eq!(edicts.edicts[2].v.origin, origin);
+
+            unlag.setup_move(&cl, &mut edicts, &mut cvars, &bsp);
+            set_box(&mut edicts.edicts[2].v, DEAD);
+            link_edict(2, &mut edicts, &bsp);
+            unlag.restore_move(&cl, &mut edicts, &bsp);
+            assert_eq!(look(&edicts), (DEAD, 2.0, z - 2.0, z + 2.0));
+
+            // After a long time without a new ack, the box is that of the time on the screen.
+            let mut held = LagInput { acked: 10, ..cl };
+            assert!(std::ptr::eq(
+                latest_entities(&held, held.latency),
+                frames.frame(10).entities
+            ));
+            held.realtime += 0.5;
+            assert!(std::ptr::eq(
+                latest_entities(&held, held.latency),
+                frames.frame(11).entities
+            ));
+
+            // A respawn sets the box that the rewind has set too.
+            set_box(&mut edicts.edicts[2].v, DUCK);
+            link_edict(2, &mut edicts, &bsp);
+            unlag.setup_move(&cl, &mut edicts, &mut cvars, &bsp);
+            crate::spawn::set_size(&mut edicts, Some(&bsp), 2, STAND[0], STAND[1]).unwrap();
+            unlag.restore_move(&cl, &mut edicts, &bsp);
+            assert_eq!(look(&edicts).0, STAND);
+        }
     }
 
     /// sv_unlag 0 and cl_lc 0 both leave every player where it is. The original:
