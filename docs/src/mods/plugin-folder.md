@@ -8,6 +8,7 @@ A server makes `<game>/addons/th` on its first start. A folder in
       configs/th.toml                the size and the age of the logs
       configs/plugins.toml           which plugins run, on which maps
       configs/cvars.toml             server settings, applied after server.cfg
+      configs/resources.toml         where custom models, sounds and maps are
       configs/plugins/zombie.toml    the plugin's settings, written on its first run
       configs/maps/de_dust2.toml     for one map: [zombie] settings and [cvars]
       configs/maps/prefix_zm.toml    the same for all maps that start with zm_

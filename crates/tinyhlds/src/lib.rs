@@ -686,6 +686,9 @@ impl Boot {
         if let Some(edicts) = hlds.num_edicts {
             fs.raise_edicts(edicts);
         }
+        for error in fs.custom_errors() {
+            log(Level::Error, &format!("tinyhlds: resources.toml: {error}"));
+        }
         let mut server = Server::with_parts(
             Game::default(),
             GameHooks::default(),

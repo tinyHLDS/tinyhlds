@@ -16408,6 +16408,27 @@ mod tests {
         assert!(got == bytes);
     }
 
+    /// The folder of `resources.toml` beside the game folder goes first, also for players.
+    #[test]
+    fn a_download_comes_from_the_custom_folder_first() {
+        let base = download_dir("custom");
+        let client_dir = download_dir("custom-client");
+        for folder in ["cstrike", "cstrike_custom"] {
+            std::fs::create_dir_all(base.join(folder).join("maps")).expect("maps folder");
+        }
+        let bytes = download_bytes();
+        std::fs::write(base.join("cstrike_custom/maps/test.bsp"), &bytes).expect("the map");
+        std::fs::write(base.join("cstrike/maps/test.bsp"), b"another").expect("the other map");
+        dlfile_reply(
+            &[],
+            "maps/test.bsp",
+            base.join("cstrike"),
+            client_dir.clone(),
+        );
+        let got = std::fs::read(client_dir.join("maps/test.bsp")).expect("the rebuilt file");
+        assert!(got == bytes);
+    }
+
     /// With sv_allowdownload 0, a `dlfile` is refused with SV_FailDownload's message and nothing is
     /// queued. SV_BeginFileDownload_f (the allow check), refused by SV_FailDownload.
     #[test]

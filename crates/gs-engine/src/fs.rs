@@ -388,8 +388,13 @@ pub struct GameFs {
     /// The CUtlSymbol table of the pak directories. Only there from the first pak until the
     /// search path is complete.
     pak_symbols: Option<PakSymbols>,
-    /// How many of `roots` are the game's own (the path id GAME). They come first.
+    /// How many of `roots` are the game's own (the path id GAME). They come first, the folders
+    /// of `resources.toml` before the others.
     game: usize,
+    /// How many of `paths` belong to the folders of `resources.toml`. They come first.
+    custom: usize,
+    /// What is wrong in `resources.toml`, for the console.
+    custom_errors: Vec<String>,
     /// The folders of the default game, `valve` (the path id DEFAULTGAME).
     default_game: Vec<PathBuf>,
     /// The folder of the game that this one builds on, which has the path id GAME too. It comes
@@ -400,6 +405,53 @@ pub struct GameFs {
     /// The folder selected by GetWritePath(NULL), including a pack's default writable path.
     write_path: Option<PathBuf>,
     liblist: Liblist,
+}
+
+/// The settings of the folders that are searched before the game folder.
+const RESOURCES: &str = "addons/th/configs/resources.toml";
+
+/// The names in the `folders` of `resources.toml`, and what is wrong in that file. Without the
+/// file, or with a wrong one, it is `<game>_custom`.
+fn custom_folders(path: Option<PathBuf>, game: &str) -> (Vec<String>, Vec<String>) {
+    let default = || vec![format!("{game}_custom")];
+    let text = match path.map(std::fs::read_to_string) {
+        Some(Ok(text)) => text,
+        Some(Err(e)) if e.kind() != io::ErrorKind::NotFound => {
+            return (default(), vec![format!("cannot be read: {e}")]);
+        }
+        _ => return (default(), Vec::new()),
+    };
+    let table = match text.parse::<toml::Table>() {
+        Ok(table) => table,
+        Err(e) => return (default(), vec![e.message().replace('\n', " ")]),
+    };
+    let mut errors: Vec<_> = table
+        .keys()
+        .filter(|key| *key != "folders")
+        .map(|key| format!("there is no setting {key}"))
+        .collect();
+    let list = match table.get("folders") {
+        None => return (default(), errors),
+        Some(toml::Value::Array(list)) => list,
+        Some(_) => {
+            errors.push("folders must be a list of names".into());
+            return (default(), errors);
+        }
+    };
+    let mut folders = Vec::new();
+    for value in list {
+        let name = value.as_str().map(|name| name.replace("{game}", game));
+        match name {
+            Some(name) if is_folder_name(&name) => folders.push(name),
+            _ => errors.push(format!("{value} is not the name of a folder")),
+        }
+    }
+    (folders, errors)
+}
+
+/// Whether `name` is one plain folder, not a path.
+fn is_folder_name(name: &str) -> bool {
+    !matches!(name, "" | "." | "..") && !name.contains(['/', '\\', '\0']) && winname::allowed(name)
 }
 
 /// The sizes of liblist.gam that the original takes.
@@ -471,6 +523,8 @@ impl GameFs {
             paths: Vec::new(),
             pak_symbols: None,
             game: 0,
+            custom: 0,
+            custom_errors: Vec::new(),
             default_game: Vec::new(),
             fallback: None,
             game_name,
@@ -547,7 +601,34 @@ impl GameFs {
         fs.add_root(in_any_case(base.join("platform")), true, PathId::Platform);
         fs.read_liblist(base);
         fs.pak_symbols = None;
+        fs.add_custom_folders(base);
         fs
+    }
+
+    /// Puts the folders of `resources.toml` before all others. Nothing is written to them, and
+    /// liblist.gam and the settings of `addons` never come from them.
+    fn add_custom_folders(&mut self, base: &Path) {
+        let (folders, errors) = custom_folders(self.game_path(RESOURCES), &self.game_name);
+        self.custom_errors = errors;
+        let (roots, paths) = (self.roots.len(), self.paths.len());
+        for folder in folders {
+            self.add_root(
+                in_any_case(base.join(text::path(&folder))),
+                false,
+                PathId::Game,
+            );
+        }
+        let added = self.roots.len() - roots;
+        self.custom = self.paths.len() - paths;
+        self.roots.rotate_right(added);
+        self.paths.rotate_right(self.custom);
+        self.game += added;
+        self.pak_symbols = None;
+    }
+
+    /// What is wrong in `resources.toml`, a line each.
+    pub fn custom_errors(&self) -> &[String] {
+        &self.custom_errors
     }
 
     /// Adds the folder followed by `pakN.pak` in decreasing N, as AddSearchPathInternal and
@@ -878,9 +959,12 @@ impl GameFs {
     /// stops when its first name repeats. It filters each name by the path that a separate lookup
     /// resolves, rather than by the path currently being walked. `failed` gets each `maps` folder
     /// that is there and cannot be read.
-    pub fn list_maps(&self, failed: impl FnMut(&Path)) -> Vec<String> {
+    ///
+    /// The maps of the folders of `resources.toml` follow, those that are not named yet.
+    pub fn list_maps(&self, mut failed: impl FnMut(&Path)) -> Vec<String> {
+        let (custom, paths) = self.paths.split_at(self.custom);
         let mut names = Vec::new();
-        for name in self.find_in_all("maps", b"*.bsp", failed) {
+        for name in find_in_all(paths, "maps", b"*.bsp", &mut failed) {
             let name = text::of_os(&name).into_owned();
             let rel = format!("maps/{name}");
             let local = self.resolve(&rel).map(|file| file.local_path(&rel));
@@ -888,50 +972,11 @@ impl GameFs {
                 names.push(name);
             }
         }
-        names
-    }
-
-    /// The names that fit `mask` in the folder `folder` of every search path, up to where the
-    /// first name comes again. `failed` gets each folder that is there and cannot be read.
-    fn find_in_all(
-        &self,
-        folder: &str,
-        mask: &[u8],
-        mut failed: impl FnMut(&Path),
-    ) -> Vec<OsString> {
-        let mut names: Vec<OsString> = Vec::new();
-        let mut wildcard = Vec::with_capacity(folder.len() + 1 + mask.len());
-        wildcard.extend_from_slice(&folder.raw());
-        wildcard.push(b'/');
-        wildcard.extend_from_slice(mask);
-        let mut first = true;
-        for path in &self.paths {
-            let pack = matches!(path, SearchPath::Pack(_));
-            let found = match path {
-                SearchPath::Folder { root, .. } => find_in(root, folder, mask, &mut failed),
-                SearchPath::Pack(pak) => pak
-                    .entries
-                    .iter()
-                    .filter(|entry| is_wildcard_match(&wildcard, &entry.name))
-                    .map(|entry| os_name(&entry.name))
-                    .collect(),
-            };
-            for mut name in found {
-                // FindFirstHelper returns the full name for its first pak hit, while
-                // FindNextFileHelper strips every later pak hit.
-                if pack && !first {
-                    let bytes = text::of_os(&name).raw().into_owned();
-                    let bytes = bytes
-                        .rsplit(|&byte| byte == b'/')
-                        .next()
-                        .unwrap_or_default();
-                    name = os_name(bytes);
-                }
-                if names.first() == Some(&name) {
-                    return names;
-                }
-                names.push(name);
-                first = false;
+        for name in find_in_all(custom, "maps", b"*.bsp", &mut failed) {
+            let name = text::of_os(&name);
+            let name = name.rsplit('/').next().unwrap_or_default();
+            if !names.iter().any(|known| known.eq_ignore_ascii_case(name)) {
+                names.push(name.to_owned());
             }
         }
         names
@@ -941,7 +986,7 @@ impl GameFs {
     /// one that FindNextFile hands out first.
     pub fn newest_save(&self, failed: impl FnMut(&Path)) -> Option<OsString> {
         let mut newest = None;
-        for name in self.find_in_all(SAVE_FOLDER, b"*.sav", failed) {
+        for name in find_in_all(&self.paths[self.custom..], SAVE_FOLDER, b"*.sav", failed) {
             if name.eq_ignore_ascii_case("HLSave.sav") {
                 continue;
             }
@@ -1060,6 +1105,52 @@ fn os_name(bytes: &[u8]) -> OsString {
     text::path(&text::decode(bytes))
         .into_owned()
         .into_os_string()
+}
+
+/// The names that fit `mask` in the folder `folder` of every one of `paths`, up to where the
+/// first name comes again. `failed` gets each folder that is there and cannot be read.
+fn find_in_all(
+    paths: &[SearchPath],
+    folder: &str,
+    mask: &[u8],
+    mut failed: impl FnMut(&Path),
+) -> Vec<OsString> {
+    let mut names: Vec<OsString> = Vec::new();
+    let mut wildcard = Vec::with_capacity(folder.len() + 1 + mask.len());
+    wildcard.extend_from_slice(&folder.raw());
+    wildcard.push(b'/');
+    wildcard.extend_from_slice(mask);
+    let mut first = true;
+    for path in paths {
+        let pack = matches!(path, SearchPath::Pack(_));
+        let found = match path {
+            SearchPath::Folder { root, .. } => find_in(root, folder, mask, &mut failed),
+            SearchPath::Pack(pak) => pak
+                .entries
+                .iter()
+                .filter(|entry| is_wildcard_match(&wildcard, &entry.name))
+                .map(|entry| os_name(&entry.name))
+                .collect(),
+        };
+        for mut name in found {
+            // FindFirstHelper returns the full name for its first pak hit, while
+            // FindNextFileHelper strips every later pak hit.
+            if pack && !first {
+                let bytes = text::of_os(&name).raw().into_owned();
+                let bytes = bytes
+                    .rsplit(|&byte| byte == b'/')
+                    .next()
+                    .unwrap_or_default();
+                name = os_name(bytes);
+            }
+            if names.first() == Some(&name) {
+                return names;
+            }
+            names.push(name);
+            first = false;
+        }
+    }
+    names
 }
 
 /// The names that fit `mask` in the folder `folder` of `root`. `failed` gets a folder that is
@@ -2352,6 +2443,109 @@ mod tests {
         let fs = GameFs::new(vec![base.clone()]);
         assert!(fs.read("/models/x.mdl").is_err());
         assert_eq!(fs.read("models/x.mdl").unwrap(), b"pak model");
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    /// `resources.toml`: its folders come first for reading, and nothing is written there.
+    #[test]
+    fn the_custom_folder_comes_before_the_game_folder() {
+        let base = pak_dir("custom-folder");
+        let write = |path: &str, text: &str| {
+            let path = base.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        for folder in ["cstrike", "cstrike_hd", "cstrike_custom", "extra"] {
+            write(&format!("{folder}/models/all.mdl"), folder);
+            write(&format!("{folder}/maps/{folder}.bsp"), folder);
+            write(&format!("{folder}/maps/both.bsp"), folder);
+        }
+        write("cstrike/models/stock.mdl", "stock");
+        write("extra/models/extra.mdl", "extra");
+        write("cstrike_custom/liblist.gam", "edicts \"5000\"");
+        write("cstrike_custom/server.cfg", "custom");
+        write("cstrike/server.cfg", "own");
+        write_pak(
+            &base.join("cstrike_custom/pak0.pak"),
+            PakFormat::Pack,
+            &[("sound/packed.wav", b"packed")],
+        );
+        let game = base.join("cstrike");
+        let text = |fs: &GameFs, rel: &str| {
+            fs.read(rel)
+                .ok()
+                .map(|data| String::from_utf8(data).unwrap())
+        };
+        let maps = |fs: &GameFs| {
+            let mut maps = fs.list_maps(|_| ());
+            maps.sort();
+            let custom = maps.iter().filter(|map| *map == "cstrike_custom.bsp");
+            assert!(custom.count() <= 1, "{maps:?}");
+            // The passes over the game folder name its maps more than once, as the original does.
+            maps.dedup();
+            maps
+        };
+
+        // Without the file.
+        let fs = GameFs::of_game(&game);
+        assert!(fs.custom_errors().is_empty());
+        assert_eq!(text(&fs, "models/all.mdl").unwrap(), "cstrike_custom");
+        assert_eq!(text(&fs, "models/stock.mdl").unwrap(), "stock");
+        assert_eq!(text(&fs, "sound/packed.wav").unwrap(), "packed");
+        assert_eq!(text(&fs, "models/extra.mdl"), None);
+        assert!(Files::find(&fs, "models/all.mdl").is_some_and(|file| file.size() == Some(14)));
+        assert_eq!(fs.read_script("server.cfg").unwrap(), b"own");
+        assert_eq!(fs.liblist().edicts, GameFs::default().liblist().edicts);
+        assert_eq!(
+            maps(&fs),
+            [
+                "both.bsp",
+                "cstrike.bsp",
+                "cstrike_custom.bsp",
+                "cstrike_hd.bsp"
+            ]
+        );
+        fs.write_game("new.txt", b"new").unwrap();
+        assert!(game.join("new.txt").is_file());
+        assert_eq!(Files::target(&fs, "x.ztmp"), game.join("x.ztmp"));
+        // A file that comes while the server runs.
+        write("cstrike_custom/models/stock.mdl", "later");
+        assert_eq!(text(&fs, "models/stock.mdl").unwrap(), "later");
+
+        let config = "cstrike/addons/th/configs/resources.toml";
+        write(config, "folders = [\"extra\", \"{game}_custom\"]");
+        let fs = GameFs::of_game(&game);
+        assert_eq!(text(&fs, "models/all.mdl").unwrap(), "extra");
+        assert_eq!(text(&fs, "models/stock.mdl").unwrap(), "later");
+        assert!(maps(&fs).contains(&"extra.bsp".to_owned()));
+
+        write(config, "folders = []");
+        let fs = GameFs::of_game(&game);
+        assert_eq!(text(&fs, "models/all.mdl").unwrap(), "cstrike_hd");
+        assert_eq!(maps(&fs), ["both.bsp", "cstrike.bsp", "cstrike_hd.bsp"]);
+
+        // A wrong name is left out; the others count.
+        write(
+            config,
+            "folder = 1\nfolders = [\"../extra\", \"..\", \"\", 3, \"extra\"]",
+        );
+        let fs = GameFs::of_game(&game);
+        assert_eq!(fs.custom_errors().len(), 5, "{:?}", fs.custom_errors());
+        assert_eq!(text(&fs, "models/all.mdl").unwrap(), "extra");
+        for wrong in ["folders = 1", "folders = ["] {
+            write(config, wrong);
+            let fs = GameFs::of_game(&game);
+            assert_eq!(fs.custom_errors().len(), 1);
+            assert_eq!(text(&fs, "models/all.mdl").unwrap(), "cstrike_custom");
+        }
+        // The file that the server writes is the default.
+        write(
+            config,
+            include_str!("../../../plugins/th/configs/resources.toml"),
+        );
+        let fs = GameFs::of_game(&game);
+        assert!(fs.custom_errors().is_empty());
+        assert_eq!(text(&fs, "models/all.mdl").unwrap(), "cstrike_custom");
         std::fs::remove_dir_all(base).unwrap();
     }
 

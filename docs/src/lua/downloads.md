@@ -2,7 +2,7 @@
 
 # Files players need
 
-Models, sounds and other files must be named while the map loads, in [`on_precache`](events.md#on_precache). Example: [A health kit](../mods/recipes.md#a-health-kit-that-the-dead-leave-behind).
+Models, sounds and other files must be named while the map loads, in [`on_precache`](events.md#on_precache). Put them in [`cstrike_custom`](../server/addons.md#custom-models-sounds-and-maps) or in the game folder. Example: [A health kit](../mods/recipes.md#a-health-kit-that-the-dead-leave-behind).
 
 ## precache_model
 

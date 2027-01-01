@@ -25,12 +25,37 @@ for every setting. An update never changes a settings file that is there.
 | `steam.toml` | [The connection to Steam](steam.md) |
 | `identity.toml` | [Who may join, and under which id](identity.md) |
 | `filecheck.toml` | [Checking players' files](filecheck.md) |
+| `resources.toml` | [Where custom models, sounds and maps are](#custom-models-sounds-and-maps) |
 | `th.toml` | Language, logs and other settings of the add-ons themselves |
 
 ## Add a plugin
 
 Copy its folder to `scripting/` and type `th load <name>` in the server console, or restart
 the server.
+
+## Custom models, sounds and maps
+
+Put them in a folder beside the game folder: `cstrike_custom` for `cstrike`, `valve_custom` for
+`valve`. Inside, use the same folders as in the game:
+
+    cstrike/
+    cstrike_custom/
+      models/medkit.mdl
+      sound/misc/talk.wav
+      maps/my_map.bsp
+
+The server looks there first, then in the game folder. Plugins name a file as usual:
+`models/medkit.mdl`. Players download what they miss.
+
+- Give a changed file a new name. A player who has a file with the same name keeps the old one.
+- With `sv_downloadurl`, put the files on your web server too.
+- `server.cfg` and `addons` stay in the game folder.
+
+`configs/resources.toml` sets the folders, the first one first. Restart the server after a change.
+
+```toml
+folders = ["{game}_custom", "shared_files"]   # [] for none
+```
 
 ## Control the plugins
 

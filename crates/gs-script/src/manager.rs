@@ -1396,6 +1396,10 @@ fn make_folders(root: &Path) -> std::io::Result<()> {
             "filecheck.toml",
             include_str!("../../../plugins/th/configs/filecheck.toml"),
         ),
+        (
+            "resources.toml",
+            include_str!("../../../plugins/th/configs/resources.toml"),
+        ),
     ] {
         let path = root.join("configs").join(file);
         match std::fs::OpenOptions::new()

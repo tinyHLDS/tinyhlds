@@ -1536,7 +1536,7 @@ names = [
 [[topic]]
 file = "downloads"
 title = "Files players need"
-intro = "Models, sounds and other files must be named while the map loads, in [`on_precache`](events.md#on_precache). Example: [A health kit](../mods/recipes.md#a-health-kit-that-the-dead-leave-behind)."
+intro = "Models, sounds and other files must be named while the map loads, in [`on_precache`](events.md#on_precache). Put them in [`cstrike_custom`](../server/addons.md#custom-models-sounds-and-maps) or in the game folder. Example: [A health kit](../mods/recipes.md#a-health-kit-that-the-dead-leave-behind)."
 names = [
   "precache_model", "precache_sound", "precache_generic", "precache_event", "sound_index",
   "decal_index", "consistency_file", "add_resource",

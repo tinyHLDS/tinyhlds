@@ -1,0 +1,6 @@
+# Where the server looks for models, sounds, sprites, maps and other files before it looks
+# in the game folder. Read at the server start.
+
+# Folders beside the game folder, the first one first. {game} is the name of the game folder,
+# so "{game}_custom" is cstrike_custom for cstrike and valve_custom for valve. [] for none.
+folders = ["{game}_custom"]

@@ -586,6 +586,52 @@ fn precaching_works_at_map_load_and_the_limit_is_an_error() {
     server.stop();
 }
 
+/// Each game has its folder for the files of plugins; a new plugin model and a map in it work.
+#[test]
+fn a_plugin_loads_files_of_the_custom_folder() {
+    for (test, folder) in [("custom-cs", "cstrike"), ("custom-other", "czero")] {
+        let Some(game) = Game::named_or_skip(test, folder) else {
+            return;
+        };
+        let custom = game.dir.with_file_name(format!("{folder}_custom"));
+        for dir in ["models/mine", "sound/mine", "maps"] {
+            std::fs::create_dir_all(custom.join(dir)).expect("dirs");
+        }
+        let copy = |from: &str, to: &str| {
+            std::fs::copy(game.dir.join(from), custom.join(to)).expect("copy");
+        };
+        copy("models/w_ak47.mdl", "models/mine/gun.mdl");
+        copy("sound/weapons/ak47-1.wav", "sound/mine/shot.wav");
+        copy("maps/de_dust2.bsp", "maps/my_map.bsp");
+        game.plugin(
+            "p",
+            "hl.on_precache(function()
+               hl.log('model ' .. tostring(hl.precache_model('models/mine/gun.mdl') > 0))
+               hl.log('sound ' .. tostring(hl.precache_sound('mine/shot.wav') > 0))
+             end)
+             hl.on_map_start(function() hl.log('on ' .. hl.map_name()) end)",
+        );
+        let mut server = game.start();
+        server.wait("model true");
+        server.wait("sound true");
+        server.wait("on de_dust2");
+        server.console("changelevel my_map");
+        server.wait("model true");
+        server.wait("on my_map");
+        let lines = server.stop();
+        assert!(errors(&lines).is_empty(), "{:?}", errors(&lines));
+        let config = game.read("configs/resources.toml");
+        assert!(config.contains("folders = [\"{game}_custom\"]"), "{config}");
+
+        // Switched off, and with a wrong name that the console tells of.
+        game.write("configs/resources.toml", "folders = [\"../x\"]");
+        let mut server = game.start();
+        server.wait("resources.toml: \"../x\" is not the name of a folder");
+        server.wait("models/mine/gun.mdl");
+        server.stop();
+    }
+}
+
 #[test]
 fn a_declared_setting_writes_its_file_with_the_description() {
     let Some(game) = Game::new_or_skip("c1") else {
