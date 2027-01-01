@@ -296,4 +296,4 @@ hl.on_post_explode_bomb(function(grenade, fraction, end_pos_x, end_pos_y, end_po
 | `fraction` | number | How far along its path the trace got, 0 to 1. |
 | `end_pos_x`, `end_pos_y`, `end_pos_z` | number | The end point of the trace at the explosion. |
 | `plane_normal_x`, `plane_normal_y`, `plane_normal_z` | number | Direction that the hit surface faces. |
-| `bits` | integer | Damage type as bit flags, such as 2 for bullet and 32 for fall. |
+| `bits` | integer | Kind of damage: bits of hl.DMG. |

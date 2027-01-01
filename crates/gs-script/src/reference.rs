@@ -13,7 +13,7 @@ use gs_hooks::gamedata::{self, Data};
 use gs_mod::testutil::MockEngine;
 use gs_mod::{HostConfig, PluginHost};
 
-use crate::{api, bind, msg, ScriptPlugin};
+use crate::{api, bind, constants, msg, ScriptPlugin};
 
 /// The `hl` names that no table file makes: name, arguments as Lua types them, what it
 /// returns, and what it does. A test fails when `hl` has a name that no list has.
@@ -38,7 +38,18 @@ const HAND: &[(&str, &str, &str, &str)] = &[
     ("particle", "x: number, y: number, z: number, dx: number, dy: number, dz: number, color: integer, count: integer, player: integer?", "", "Particles at a place, for one player or everybody."),
     ("fade_volume", "player: integer, percent: integer, out_time: integer, hold: integer, in_time: integer", "", "Lowers the volume of a player's game by percent for a while; times are seconds."),
     ("make_static", "ent: integer", "", "Makes the object a fixed part of the map for players who join later, and removes it."),
-    ("BLOCK", "", "", "Return it from a before handler to stop the game's own step."),
+    ("sound", "source: integer|number[], file: string, options: table?", "", "Plays a sound from an entity or at a place. Options: volume (0 to 1), pitch (100 is normal), attenuation (0.8 far, 2 close, 0 everywhere), channel (hl.CHANNEL), to (one player), and stop = true to end the sound."),
+    ("weapons", "player: integer", "integer[]", "The weapons a player carries, in slot order."),
+    ("weapon", "player: integer, class: string?", "integer?", "The weapon of this class that the player carries; without a class, the one in hand. nil for none."),
+    ("model_index", "name: string", "integer?", "The number of a model or sprite that the map loaded, nil for another."),
+    ("model_info", "ent: integer", "table", "What the model of an entity has: sequences and bones, by number from 0, and the counts controllers and hitboxes. A sequence has name, frames, fps and seconds. bones are names. Keep the result, it is made new on each call."),
+    ("path", "from: integer|number[], to: integer|number[]", "table?, boolean|string", "A way to walk, from the map's navigation file: a list of points {x, y, z}, each with ladder ('up' or 'down'), crouch and jump where needed. The second value is false when it ends short of the goal. nil and the reason when there is none."),
+    ("run", "fn: fun(...), ...: any", "hl.Task", "Runs fn as a task that can wait. The values after fn are its arguments."),
+    ("wait", "seconds: number", "", "Inside hl.run: goes on after some seconds of game time. 0 is the next frame. A change of the map ends the task. A player may have left in the meantime, so check hl.valid or the userid."),
+    ("await", "start: fun(done: fun(...))", "any", "Inside hl.run: calls start(done) and goes on when done is called. Gives what done was given, or nil and why when start returns that. For functions that answer later, such as hl.http and databases."),
+    ("fx", "", "", "Effects the players see. They cost the server almost nothing."),
+    ("screen", "", "", "Effects on the screen of one player, or of everybody for 0."),
+    ("BLOCK", "", "", "Return it from a before handler to stop the game's own step. When the step has an answer, return that after it, as in return hl.BLOCK, false."),
     ("OVERRIDE", "", "", "Return it, with a value, to let the step run but answer with your value."),
     ("on_class", "class: string, event: string, opts: table?, handler: fun(...)", "table", "Run handler for one event of the objects of one class only, such as hl.on_class('weapon_ak47', 'primary_attack', fn). The handler takes the arguments of the event's hl.on_<hook> and can block, replace and change them as there; opts {post=true} runs it after, with the answer last. The handle has stop() and start(). Events: see the guide. Only while the script loads."),
     ("on_player_event", "event: string, opts: table?, handler: fun(...)", "table", "hl.on_class for every player, bots too. Only while the script loads."),
@@ -84,7 +95,7 @@ const HAND: &[(&str, &str, &str, &str)] = &[
     ("read_toml", "name: string", "table?", "The table of configs/plugins/<plugin>/name.toml, or nil. Only for a plugin in addons/th."),
     ("model_data", "", "string", "The model file, inside a model-load handler."),
     ("field", "name: string", "integer", "The number of a data name, to keep for hot code."),
-    ("get", "ent: integer, field: string|integer", "any", "Read a value of an entity, a player or a weapon."),
+    ("get", "ent: integer, field: string|integer", "any", "Read a value of an entity, a player or a weapon. The game's own values, such as money, give an error for a player who is still joining: see state of hl.player_info."),
     ("set", "ent: integer, field: string|integer, ...: any", "", "Write a value. A vector takes three numbers."),
     ("rules_get", "name: string", "any", "Read a value of the game rules."),
     ("rules_set", "name: string, value: any", "", "Write a value of the game rules."),
@@ -244,7 +255,7 @@ const HAND: &[(&str, &str, &str, &str)] = &[
     ("geo", "who: integer|string, language: string?", "table?", "Where a player or address is, from a .mmdb file in addons/th/data: code, code3, country, continent_code, continent, region_code, region, city, time_zone, latitude, longitude. Names in the player's language where the file has it. nil without a file or an entry."),
     ("geo_distance", "a: table|integer|string, b: table|integer|string", "number?", "Kilometres between two places (players, addresses or results of hl.geo)."),
     ("socket", "spec: {type: string?, host: string, port: integer, timeout: number?, on_connect: fun(s: hl.Socket)?, on_data: fun(s: hl.Socket, bytes: string)?, on_close: fun(s: hl.Socket, err: string?)?}", "hl.Socket?, string?", "A tcp or udp connection, without waiting. Off unless the owner sets network for the plugin in plugins.toml."),
-    ("http", "", "", "Requests under the same network rule: get(url, options, done) and post(url, body, options, done); done(response, err) gets status, headers and body."),
+    ("http", "", "", "Web requests that do not hold up the game. done(response, err) gets a table with status, headers and body. The plugin's network setting must allow the host."),
     ("provide", "name: string, functions: table<string, function>", "", "Offer a library that other plugins call. Only while the script loads."),
     ("use", "name: string, options: {optional: boolean?}?", "table?, string?", "The library of another plugin. Its functions take and give plain values: numbers, texts, booleans, tables of them and handles."),
     ("event", "name: string, options: {stop: boolean?}?", "hl.Event", "An event of the plugins' own, to fire. With stop, a listener may end it."),
@@ -422,6 +433,7 @@ struct Topic<'a> {
     file: &'a str,
     title: &'a str,
     intro: &'a str,
+    /// A short script that uses the page.
     names: Vec<String>,
     /// The tables and classes of [`SUB`] on this page.
     tables: Vec<String>,
@@ -483,6 +495,37 @@ fn data_type(kind: gamedata::Kind) -> &'static str {
 /// The functions of `hl.json` and `hl.file`, and the methods of what `hl.file.open`,
 /// `hl.store` and `hl.database` give: (owner, name, args, ret, doc).
 const SUB: &[(&str, &str, &str, &str, &str)] = &[
+    ("fx", "beam", "from: integer|number[], to: integer|number[], options: table?", "", "A beam between two places. At an entity it follows the entity. Options: color, sprite, life, width (2), noise (0 to 255, a shaking line), speed (moves the sprite along), brightness."),
+    ("fx", "ring", "at: integer|number[], radius: number, options: table?", "", "A ring that grows to this radius. Options: shape ('cylinder', 'disk' or 'torus'), color, sprite, life, width (16, its height), noise, speed, brightness."),
+    ("fx", "trail", "ent: integer, options: table?", "", "A tail behind a moving entity. Options: color, sprite, life (how long the tail is, in seconds), width (4), brightness."),
+    ("fx", "stop_beams", "ent: integer, options: table?", "", "Ends the beams and the trail of an entity."),
+    ("fx", "explosion", "at: integer|number[], options: table?", "", "An explosion, without damage. Options: sprite, scale (2.5), fps (15), and light, sound and particles, which false turns off."),
+    ("fx", "sprite", "at: integer|number[], options: table?", "", "Plays a sprite once. Options: sprite, scale, brightness."),
+    ("fx", "glow", "at: integer|number[], options: table?", "", "A sprite that fades away. Options: sprite, life, scale, brightness."),
+    ("fx", "smoke", "at: integer|number[], options: table?", "", "A puff of smoke that rises. Options: sprite, scale (2), fps (10)."),
+    ("fx", "fire", "at: integer|number[], options: table?", "", "Flames over an area. Options: sprite, radius (60), count (10), life (2)."),
+    ("fx", "light", "at: integer|number[], options: table?", "", "Lights up the place. Options: color, radius (200), life, decay (units the radius loses each second)."),
+    ("fx", "sparks", "at: integer|number[], options: table?", "", "Sparks."),
+    ("fx", "gunshot", "at: integer|number[], options: table?", "", "Dust and the sound of a bullet that hits a wall."),
+    ("fx", "ricochet", "at: integer|number[], options: table?", "", "The flash and the sound of a bullet that bounces off. Options: scale."),
+    ("fx", "teleport", "at: integer|number[], options: table?", "", "The splash of a teleport."),
+    ("fx", "blood", "at: integer|number[], options: table?", "", "Blood. Options: scale (10), palette (247, red)."),
+    ("fx", "tracer", "from: integer|number[], to: integer|number[], options: table?", "", "The streak of a bullet."),
+    ("fx", "burst", "at: integer|number[], options: table?", "", "Particles that fly apart. Options: radius (50), life, palette (250)."),
+    ("fx", "implosion", "at: integer|number[], options: table?", "", "Streaks that fly to the place. Options: radius (100), count (40), life (0.5)."),
+    ("fx", "fountain", "from: integer|number[], to: integer|number[], options: table?", "", "Sprites thrown from one place towards another. Options: sprite, count (10), life, scale (0.5), speed (100), spread (50)."),
+    ("fx", "line", "from: integer|number[], to: integer|number[], options: table?", "", "A dotted line. Good for showing an area while you build. Options: color, life."),
+    ("fx", "box", "mins: integer|number[], maxs: integer|number[], options: table?", "", "A dotted box between two corners. Options: color, life."),
+    ("fx", "break_model", "at: integer|number[], model: string, options: table?", "", "Pieces of a model that fall. Options: count (10), life (2.5), material ('glass', 'metal', 'flesh', 'wood' or 'concrete', for the sound), size, velocity, spread (100)."),
+    ("fx", "throw_model", "at: integer|number[], model: string, options: table?", "", "One model that flies and falls. Options: velocity, yaw, life (2.5)."),
+    ("fx", "icon", "player: integer, sprite: string, options: table?", "", "A sprite above a player's head. Options: life (2), height (35)."),
+    ("fx", "stop_icons", "player: integer, options: table?", "", "Takes away the sprites above a player's head."),
+    ("fx", "raw", "bytes: string, options: table?", "", "Any other effect, as the bytes of its message. See hl.file.pack. Options: at, a place: only those who could see it get it."),
+    ("screen", "fade", "player: integer, options: table?", "", "Colors the screen and clears it again. Options: color (black), alpha (255), seconds (1, how long the change takes), hold (0), out = true to go from clear to the color, stay = true to keep it until the next fade."),
+    ("screen", "shake", "player: integer, options: table?", "", "Shakes the screen. Options: strength (4, at most 7.9), seconds (1, at most 7.9), speed (40)."),
+    ("screen", "progress", "player: integer, seconds: integer?", "", "The bar that fills, as while defusing. 0 or nothing takes it away."),
+    ("screen", "icon", "player: integer, name: string, options: table|false?", "", "An icon at the left of the screen, such as 'dmg_heat', 'dmg_cold', 'buyzone' or 'c4'. Options: color, flash = true. false takes it away."),
+    ("Task", "stop", "", "", "Ends the task at its current wait."),
     (
         "Stats",
         "get",
@@ -831,18 +874,26 @@ const SUB: &[(&str, &str, &str, &str, &str)] = &[
     ("Socket", "send", "bytes: string", "boolean?, string?", "Queue bytes to send."),
     ("Socket", "close", "", "nil", "Close after what was queued is sent. No callback runs after it."),
     ("Event", "fire", "...: any", "table[], boolean", "Call every listener; gives their answers as {plugin=, value=} and whether one stopped the event."),
-    ("http", "get", "url: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "GET a page. options: headers, timeout."),
-    ("http", "post", "url: string, body: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "POST a body. options: headers, timeout."),
+    ("http", "get", "url: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Fetches a page. Options: headers, timeout."),
+    ("http", "head", "url: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Fetches only the status and the headers."),
+    ("http", "delete", "url: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Sends a DELETE."),
+    ("http", "post", "url: string, body: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Sends a body. Options: headers, timeout."),
+    ("http", "put", "url: string, body: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Sends a body with PUT."),
+    ("http", "patch", "url: string, body: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Sends a body with PATCH."),
 ];
 
 /// How a script writes the call of a row of `SUB`.
 fn sub_name(owner: &str, name: &str) -> String {
     match owner {
-        "json" | "file" | "http" => format!("hl.{owner}.{name}"),
+        "json" | "file" | "http" | "fx" | "screen" => format!("hl.{owner}.{name}"),
         "Stats" => format!("Stats.{name}"),
         class => format!("{class}:{name}"),
     }
 }
+
+/// The rows of `HAND` that are no functions.
+const VALUES: &[&str] = &["BLOCK", "OVERRIDE"];
+const TABLES: &[&str] = &["json", "file", "http", "shared", "fx", "screen"];
 
 const NOTE: &str =
     "<!-- Made by the test of crates/gs-script/src/reference.rs; do not edit. -->\n\n";
@@ -939,8 +990,7 @@ fn function_page(docs: &Docs, topic: &Topic) -> String {
     let mut tables = Vec::new();
     for name in &topic.names {
         if let Some((_, args, ret, doc)) = HAND.iter().find(|h| h.0 == name) {
-            let plain = ["BLOCK", "OVERRIDE", "json", "file", "http", "shared"];
-            let call = if plain.contains(&name.as_str()) {
+            let call = if VALUES.contains(&name.as_str()) || TABLES.contains(&name.as_str()) {
                 format!("hl.{name}")
             } else {
                 format!("hl.{name}({args})")
@@ -1096,6 +1146,25 @@ fn data_page(docs: &Docs, table: &str, title: &str, intro: &str) -> String {
     out
 }
 
+/// The page of the named numbers.
+fn constants_page() -> String {
+    let mut out = format!(
+        "{NOTE}# Named numbers\n\nUse the name instead of the number: \
+         `hl.BUTTON.JUMP`. Several that may be on together are combined with \
+         `bit.bor(a, b)` and read with `bit.band(value, a) ~= 0`.\n"
+    );
+    for (table, doc, names) in constants::TABLES {
+        let _ = write!(
+            out,
+            "\n## hl.{table}\n\n{doc}\n\n| Name | Number | Meaning |\n| --- | --- | --- |\n"
+        );
+        for (name, value, doc) in *names {
+            let _ = writeln!(out, "| `{name}` | {value} | {} |", cell(doc));
+        }
+    }
+    out
+}
+
 /// Every page of the API: file, title, text.
 fn pages(docs: &Docs) -> Vec<(String, String, String)> {
     let mut out = Vec::new();
@@ -1113,6 +1182,11 @@ fn pages(docs: &Docs) -> Vec<(String, String, String)> {
         let text = data_page(docs, table, title, intro);
         out.push((file.to_string(), title.to_string(), text));
     }
+    out.push((
+        "constants".to_string(),
+        "Named numbers".to_string(),
+        constants_page(),
+    ));
     let mut index = format!("{NOTE}{}", include_str!("reference_index.md"));
     let listed = |index: &mut String, head: &str, from: usize, to: usize| {
         let _ = write!(
@@ -1126,7 +1200,7 @@ fn pages(docs: &Docs) -> Vec<(String, String, String)> {
                 let link = |n: &&str| format!("[`{n}`]({file}.md#{})", anchor(n));
                 let names = names.iter().filter(|n| !n.contains(' '));
                 names.map(link).collect::<Vec<_>>().join(", ")
-            } else if names.is_empty() {
+            } else if names.is_empty() || *file == "constants" {
                 let rows = text.lines().filter(|l| l.starts_with("| `")).count();
                 format!("{rows} names")
             } else {
@@ -1199,8 +1273,8 @@ fn hand_args(args: &str) -> Vec<(String, String)> {
     let mut depth = 0;
     for c in args.chars() {
         match c {
-            '(' => depth += 1,
-            ')' => depth -= 1,
+            '(' | '{' | '<' => depth += 1,
+            ')' | '}' | '>' => depth -= 1,
             ',' if depth == 0 => {
                 parts.push(String::new());
                 continue;
@@ -1230,9 +1304,9 @@ fn types(docs: &Docs) -> String {
         let _ = writeln!(out, "function Reader:{name}(...) end");
     }
     for (name, args, ret, doc) in HAND {
-        if matches!(*name, "BLOCK" | "OVERRIDE") {
+        if VALUES.contains(name) {
             let _ = writeln!(out, "\n---{doc}\nhl.{name} = nil ---@type lightuserdata");
-        } else if matches!(*name, "json" | "file" | "http" | "shared") {
+        } else if TABLES.contains(name) {
             let _ = writeln!(out, "\n---{doc}\nhl.{name} = {{}}");
             if *name == "json" {
                 out.push_str("hl.json.null = nil ---@type lightuserdata\n");
@@ -1242,9 +1316,16 @@ fn types(docs: &Docs) -> String {
         }
     }
     for class in [
-        "File", "Store", "Database", "Regex", "Socket", "Event", "Stats",
+        "File", "Store", "Database", "Regex", "Socket", "Event", "Stats", "Task",
     ] {
         let _ = writeln!(out, "\n---@class hl.{class}\nlocal {class} = {{}}");
+    }
+    for (table, doc, names) in constants::TABLES {
+        let _ = writeln!(out, "\n---{doc}\nhl.{table} = {{");
+        for (name, value, doc) in *names {
+            let _ = writeln!(out, "  {name} = {value}, ---{doc}");
+        }
+        out.push_str("}\n");
     }
     for (owner, name, args, ret, doc) in SUB {
         let mut names = Vec::new();
@@ -1253,7 +1334,9 @@ fn types(docs: &Docs) -> String {
             let _ = writeln!(out, "---@param {arg} {ty}");
             names.push(arg);
         }
-        let _ = writeln!(out, "---@return {ret}");
+        if !ret.is_empty() {
+            let _ = writeln!(out, "---@return {ret}");
+        }
         let call = sub_name(owner, name);
         let _ = writeln!(out, "function {call}({}) end", names.join(", "));
     }
@@ -1425,6 +1508,7 @@ fn every_name_of_hl_is_in_the_reference() {
     let mut listed: Vec<&str> = HAND.iter().map(|h| h.0).collect();
     listed.extend(bind::all().map(|b| b.lua));
     listed.extend(ACTIONS.iter().map(|a| a.0));
+    listed.extend(constants::TABLES.iter().map(|t| t.0));
     for name in &found {
         assert!(listed.contains(name), "hl.{name} is not in the reference");
     }
@@ -1455,11 +1539,14 @@ fn every_function_of_the_tables_is_in_the_reference() {
         "\n",
         include_str!("extras.lua"),
         "\n",
-        include_str!("stats.lua")
+        include_str!("stats.lua"),
+        "\n",
+        include_str!("kit.lua")
     );
     for (owner, name, ..) in SUB {
         let owner = *owner;
         let made = match owner {
+            "fx" | "screen" => lua.contains(&format!("function {owner}.{name}(")),
             "json" | "http" => lua.contains(&format!("\n  {name} = ")),
             "file" => {
                 lua.contains(&format!("\n  {name} = "))
@@ -1475,6 +1562,10 @@ fn every_function_of_the_tables_is_in_the_reference() {
     let defined = lua.lines().filter_map(|l| l.strip_prefix("function "));
     for call in defined.filter_map(|l| l.split('(').next()) {
         let call = call.replace("Handle:", "File:").replace("S.", "Stats.");
+        let call = match call.split_once('.') {
+            Some(("fx" | "screen", _)) => format!("hl.{call}"),
+            _ => call,
+        };
         let listed = SUB.iter().any(|s| sub_name(s.0, s.1) == call);
         assert!(
             listed || HAND.iter().any(|h| format!("hl.{}", h.0) == call),

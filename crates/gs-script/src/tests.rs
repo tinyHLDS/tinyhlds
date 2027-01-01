@@ -21,6 +21,8 @@ use touchlog::TouchLog;
 mod fast;
 /// hello.lua written in Rust, to compare it with.
 mod hello;
+/// What `kit.lua` and `constants.rs` add.
+mod kit;
 mod peers;
 /// touchlog.lua written in Rust, to compare it with.
 mod touchlog;
@@ -707,6 +709,20 @@ fn a_damage_handler_edits_blocks_and_overrides() {
     // BLOCK without the result this hook has: an error, and the original runs.
     assert_eq!(hurt(&combat, &mut eng, 2.0), (true, Some((2, 2.0))));
     assert!(logged(&lines)[0].contains("on_take_damage: hl.BLOCK needs a value"));
+}
+
+#[test]
+fn a_result_that_may_be_nothing_can_be_left_out() {
+    let src = b"hl.on_buy_weapon_by_weapon_id(function(player, weapon)
+                  if weapon == 18 then return hl.BLOCK end
+                end)";
+    let (combat, mut eng, lines) = combat_script(src);
+    let mut buy = |weapon| {
+        let hook = &combat.buy_weapon_by_weapon_id;
+        hook.dispatch(&mut (), &mut eng, 1, weapon, |_, _, _, _| Some(2))
+    };
+    assert_eq!((buy(18), buy(3)), (None, Some(2)));
+    assert_eq!(logged(&lines), Vec::<String>::new());
 }
 
 #[test]

@@ -43,3 +43,19 @@ hl.model_bounds(ent: integer, sequence: integer?) -> number[], number[]
 ```
 
 Mins and maxs that the model file names.
+
+## model_info
+
+```lua
+hl.model_info(ent: integer) -> table
+```
+
+What the model of an entity has: sequences and bones, by number from 0, and the counts controllers and hitboxes. A sequence has name, frames, fps and seconds. bones are names. Keep the result, it is made new on each call.
+
+## model_index
+
+```lua
+hl.model_index(name: string) -> integer?
+```
+
+The number of a model or sprite that the map loaded, nil for another.

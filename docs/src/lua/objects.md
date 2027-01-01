@@ -2,7 +2,7 @@
 
 # Objects
 
-Everything in the world that is not the map itself: players, weapons, doors, your own objects. Guide: [World and objects](../mods/world.md).
+Everything in the world that is not the map itself: players, weapons, doors, your own objects. Example: [A health kit](../mods/recipes.md#a-health-kit-that-the-dead-leave-behind). Guide: [World and objects](../mods/world.md).
 
 ## create
 
@@ -70,7 +70,7 @@ Finds the next entity whose classname, targetname or target matches a value.
 | --- | --- | --- |
 | `start` | integer | Entity number to search after, 0 to start at the beginning. |
 | `field` | string | Which field to search: classname, targetname or target. |
-| `value` | string | The value. |
+| `value` | string | The text the field must have. |
 
 **Returns** the next matching entity number, or 0 for none.
 
@@ -221,7 +221,7 @@ Gives an entity a map setting. Set before it spawns, it counts at spawn.
 | --- | --- | --- |
 | `ent` | integer | Entity number of the entity. Players use their slot number. |
 | `key` | string | Name of the setting. |
-| `value` | string | The value. |
+| `value` | string | The new value, as a text. |
 
 ## set_object_box
 

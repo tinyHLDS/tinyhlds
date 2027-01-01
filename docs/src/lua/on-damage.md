@@ -52,8 +52,8 @@ hl.on_post_trace_attack(function(victim, attacker, damage, dir_x, dir_y, dir_z, 
 | `attacker` | integer | Entity number of the attacker who gets the credit. |
 | `damage` | number | Amount of damage in health points. |
 | `dir_x`, `dir_y`, `dir_z` | number | Direction of the shot or attack. |
-| `hitgroup` | integer | Body part hit: 1 head, 2 chest, 3 stomach, 4 and 5 arms, 6 and 7 legs. |
-| `bits` | integer | Damage type as bit flags, such as 2 for bullet and 32 for fall. |
+| `hitgroup` | integer | Body part hit, from hl.HIT. |
+| `bits` | integer | Kind of damage: bits of hl.DMG. |
 | `end_pos_x`, `end_pos_y`, `end_pos_z` | number | The point where the hit happens. |
 
 ## on_take_damage
@@ -71,7 +71,7 @@ hl.on_post_take_damage(function(victim, inflictor, attacker, damage, bits, resul
 | `inflictor` | integer | Entity number of the thing that did the damage, such as a grenade or weapon. |
 | `attacker` | integer | Entity number of the attacker who gets the credit. |
 | `damage` | number | Amount of damage in health points. |
-| `bits` | integer | Damage type as bit flags, such as 2 for bullet and 32 for fall. |
+| `bits` | integer | Kind of damage: bits of hl.DMG. |
 
 **Answer** (boolean): Whether the damage was taken.
 
@@ -212,7 +212,7 @@ hl.on_post_pain(function(player, hitgroup, has_armor) end)
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `player` | integer | Player number (slot), from 1. Cannot be changed. |
-| `hitgroup` | integer | Body part hit: 1 head, 2 chest, 3 stomach, 4 and 5 arms, 6 and 7 legs. |
+| `hitgroup` | integer | Body part hit, from hl.HIT. |
 | `has_armor` | boolean | Whether the hit place has armor. |
 
 ## on_death_sound
@@ -372,7 +372,7 @@ hl.on_post_add_multi_damage(function(inflictor, entity, damage, bits) end)
 | `inflictor` | integer | Entity number of the thing that did the damage, such as a grenade or weapon. |
 | `entity` | integer | Entity number of the entity that was hit. Cannot be changed. |
 | `damage` | number | Amount of damage in health points. |
-| `bits` | integer | Damage type as bit flags, such as 2 for bullet and 32 for fall. |
+| `bits` | integer | Kind of damage: bits of hl.DMG. |
 
 ## on_apply_multi_damage
 
@@ -417,7 +417,7 @@ hl.on_post_trace_bleed(function(ent, damage, dir_x, dir_y, dir_z, bits) end)
 | `ent` | integer | Entity number of the entity. Players use their slot number. Cannot be changed. |
 | `damage` | number | Amount of damage in health points. |
 | `dir_x`, `dir_y`, `dir_z` | number | Direction of the shot or attack. |
-| `bits` | integer | Damage type as bit flags, such as 2 for bullet and 32 for fall. |
+| `bits` | integer | Kind of damage: bits of hl.DMG. |
 
 ## on_spawn_head_gib
 

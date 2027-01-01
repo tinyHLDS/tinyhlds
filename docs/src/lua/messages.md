@@ -72,7 +72,7 @@ Plays a loaded event to the players chosen by the flags.
 | --- | --- | --- |
 | `flags` | integer | Bit flags that choose which players get the event. |
 | `invoker` | integer | Entity number that caused the event. |
-| `event` | integer | Number of the event. |
+| `event` | integer | Number of the event, from hl.precache_event. |
 | `delay` | number | Delay in seconds. |
 | `origin_x`, `origin_y`, `origin_z` | number | Position in map units. |
 | `angles_x`, `angles_y`, `angles_z` | number | Facing direction as pitch, yaw and roll in degrees. |
@@ -95,7 +95,7 @@ Sends an event reliably to one player.
 | --- | --- | --- |
 | `player` | integer | Player number (slot), from 1. |
 | `entity` | integer | Entity number that the event comes from. |
-| `event` | integer | Number of the event. |
+| `event` | integer | Number of the event, from hl.precache_event. |
 | `delay` | number | Delay in seconds. |
 | `origin_x`, `origin_y`, `origin_z` | number | Position in map units. |
 | `angles_x`, `angles_y`, `angles_z` | number | Facing direction as pitch, yaw and roll in degrees. |

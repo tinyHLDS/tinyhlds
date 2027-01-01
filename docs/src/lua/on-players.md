@@ -354,7 +354,7 @@ hl.on_post_take_health(function(player, health, bits, result) end)
 | --- | --- | --- |
 | `player` | integer | Player number (slot), from 1. Cannot be changed. |
 | `health` | number | Amount of health points. |
-| `bits` | integer | Damage type as bit flags, such as 2 for bullet and 32 for fall. |
+| `bits` | integer | Kind of damage: bits of hl.DMG. |
 
 **Answer** (boolean): Whether any health was restored.
 
@@ -411,7 +411,7 @@ hl.on_post_set_user_info_name(function(player, name, result) end)
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `player` | integer | Player number (slot), from 1. Cannot be changed. |
-| `name` | string | Name. |
+| `name` | string | The new name of the player. |
 
 **Answer** (boolean): Whether the name is accepted.
 
@@ -596,7 +596,7 @@ hl.on_post_observer_find_next_player(function(player, reverse, by_name, name) en
 | `player` | integer | Player number (slot), from 1. Cannot be changed. |
 | `reverse` | boolean | Whether to search backward. |
 | `by_name` | boolean | Whether to look for the player with the given name. |
-| `name` | string | Name. |
+| `name` | string | Name of the player to watch, empty for the next one. |
 
 ## on_observer_think
 
@@ -651,10 +651,10 @@ hl.on_post_show_menu(function(player, bits, time, need_more, text) end)
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `player` | integer | Player number (slot), from 1. Cannot be changed. |
-| `bits` | integer | Bit flags of the menu keys the player can press. |
+| `bits` | integer | One bit for each number key the player can press: 1 for key 1, 2 for key 2, 4 for key 3. |
 | `time` | integer | Seconds the menu stays, -1 for no limit. |
 | `need_more` | integer | Whether the menu text continues in another part. |
-| `text` | string | The text. |
+| `text` | string | The lines of the menu. \n starts a new line; \r, \y, \w and \d color what follows. |
 
 ## on_show_vgui_menu
 
@@ -669,7 +669,7 @@ hl.on_post_show_vgui_menu(function(player, menu, bits, old_menu) end)
 | --- | --- | --- |
 | `player` | integer | Player number (slot), from 1. Cannot be changed. |
 | `menu` | integer | Number of the menu. |
-| `bits` | integer | Bit flags of the menu keys the player can press. |
+| `bits` | integer | One bit for each number key the player can press: 1 for key 1, 2 for key 2, 4 for key 3. |
 | `old_menu` | string | Text menu to use if the client does not show graphical menus. |
 
 ## on_hint_message_ex

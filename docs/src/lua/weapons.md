@@ -2,7 +2,23 @@
 
 # Weapons and items
 
-What players carry. Guide: [The numbers of a weapon](../mods/events.md#the-numbers-of-a-weapon).
+What players carry. Example: [Forbid a weapon](../mods/recipes.md#forbid-a-weapon). Guide: [The numbers of a weapon](../mods/events.md#the-numbers-of-a-weapon).
+
+## weapons
+
+```lua
+hl.weapons(player: integer) -> integer[]
+```
+
+The weapons a player carries, in slot order.
+
+## weapon
+
+```lua
+hl.weapon(player: integer, class: string?) -> integer?
+```
+
+The weapon of this class that the player carries; without a class, the one in hand. nil for none.
 
 ## give_item
 
@@ -77,7 +93,7 @@ Reads a number of a weapon class: clip, max_ammo, slot, position, flags or weigh
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `class` | string | Class name of the weapon. |
-| `field` | string | Name of the value. |
+| `field` | string | clip, max_ammo, slot, position, flags or weight. |
 
 **Returns** the value of the asked weapon setting.
 
@@ -92,7 +108,7 @@ Changes a number of a weapon class until the map changes.
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `class` | string | Class name of the weapon. |
-| `field` | string | Name of the value. |
+| `field` | string | clip, max_ammo, slot, position, flags or weight. |
 | `value` | integer | The value. |
 
 ## set_no_knives

@@ -278,6 +278,12 @@ pub struct Extent {
 }
 
 impl Extent {
+    /// The IsOverlapping of two areas, seen from above. A shared border does not count.
+    #[inline]
+    pub(crate) fn overlaps(&self, other: &Extent) -> bool {
+        (0..2).all(|i| other.lo[i] < self.hi[i] && other.hi[i] > self.lo[i])
+    }
+
     /// Whether the box shares a point with the box from `lo` to `hi`.
     pub fn touches(&self, lo: Vec3, hi: Vec3) -> bool {
         (0..3).all(|i| self.lo[i] <= hi[i] && self.hi[i] >= lo[i])

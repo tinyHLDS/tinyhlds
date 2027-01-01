@@ -89,6 +89,7 @@ unsafe extern "C-unwind" {
     pub fn lua_newuserdata(l: *mut lua_State, size: usize) -> *mut c_void;
     pub fn lua_setmetatable(l: *mut lua_State, idx: c_int) -> c_int;
     pub fn lua_touserdata(l: *mut lua_State, idx: c_int) -> *mut c_void;
+    pub fn lua_tothread(l: *mut lua_State, idx: c_int) -> *mut lua_State;
     pub fn lua_pushnil(l: *mut lua_State);
     pub fn lua_next(l: *mut lua_State, idx: c_int) -> c_int;
     pub fn lua_rawset(l: *mut lua_State, idx: c_int);

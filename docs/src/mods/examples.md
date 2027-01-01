@@ -1,7 +1,6 @@
 # Ready mods
 
-Three small games are in `plugins/scripts/mods`. (`modding/mods` in a
-release). Copy one folder to `cstrike/addons/th/scripting/` to play it.
+Three small games are in `plugins/scripts/mods` (`modding/mods` in a release). Copy one folder to `cstrike/addons/th/scripting/` to play it.
 
 - `deathmatch`: the dead come back after a moment with a random gun. Its delay and
   its guns are settings.

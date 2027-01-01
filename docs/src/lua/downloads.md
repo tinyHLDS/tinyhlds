@@ -2,7 +2,7 @@
 
 # Files players need
 
-Models, sounds and other files must be named while the map loads, in [`on_precache`](events.md#on_precache).
+Models, sounds and other files must be named while the map loads, in [`on_precache`](events.md#on_precache). Example: [A health kit](../mods/recipes.md#a-health-kit-that-the-dead-leave-behind).
 
 ## precache_model
 
@@ -83,7 +83,7 @@ Adds a file to the resource list of the map.
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `kind` | integer | Number of the resource type. |
-| `name` | string | Name. |
+| `name` | string | Path of the file. |
 | `size` | integer | Size in bytes. |
-| `flags` | integer | Bit flags that change how it works. |
+| `flags` | integer | 1 when a player cannot play without the file, 0 otherwise. |
 | `index` | integer | Number of the file in its list. |

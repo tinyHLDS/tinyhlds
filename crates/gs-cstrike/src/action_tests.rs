@@ -909,6 +909,7 @@ fn refusal(name: &str, state: State) -> Option<&'static str> {
         ("set_clip", _) => Some("has no weapon_hegrenade"),
         ("set_team" | "respawn", State::Spectator | State::Joining) => Some("is in no team"),
         ("respawn", State::Choosing) => Some("is still joining"),
+        ("move_bot", _) => Some("only a player of create_bot"),
         _ => None,
     }
 }
@@ -1040,6 +1041,8 @@ fn argument_world() -> (World, u16, u16, u16) {
     let made = crate::factory::create_named(&mut w.eng, "info_target").expect("an entity");
     let armoury = crate::factory::create_named(&mut w.eng, "armoury_entity").expect("an entity");
     w.ran("spawn_entity", vec![int(armoury)]);
+    // move_bot takes only a player that create_bot made.
+    w.game.state.bots.scripted.insert(CT, Default::default());
     (w, pistol, made, armoury)
 }
 
@@ -1198,6 +1201,9 @@ fn wrong_by_meaning(name: &str, arg: &str, kind: Kind) -> Vec<(Value, &'static s
         ("set_thing", "value") => below(-1.0, "has no value"),
         ("show_menu", "keys") => ints(&[-1, 1024], "0 to 1023"),
         ("show_menu", "seconds") => ints(&[-2, 128], "-1 to 127"),
+        ("create_bot", "name") => texts(&["", " "], "a name is expected"),
+        ("create_bot", "team") => texts(&["blue", "spectator"], "is expected"),
+        ("move_bot", "buttons") => ints(&[-1, 65_536], "0 to 65535"),
         ("spawn_grenade", "weapon") => texts(&["weapon_ak47"], "is no grenade"),
         // Any value of the kind.
         ("chat_all" | "chat" | "chat_team" | "center_print" | "hud_text" | "show_menu", "text")
@@ -1208,6 +1214,7 @@ fn wrong_by_meaning(name: &str, arg: &str, kind: Kind) -> Vec<(Value, &'static s
         | ("radius_damage" | "add_multi_damage", "bits")
         | ("damage", "bits")
         | ("give_money", "amount")
+        | ("move_bot", "pitch" | "yaw" | "forward" | "side" | "up")
         | ("hud_text", "x" | "y" | "hold")
         // What the engine calls take as it comes: it refuses on its own state.
         | ("drop_client", "reason")
@@ -1520,4 +1527,56 @@ fn changed_item_flags_are_the_flags_the_game_reads() {
     );
     assert_eq!(base::item_flags(&w.game.state.registry, WeaponId::M3), 0);
     assert_eq!(m3(&w), 0);
+}
+
+#[test]
+fn a_bot_of_a_plugin_joins_and_sends_what_the_plugin_gives() {
+    let mut w = world();
+    let Reply::Int(bot) = w.ran("create_bot", vec![text("Guard"), text("ct")]) else {
+        panic!("the slot is expected");
+    };
+    let ent = bot as u16;
+    assert!(ent != CT && ent != T);
+    assert_eq!(w.game.players[&ent].team, Some(Team::CounterTerrorist));
+    assert!(w.game.players[&ent].bot.is_none());
+
+    // Each frame has one command, which lasts as long as the frame.
+    let frame = |w: &mut World| {
+        w.eng.set_time(w.eng.time() + 0.01);
+        let first = w.game.bot_frame(&mut w.eng).expect("a command");
+        assert!(w.game.bot_frame(&mut w.eng).is_none());
+        first
+    };
+    let still = frame(&mut w);
+    assert_eq!((still.ent, still.forwardmove, still.buttons), (ent, 0.0, 0));
+    let num = Value::Num;
+    let go = [-120.0, 45.0, 250.0, -10.0, 5.0].map(num).to_vec();
+    w.ran(
+        "move_bot",
+        [vec![int(ent)], go, vec![Value::Int(3)]].concat(),
+    );
+    for _ in 0..2 {
+        let cmd = frame(&mut w);
+        assert_eq!(cmd.viewangles, [-89.0, 45.0, 0.0]);
+        assert_eq!(
+            (cmd.forwardmove, cmd.sidemove, cmd.upmove),
+            (250.0, -10.0, 5.0)
+        );
+        assert_eq!(cmd.buttons, 3);
+        assert!((9..=11).contains(&cmd.msec), "{}", cmd.msec);
+    }
+
+    w.game.client_disconnect(&mut w.eng, ent);
+    assert!(w.game.bot_frame(&mut w.eng).is_none());
+}
+
+#[test]
+fn a_server_without_a_free_slot_has_no_room_for_a_bot() {
+    let mut w = world();
+    let bot = || vec![text("Guard"), text("t")];
+    while w.act("create_bot", bot()).is_ok() {
+        w.drain();
+    }
+    let why = w.act("create_bot", bot()).expect_err("full");
+    assert!(why.contains("there is no free slot"), "{why}");
 }

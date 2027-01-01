@@ -12,7 +12,7 @@ use super::zones::Level;
 use super::{body, util, Cvars};
 use crate::multiplay::is_dormant;
 use crate::player::death::set_player_model;
-use crate::player::{join, Joining, Menu, Team, FL_CLIENT, FL_FAKECLIENT};
+use crate::player::{join, Joining, Menu, Player, Team, FL_CLIENT, FL_FAKECLIENT};
 use crate::{combat_of, Game};
 
 /// MODEL number of a bot whose profile names no skin: past the last one, so the join draws one.
@@ -33,11 +33,16 @@ impl Game {
         loop {
             let cursor = self.state.bots.cursor;
             let mut bots = self.players.range(cursor..);
-            let next = bots.find(|&(&ent, p)| p.bot.is_some() && !is_dormant(eng, ent));
+            let scripted = &self.state.bots.scripted;
+            let moves = |ent, p: &Player| p.bot.is_some() || scripted.contains_key(&ent);
+            let next = bots.find(|&(&ent, p)| moves(ent, p) && !is_dormant(eng, ent));
             let Some((&ent, _)) = next else {
                 break;
             };
             self.state.bots.cursor = ent + 1;
+            if let Some(own) = self.state.bots.scripted.get_mut(&ent) {
+                return Some(own.next(eng.time()));
+            }
             let (state, mut actors) = self.split();
             let cmd = body::think(state, &mut actors, eng, ent);
             if cmd.is_some() {
@@ -300,38 +305,16 @@ impl Game {
             return false;
         };
         eng.set_client_key_value(ent, "*bot", "1");
-        if let Some(player) = self.players.get_mut(&ent) {
-            player.menu = Menu::ChooseTeam;
-            player.joining = Joining::PickingTeam;
-        }
         let name = self.names.get(&ent).cloned().unwrap_or_default();
-        let spawns = self.state.spawn_points.clone();
-        let hooks = combat_of(&mut self.combat_hooks);
-        let ctx = join::JoinCtx {
-            spawns: &spawns,
-            name: &name,
-            hooks,
-            skip_menu: false,
+        let skin = match profile.skin {
+            0 => SKIN_ANY,
+            skin => skin,
         };
-        let slot = match team {
-            Team::Terrorist => join::SLOT_TERRORIST,
-            Team::CounterTerrorist => join::SLOT_CT,
-        };
-        let (state, players) = (&mut self.state, &mut self.players);
-        let rules = &mut self.rules;
-        if !join::choose_team(
-            state, players, eng, &self.ids, ent, rules, &ctx, slot, hooks,
-        ) {
+        if !self.join(eng, ent, team, &name, skin) {
             util::kick(eng, &name);
             util::echo(eng, "Could not add bot to the game.\n");
             return false;
         }
-        let skin = if profile.skin == 0 {
-            SKIN_ANY
-        } else {
-            profile.skin
-        };
-        join::choose_appearance(state, players, eng, &self.ids, ent, rules, skin, hooks);
         let text = format!("Added bot {name} to server\n");
         eng.alert_message(AlertType::Console, &text.raw());
         true
@@ -353,6 +336,20 @@ impl Game {
             util::echo(eng, text);
             return None;
         };
+        let name = self.seat_fake(eng, ent);
+        let bots = &mut self.state.bots;
+        let profile = Arc::clone(profile);
+        bots.add_listener(ent, profile.teamwork);
+        let hostages = &self.state.hostages;
+        let hooks = combat_of(&mut self.combat_hooks);
+        let bot = Bot::new(hooks, bots, hostages, eng, ent, profile, &name);
+        self.names.insert(ent, name);
+        self.put_client_in_server(eng, ent, Some(Box::new(bot)));
+        Some(ent)
+    }
+
+    /// Clears the edict of a new fake client. Returns its name.
+    fn seat_fake(&mut self, eng: &mut dyn EngineApi, ent: u16) -> String {
         // The engine tells the game of the new userinfo (CreateFakeClient_internal), whose model is
         // "gordon". A player that left is still on the edict and gets its model.
         if let Some(left) = self.left.get(&ent) {
@@ -374,14 +371,99 @@ impl Game {
                 ..EntVars::default()
             };
         }
-        let profile = Arc::clone(profile);
-        bots.add_listener(ent, profile.teamwork);
-        let hostages = &self.state.hostages;
+        name
+    }
+
+    /// The fake client `ent` of a plugin joins `team`. It has no mind: it repeats the
+    /// command that the plugin gave it last.
+    pub(crate) fn seat_scripted(
+        &mut self,
+        eng: &mut dyn EngineApi,
+        ent: u16,
+        team: Team,
+    ) -> Result<(), String> {
+        let name = self.seat_fake(eng, ent);
+        self.names.insert(ent, name.clone());
+        self.put_client_in_server(eng, ent, None);
+        eng.set_client_key_value(ent, "*bot", "1");
+        self.state
+            .bots
+            .scripted
+            .insert(ent, Scripted::new(eng, ent));
+        if !self.join(eng, ent, team, &name, SKIN_ANY) {
+            let id = eng.player_userid(ent);
+            eng.server_command(&format!("kick #{id}\n"));
+            return Err("the team is full".to_string());
+        }
+        Ok(())
+    }
+
+    /// The new player `ent` picks its team and its looks.
+    fn join(
+        &mut self,
+        eng: &mut dyn EngineApi,
+        ent: u16,
+        team: Team,
+        name: &str,
+        skin: i32,
+    ) -> bool {
+        if let Some(player) = self.players.get_mut(&ent) {
+            player.menu = Menu::ChooseTeam;
+            player.joining = Joining::PickingTeam;
+        }
+        let spawns = self.state.spawn_points.clone();
         let hooks = combat_of(&mut self.combat_hooks);
-        let bot = Bot::new(hooks, bots, hostages, eng, ent, profile, &name);
-        self.names.insert(ent, name);
-        self.put_client_in_server(eng, ent, Some(Box::new(bot)));
-        Some(ent)
+        let ctx = join::JoinCtx {
+            spawns: &spawns,
+            name,
+            hooks,
+            skip_menu: false,
+        };
+        let slot = match team {
+            Team::Terrorist => join::SLOT_TERRORIST,
+            Team::CounterTerrorist => join::SLOT_CT,
+        };
+        let (state, players) = (&mut self.state, &mut self.players);
+        let rules = &mut self.rules;
+        if !join::choose_team(
+            state, players, eng, &self.ids, ent, rules, &ctx, slot, hooks,
+        ) {
+            return false;
+        }
+        join::choose_appearance(state, players, eng, &self.ids, ent, rules, skin, hooks);
+        true
+    }
+}
+
+/// The command of a plugin's fake client.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Scripted {
+    pub(crate) cmd: PlayerCmd,
+    /// When it last went out. What a whole number of milliseconds leaves over stays in here.
+    last: f64,
+}
+
+impl Scripted {
+    fn new(eng: &dyn EngineApi, ent: u16) -> Scripted {
+        let cmd = PlayerCmd {
+            ent,
+            ..PlayerCmd::default()
+        };
+        let last = f64::from(eng.time());
+        Scripted { cmd, last }
+    }
+
+    /// The command of this frame, which lasts since the last one.
+    fn next(&mut self, now: f32) -> PlayerCmd {
+        let passed = (f64::from(now) - self.last) * 1000.0;
+        let msec = passed.clamp(0.0, 255.0) as u8;
+        // After a longer stop it does not catch up.
+        self.last = if passed > 255.0 {
+            f64::from(now)
+        } else {
+            self.last + f64::from(msec) / 1000.0
+        };
+        PlayerCmd { msec, ..self.cmd }
     }
 }
 

@@ -68,8 +68,18 @@ fn examples(guide: &str) -> Vec<Example> {
     out
 }
 
-/// What makes the examples happen: damage, of a fall and of another kind.
+/// What makes the examples happen: damage, of a fall and of another kind, and a bot that
+/// shoots, jumps and is given a gun.
 const HELPER: &str = r#"
+local bot, frames = nil, 0
+hl.timer(1, function() bot = hl.create_bot("Jumper", "ct") end)
+hl.on_start_frame(function()
+  if not bot or hl.classname(bot) ~= "player" or hl.get(bot, "deadflag") ~= 0 then return end
+  frames = frames + 1
+  if frames % 300 == 299 then hl.give_item(bot, "weapon_awp") end
+  local on = math.floor(frames / 10) % 2 == 0
+  hl.move_bot(bot, 0, 0, 0, 0, 0, on and hl.BUTTON.JUMP + hl.BUTTON.ATTACK or 0)
+end)
 local turns = 0
 hl.timer(1, function()
   turns = turns + 1
@@ -138,7 +148,9 @@ fn every_example_of_the_guide_runs() {
     assert!(done, "not all was seen: {needles:?} {errors:?}: {lines:#?}");
     let unexpected: Vec<_> = lines
         .iter()
-        .filter(|(error, l)| *error && !errors.iter().any(|n| l.contains(n.as_str())))
+        .filter(|(error, l)| {
+            *error && !common::slow_frame(l) && !errors.iter().any(|n| l.contains(n.as_str()))
+        })
         .collect();
     assert!(unexpected.is_empty(), "unexpected errors: {unexpected:?}");
 }

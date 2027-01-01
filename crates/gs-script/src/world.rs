@@ -682,7 +682,7 @@ unsafe extern "C-unwind" fn vector_angles(l: *mut lua_State) -> lua_Ret {
 }
 
 /// The studio model of entity `ent`.
-fn model_of(
+pub(crate) fn model_of(
     eng: &dyn EngineApi,
     ent: u16,
     what: &str,

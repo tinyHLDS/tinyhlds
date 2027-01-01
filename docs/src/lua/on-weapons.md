@@ -118,7 +118,7 @@ hl.on_post_drop_player_item(function(player, name, result) end)
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `player` | integer | Player number (slot), from 1. Cannot be changed. |
-| `name` | string | Name. |
+| `name` | string | Class name of the weapon, empty for the one in hand. |
 
 **Answer** (integer?): Entity number of the dropped weapon box.
 
@@ -268,7 +268,7 @@ hl.on_post_give_ammo(function(player, count, name, max, result) end)
 | --- | --- | --- |
 | `player` | integer | Player number (slot), from 1. Cannot be changed. |
 | `count` | integer | Number of bullets to give. |
-| `name` | string | Name. |
+| `name` | string | Name of the ammo kind, such as 556Nato. |
 | `max` | integer | Most bullets the player may carry, or -1 for the normal limit. |
 
 **Answer** (integer): Ammo slot number that got the ammo, -1 for none.
@@ -611,7 +611,7 @@ hl.on_post_explode_he_grenade(function(grenade, fraction, end_pos_x, end_pos_y, 
 | `fraction` | number | How far along its path the trace got, 0 to 1. |
 | `end_pos_x`, `end_pos_y`, `end_pos_z` | number | The end point of the trace at the explosion. |
 | `plane_normal_x`, `plane_normal_y`, `plane_normal_z` | number | Direction that the hit surface faces. |
-| `bits` | integer | Damage type as bit flags, such as 2 for bullet and 32 for fall. |
+| `bits` | integer | Kind of damage: bits of hl.DMG. |
 
 ## on_explode_flashbang
 
@@ -628,7 +628,7 @@ hl.on_post_explode_flashbang(function(grenade, fraction, end_pos_x, end_pos_y, e
 | `fraction` | number | How far along its path the trace got, 0 to 1. |
 | `end_pos_x`, `end_pos_y`, `end_pos_z` | number | The end point of the trace at the explosion. |
 | `plane_normal_x`, `plane_normal_y`, `plane_normal_z` | number | Direction that the hit surface faces. |
-| `bits` | integer | Damage type as bit flags of the explosion. Cannot be changed. |
+| `bits` | integer | Kind of damage of the explosion: bits of hl.DMG. Cannot be changed. |
 
 ## on_explode_smoke_grenade
 

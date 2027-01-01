@@ -313,6 +313,45 @@ pm_find_texture_type = "The movement code looks up the material of a texture."
 set_client_maxspeed = "A player's maximum speed is set."
 
 [arg]
+"remove_command.name" = "The command word."
+"add_resource.name" = "Path of the file."
+"add_resource.flags" = "1 when a player cannot play without the file, 0 otherwise."
+"start_sound.flags" = "0 to play, 32 to stop, 64 to change the volume, 128 to change the pitch. Add them for more than one."
+"emit_sound2.flags" = "0 to play, 32 to stop, 64 to change the volume, 128 to change the pitch. Add them for more than one."
+"sv_start_sound.flags" = "0 to play, 32 to stop, 64 to change the volume, 128 to change the pitch. Add them for more than one."
+"emit_ambient_sound.flags" = "0 to play, 32 to stop, 64 to change the volume, 128 to change the pitch. Add them for more than one."
+"find_entity.value" = "The text the field must have."
+"find_entity_by_string.value" = "The text the field must have."
+"set_key.value" = "The new value, as a text."
+"key_value.value" = "The value, as a text."
+"check_user_info.name" = "Name of the player."
+"create_fake_client.name" = "Name of the player."
+"client_connect.name" = "Name of the player."
+"set_user_info_name.name" = "The new name of the player."
+"cvar_direct_set.name" = "Name of the server variable."
+"load_brush_model.name" = "Path of the model file."
+"load_studio_model.name" = "Path of the model file."
+"model_index.name" = "Path of the model file."
+"is_map_valid.name" = "Name of the map, without .bsp."
+"decal_index.name" = "Name of the decal, such as {shot1."
+"reg_user_msg.name" = "Name of the message, such as DeathMsg."
+"pm_find_texture_type.name" = "Name of the texture."
+"drop_player_item.name" = "Class name of the weapon, empty for the one in hand."
+"give_ammo.name" = "Name of the ammo kind, such as 556Nato."
+"observer_find_next_player.name" = "Name of the player to watch, empty for the next one."
+"item_info.field" = "clip, max_ammo, slot, position, flags or weight."
+"set_item_info.field" = "clip, max_ammo, slot, position, flags or weight."
+"set_thing.field" = "follow, next_use, item, count, explode_time or defuser."
+"show_menu.text" = "The lines of the menu. \\n starts a new line; \\r, \\y, \\w and \\d color what follows."
+"create_bot.name" = "Name of the player."
+"create_bot.team" = "ct or t."
+"move_bot.player" = "A player of create_bot."
+"move_bot.pitch" = "Where it looks, in degrees: -89 is up, 89 is down."
+"move_bot.yaw" = "Where it looks, in degrees around."
+"move_bot.forward" = "Speed forward, 250 to run. Less than 0 goes back."
+"move_bot.side" = "Speed to the right."
+"move_bot.up" = "Speed up, in water."
+"move_bot.buttons" = "The keys it holds, from hl.BUTTON."
 accel = "How fast the player speeds up in the air."
 activator = "Entity number of the one that started the use."
 address = "The network address, such as a.b.c.d."
@@ -331,10 +370,10 @@ assister = "Player number of the helper in the kill, if any."
 attacker = "Entity number of the attacker who gets the credit."
 attenuation = "How fast the sound fades with distance. Larger values fade sooner."
 auth = "Number of the identity check type."
-bits = "Damage type as bit flags, such as 2 for bullet and 32 for fall."
-"show_menu.bits" = "Bit flags of the menu keys the player can press."
-"show_vgui_menu.bits" = "Bit flags of the menu keys the player can press."
-"explode_flashbang.bits" = "Damage type as bit flags of the explosion."
+bits = "Kind of damage: bits of hl.DMG."
+"show_menu.bits" = "One bit for each number key the player can press: 1 for key 1, 2 for key 2, 4 for key 3."
+"show_vgui_menu.bits" = "One bit for each number key the player can press: 1 for key 1, 2 for key 2, 4 for key 3."
+"explode_flashbang.bits" = "Kind of damage of the explosion: bits of hl.DMG."
 "set_data.bits" = "The new value, as the integer or as the raw bits of a number."
 blink = "Whether the money display blinks if the player cannot pay."
 bomb = "Entity number of the planted bomb."
@@ -346,7 +385,7 @@ by_name = "Whether to look for the player with the given name."
 caller = "Entity number of the entity that called the use."
 certificate = "The identity certificate the client sent."
 challenge = "The challenge number to check."
-channel = "Sound channel number."
+channel = "Sound channel, from hl.CHANNEL. A new sound ends the old one on the same channel."
 "hud_text.channel" = "Text channel 1 to 4. A new text replaces the old one on the same channel."
 check = "Entity number of the entity being tested."
 class = "Class name of the entity."
@@ -387,7 +426,7 @@ dropped = "Number of commands lost on the network."
 ducking = "Whether the event's player is ducked, 1 or 0."
 duration = "Time in seconds."
 "blind.duration" = "Seconds the screen takes to fade."
-emit_flags = "Extra flags of how the sound is sent."
+emit_flags = "1 sends it also to players who cannot hear it, 2 only to the player of the entity, 4 plays it at the place of the entity without following it."
 end = "The end point of the line."
 end_pos = "The point where the hit happens."
 "explode_he_grenade.end_pos" = "The end point of the trace at the explosion."
@@ -402,7 +441,7 @@ entity = "Entity number of the entity involved."
 "add_multi_damage.entity" = "Entity number of the entity that was hit."
 "sv_start_sound.entity" = "Entity number the sound comes from."
 "play_reliable_event.entity" = "Entity number that the event comes from."
-event = "Number of the event."
+event = "Number of the event, from hl.precache_event."
 "round_end.event" = "Number of the reason the round ends."
 "bot_manager_on_event.event" = "Number of the game event."
 "call_class.event" = "Name of the event to run, such as think or touch."
@@ -416,7 +455,6 @@ field = "Name of the value."
 "set_data.field" = "Number of the game data field."
 file = "Name of the checked file."
 filename = "Path of the file."
-flags = "Bit flags that change how it works."
 "send_death_message.flags" = "Bit flags of details shown in the kill message."
 "event_playback.flags" = "Bit flags that choose which players get the event."
 "playback_event.flags" = "Bit flags that choose which players get the event."
@@ -437,7 +475,7 @@ hash = "Number made from the file contents."
 health = "Amount of health points."
 helmet = "Whether the armor includes a helmet."
 hit = "Entity number of the thing that was hit."
-hitgroup = "Body part hit: 1 head, 2 chest, 3 stomach, 4 and 5 arms, 6 and 7 legs."
+hitgroup = "Body part hit, from hl.HIT."
 hold = "Time in seconds it stays fully shown."
 hooks = "Whether plugin hooks run for the event."
 human = "Whether to use human body pieces."
@@ -458,7 +496,7 @@ item = "Entity number of the weapon."
 "give_item.item" = "Class name of the item, such as weapon_ak47."
 "create_weapon_box.item" = "Entity number of the weapon to put in the box."
 key = "Name of the setting."
-keys = "Bit mask of the number keys the menu accepts, 0 to 1023."
+keys = "One bit for each number key the menu accepts: 1 for key 1, 2 for key 2, 4 for key 3. Key 0 is 512."
 killer = "Entity number of the killer."
 kind = "Number of the resource type."
 "precache_event.kind" = "Number of the event file type, normally 1."
@@ -490,7 +528,7 @@ model = "Path or name of the model."
 msecs = "Length of each command in milliseconds, newest first."
 msg_id = "Name of the radio sound."
 msg_verbose = "Radio text to show."
-name = "Name."
+name = "The name."
 "precache_model.name" = "Path of the model file."
 "precache_sound.name" = "Path of the sound file."
 "precache_generic.name" = "Path of the file."
@@ -614,6 +652,7 @@ x = "Position from left 0 to right 1, or -1 for the center."
 y = "Position from top 0 to bottom 1, or -1 for the center."
 
 [returns]
+create_bot = "integer: the player number of the bot"
 client_connect = "Whether the client may join."
 inconsistent_file = "The disconnect message shown to the client."
 spawn = "Whether the entity stays. False removes it."
@@ -765,6 +804,8 @@ next_cvar = "string: the next variable name, or empty at the end"
 info_buffer = "string: the whole settings string"
 
 [action]
+create_bot = "Adds a player that your script controls. Take it away with hl.kick."
+move_bot = "Moves a player of create_bot for this frame. Call it once in each frame."
 set_health = "Sets the health of an entity. The value must be 1 or more."
 set_thing = "Sets a value of a hostage (follow, next_use), armoury item (item, count) or planted bomb (explode_time, defuser)."
 set_data = "Writes a player, weapon or rules value by number. It is dropped if the entity is no longer the same."
@@ -1350,12 +1391,13 @@ tables = ["Event"]
 [[topic]]
 file = "time"
 title = "Time and timers"
-intro = "Run something later or again, and read the clock. Guide: [Timers](../mods/actions.md#timers)."
+intro = "Run something later or again, and read the clock. Guide: [Timers](../mods/actions.md#timers). Example: [Count down](../mods/recipes.md#count-down)."
 names = [
   "timer", "cancel_timer", "every", "find_timer", "change_timer", "stop_timer", "time",
   "real_time", "host_frame_time", "time_left", "time_length", "clock", "date", "mktime",
-  "parse_time",
+  "parse_time", "run", "wait", "await",
 ]
+tables = ["Task"]
 
 [[topic]]
 file = "commands"
@@ -1402,9 +1444,9 @@ names = [
 [[topic]]
 file = "weapons"
 title = "Weapons and items"
-intro = "What players carry. Guide: [The numbers of a weapon](../mods/events.md#the-numbers-of-a-weapon)."
+intro = "What players carry. Example: [Forbid a weapon](../mods/recipes.md#forbid-a-weapon). Guide: [The numbers of a weapon](../mods/events.md#the-numbers-of-a-weapon)."
 names = [
-  "give_item", "strip_weapons", "set_ammo", "set_clip", "weapon_info", "item_info",
+  "weapons", "weapon", "give_item", "strip_weapons", "set_ammo", "set_clip", "weapon_info", "item_info",
   "set_item_info", "set_no_knives", "no_knives", "create_weapon_box", "spawn_grenade",
   "plant_bomb",
 ]
@@ -1412,7 +1454,7 @@ names = [
 [[topic]]
 file = "texts"
 title = "Chat, texts and menus"
-intro = "Everything a player can read or pick. Guide: [Players, texts, menus and languages](../mods/players.md)."
+intro = "Everything a player can read or pick. Example: [A vote](../mods/recipes.md#a-vote). Guide: [Players, texts, menus and languages](../mods/players.md)."
 names = [
   "say", "chat", "chat_all", "chat_team", "chat_color", "DEFAULT", "TEAM", "GREEN",
   "center_print", "hud", "clear_hud", "hud_text", "motd", "menu", "menu_open",
@@ -1494,7 +1536,7 @@ names = [
 [[topic]]
 file = "downloads"
 title = "Files players need"
-intro = "Models, sounds and other files must be named while the map loads, in [`on_precache`](events.md#on_precache)."
+intro = "Models, sounds and other files must be named while the map loads, in [`on_precache`](events.md#on_precache). Example: [A health kit](../mods/recipes.md#a-health-kit-that-the-dead-leave-behind)."
 names = [
   "precache_model", "precache_sound", "precache_generic", "precache_event", "sound_index",
   "decal_index", "consistency_file", "add_resource",
@@ -1503,7 +1545,7 @@ names = [
 [[topic]]
 file = "objects"
 title = "Objects"
-intro = "Everything in the world that is not the map itself: players, weapons, doors, your own objects. Guide: [World and objects](../mods/world.md)."
+intro = "Everything in the world that is not the map itself: players, weapons, doors, your own objects. Example: [A health kit](../mods/recipes.md#a-health-kit-that-the-dead-leave-behind). Guide: [World and objects](../mods/world.md)."
 names = [
   "create", "create_entity", "spawn_entity", "remove_entity", "find", "find_entity",
   "each", "entity_count", "find_by_owner", "classname", "valid", "ent", "ref",
@@ -1518,6 +1560,7 @@ title = "Models"
 intro = "Bones, movements and sizes of a model."
 names = [
   "lookup_sequence", "set_controller", "bone_position", "attachment", "model_bounds",
+  "model_info", "model_index",
 ]
 
 [[topic]]
@@ -1535,18 +1578,31 @@ names = [
 [[topic]]
 file = "damage"
 title = "Damage"
-intro = "Explosions, hit zones and gore."
+intro = "Explosions, hit zones and gore. Examples: [A stronger gun](../mods/recipes.md#a-stronger-gun-with-a-laser) and [Spawn protection](../mods/recipes.md#spawn-protection-with-a-glow)."
 names = [
   "radius_damage", "clear_multi_damage", "add_multi_damage", "apply_multi_damage",
   "set_hit_zones", "hit_zones", "spawn_head_gib", "spawn_random_gibs",
 ]
 
 [[topic]]
+file = "fx"
+title = "Visible effects"
+intro = "Beams, explosions, lights, smoke and the player's screen. They cost the server almost nothing and need no object. A place is `{x, y, z}` or an object. Every function of `hl.fx` takes these options besides its own: `to`, the one player who sees it (without it, everybody who could see the place; 0 for everybody), `color` as `{r, g, b}`, and `life` in seconds, at most 25.5. Examples: [A laser](../mods/recipes.md#a-stronger-gun-with-a-laser) and [Kills in a row](../mods/recipes.md#kills-in-a-row)."
+names = ["fx", "screen"]
+tables = ["fx", "screen"]
+
+[[topic]]
+file = "bots"
+title = "Your own bots"
+intro = "A bot of your own does nothing by itself: your script moves it in each [`on_start_frame`](on-game.md#on_start_frame). Example: [A bot of your own](../mods/recipes.md#a-bot-of-your-own)."
+names = ["create_bot", "move_bot", "path"]
+
+[[topic]]
 file = "effects"
 title = "Sounds and effects"
-intro = "Guide: [What a player sees and hears](../mods/world.md#what-a-player-sees-and-hears)."
+intro = "Example: [Kills in a row](../mods/recipes.md#kills-in-a-row). Guide: [What a player sees and hears](../mods/world.md#what-a-player-sees-and-hears)."
 names = [
-  "play_sound", "start_sound", "emit_sound2", "ambient_sound", "set_silent_steps",
+  "sound", "play_sound", "start_sound", "emit_sound2", "ambient_sound", "set_silent_steps",
   "silent_steps", "set_speak", "speak", "set_listen", "listens", "decal", "particle",
   "make_static", "light_style", "set_lights", "fade_volume",
 ]
@@ -1573,7 +1629,7 @@ tables = ["Regex"]
 [[topic]]
 file = "internet"
 title = "Places and connections"
-intro = "Where a player is, web requests and sockets. Guide: [Connections](../mods/network.md#connections)."
+intro = "Where a player is, web requests and sockets. Example: [Ask a web server](../mods/recipes.md#ask-a-web-server). Guide: [Connections](../mods/network.md#connections)."
 names = [
   "geo", "geo_distance", "http", "socket",
 ]

@@ -2,7 +2,7 @@
 
 # Damage
 
-Explosions, hit zones and gore.
+Explosions, hit zones and gore. Examples: [A stronger gun](../mods/recipes.md#a-stronger-gun-with-a-laser) and [Spawn protection](../mods/recipes.md#spawn-protection-with-a-glow).
 
 ## radius_damage
 
@@ -18,7 +18,7 @@ Damages everything around a point, like an explosion.
 | `inflictor` | integer | Entity number of the thing that did the damage, such as a grenade or weapon. |
 | `attacker` | integer | Entity number of the attacker who gets the credit. |
 | `damage` | number | Amount of damage in health points. |
-| `bits` | integer | Damage type as bit flags, such as 2 for bullet and 32 for fall. |
+| `bits` | integer | Kind of damage: bits of hl.DMG. |
 
 ## clear_multi_damage
 
@@ -41,7 +41,7 @@ Adds one hit to the collected damage of a victim.
 | `inflictor` | integer | Entity number of the thing that did the damage, such as a grenade or weapon. |
 | `victim` | integer | Entity number of the one who is hit or killed. |
 | `damage` | number | Amount of damage in health points. |
-| `bits` | integer | Damage type as bit flags, such as 2 for bullet and 32 for fall. |
+| `bits` | integer | Kind of damage: bits of hl.DMG. |
 
 ## apply_multi_damage
 

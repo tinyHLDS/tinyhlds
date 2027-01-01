@@ -36,6 +36,7 @@
 - [Sharing between plugins](mods/sharing.md)
 - [A plugin others add to](mods/library-example.md)
 - [Errors and speed](mods/performance.md)
+- [Recipes](mods/recipes.md)
 - [Ready mods](mods/examples.md)
 - [Bringing your scripts over](mods/moving-over.md)
 
@@ -65,6 +66,8 @@
 - [Models](lua/models.md)
 - [Traces, places and directions](lua/world.md)
 - [Damage](lua/damage.md)
+- [Visible effects](lua/fx.md)
+- [Your own bots](lua/bots.md)
 - [Sounds and effects](lua/effects.md)
 - [What a player sees and presses](lua/views.md)
 - [Text tools](lua/text-tools.md)
@@ -82,6 +85,7 @@
 - [Values of a player](lua/values-player.md)
 - [Values of a weapon](lua/values-weapon.md)
 - [Values of the match](lua/values-rules.md)
+- [Named numbers](lua/constants.md)
 
 # Contribute
 

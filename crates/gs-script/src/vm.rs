@@ -126,6 +126,8 @@ pub(crate) struct HostState {
     pub(crate) found: crate::peers::Found,
     /// The sockets and requests of `hl.socket` and `hl.http`.
     pub(crate) net: crate::net::Open,
+    /// What `hl.path` read of the map.
+    pub(crate) ways: Option<Box<crate::kit::Ways>>,
     /// The compiled expressions of `hl.regex`.
     pub(crate) regexes: crate::tools::Compiled,
     /// Set by `hl.stats()`: this plugin gets the hooks of the statistics.
@@ -271,6 +273,7 @@ impl Runtime {
                 found: Default::default(),
                 called_by: None,
                 net: Default::default(),
+                ways: None,
                 regexes: Default::default(),
                 fast: Default::default(),
             }));
@@ -385,6 +388,9 @@ impl Runtime {
             return Err(failed(l));
         }
         if !crate::extras::prelude(l, self.host) {
+            return Err(failed(l));
+        }
+        if !crate::kit::prelude(l, self.host) {
             return Err(failed(l));
         }
         if !crate::stats_lua::prelude(l, self.host) {
@@ -972,7 +978,10 @@ unsafe fn reply<R: LuaValue>(
     } else {
         return Ok(Status::Ignored);
     };
-    if R::KIND != Kind::Unit && n < 2 {
+    // A result that may be nothing is nothing when the script gives none.
+    if n < 2 && matches!(R::KIND, Kind::OptEnt | Kind::OptVec3) {
+        lua_settop(l, base + 2);
+    } else if R::KIND != Kind::Unit && n < 2 {
         return Err(format!(
             "{what}: hl.{word} needs a value: this hook has a result"
         ));

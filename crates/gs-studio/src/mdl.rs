@@ -322,6 +322,12 @@ impl Model {
         self.bones.len()
     }
 
+    /// The names of the bones, in the order of their numbers.
+    pub fn bone_names(&self) -> impl Iterator<Item = &[u8]> {
+        let text = |name: &'_ [u8; 32]| name.iter().position(|&b| b == 0).unwrap_or(32);
+        self.bones.iter().map(move |b| &b.name[..text(&b.name)])
+    }
+
     /// The bone of attachment `index` and its place in that bone (`mstudioattachment_t`).
     pub fn attachment(&self, index: usize) -> Option<(usize, [f32; 3])> {
         let d = &self.data;

@@ -54,8 +54,8 @@ Do not copy `hl.d.lua` into a plugin's folder. The server never needs it.
 
 ## New to Lua?
 
-Lua takes an evening to learn. [Programming in Lua](https://www.lua.org/pil/contents.html)
-covers the language; the first six chapters are enough to start. The server runs LuaJIT, which is Lua 5.1.
+Read the first six chapters of [Programming in Lua](https://www.lua.org/pil/contents.html).
+The server runs LuaJIT, which is Lua 5.1.
 
 ## Next
 
@@ -64,6 +64,7 @@ covers the language; the first six chapters are enough to start. The server runs
 3. [Plugins in addons/th](plugin-folder.md): settings, several files and the life of a plugin.
 4. [Commands, rights and settings](commands.md) and
    [players, texts and menus](players.md).
-5. [Ready mods](examples.md): three small games to read and change.
+5. [Recipes](recipes.md): short scripts to copy and change.
+6. [Ready mods](examples.md): three small games.
 
 Every example of this guide runs in the tests of tinyhlds, so each one works as it stands.

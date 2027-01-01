@@ -872,7 +872,8 @@ impl EngineApi for Double {
 
     fn create_fake_client(&mut self, name: &str) -> Option<u16> {
         let slots = 1..=usize::from(self.max_clients());
-        let slot = { slots }.find(|&slot| self.edicts[slot].netname.is_empty())?;
+        let free = |v: &EntVars| v.netname.is_empty() && v.flags & crate::player::FL_CLIENT == 0;
+        let slot = { slots }.find(|&slot| free(&self.edicts[slot]))?;
         let v = &mut self.edicts[slot];
         v.netname = name.to_string();
         v.flags = crate::player::FL_FAKECLIENT | crate::player::FL_CLIENT;

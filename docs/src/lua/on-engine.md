@@ -135,7 +135,7 @@ hl.on_post_cvar_direct_set(function(name, value) end)
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. Cannot be changed. |
+| `name` | string | Name of the server variable. Cannot be changed. |
 | `value` | string | The value. |
 
 ## on_con_printf
@@ -178,11 +178,11 @@ hl.on_post_sv_start_sound(function(recipients, entity, channel, sample, volume, 
 | --- | --- | --- |
 | `recipients` | integer | 1 leaves out the entity's own client, 0 includes it. |
 | `entity` | integer | Entity number the sound comes from. |
-| `channel` | integer | Sound channel number. |
+| `channel` | integer | Sound channel, from hl.CHANNEL. A new sound ends the old one on the same channel. |
 | `sample` | string | Path of the sound file. |
 | `volume` | integer | Loudness, 0 to 255. |
 | `attenuation` | number | How fast the sound fades with distance. Larger values fade sooner. |
-| `flags` | integer | Bit flags that change how it works. |
+| `flags` | integer | 0 to play, 32 to stop, 64 to change the volume, 128 to change the pitch. Add them for more than one. |
 | `pitch` | integer | Sound pitch, 100 is normal. |
 
 ## on_pf_remove
@@ -247,9 +247,9 @@ hl.on_post_add_resource(function(kind, name, size, flags, index) end)
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `kind` | integer | Number of the resource type. |
-| `name` | string | Name. |
+| `name` | string | Path of the file. |
 | `size` | integer | Size in bytes. |
-| `flags` | integer | Bit flags that change how it works. |
+| `flags` | integer | 1 when a player cannot play without the file, 0 otherwise. |
 | `index` | integer | Number of the file in its list. |
 
 ## on_load_brush_model
@@ -263,7 +263,7 @@ hl.on_post_load_brush_model(function(name) end)
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. Cannot be changed. |
+| `name` | string | Path of the model file. Cannot be changed. |
 
 ## on_load_studio_model
 
@@ -276,7 +276,7 @@ hl.on_post_load_studio_model(function(name) end)
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. Cannot be changed. |
+| `name` | string | Path of the model file. Cannot be changed. |
 
 ## on_get_entity_init
 
@@ -478,7 +478,7 @@ hl.on_post_emit_ambient_sound(function(ent, pos_x, pos_y, pos_z, sample, volume,
 | `sample` | string | Path of the sound file. |
 | `volume` | number | Loudness, 0 to 1. |
 | `attenuation` | number | How fast the sound fades with distance. Larger values fade sooner. |
-| `flags` | integer | Bit flags that change how it works. |
+| `flags` | integer | 0 to play, 32 to stop, 64 to change the volume, 128 to change the pitch. Add them for more than one. |
 | `pitch` | integer | Sound pitch, 100 is normal. |
 
 ## on_is_map_valid
@@ -492,7 +492,7 @@ hl.on_post_is_map_valid(function(name, result) end)
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. |
+| `name` | string | Name of the map, without .bsp. |
 
 **Answer** (boolean): Whether the map can be played.
 
@@ -521,7 +521,7 @@ hl.on_post_decal_index(function(name, result) end)
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. |
+| `name` | string | Name of the decal, such as {shot1. |
 
 **Answer** (integer): Number of the decal.
 
@@ -536,7 +536,7 @@ hl.on_post_model_index(function(name, result) end)
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. |
+| `name` | string | Path of the model file. |
 
 **Answer** (integer): Number of the model.
 
@@ -568,7 +568,7 @@ hl.on_post_find_entity_by_string(function(start, field, value, result) end)
 | --- | --- | --- |
 | `start` | integer? | Entity number to search after, or none to start at the beginning. |
 | `field` | string | Which field to search, such as classname or targetname. Cannot be changed. |
-| `value` | string | The value. |
+| `value` | string | The text the field must have. |
 
 **Answer** (integer?): Entity number that was found, 0 for none.
 
@@ -630,7 +630,7 @@ hl.on_post_reg_user_msg(function(name, size, result) end)
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. |
+| `name` | string | Name of the message, such as DeathMsg. |
 | `size` | integer | Size of the message in bytes, -1 for a variable size. |
 
 **Answer** (integer): Number of the message.
@@ -692,7 +692,7 @@ hl.on_post_game_description(function(name, result) end)
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. |
+| `name` | string | The name. |
 
 **Answer** (string): The game name shown in the server list.
 
@@ -736,6 +736,6 @@ hl.on_post_pm_find_texture_type(function(name, result) end)
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. |
+| `name` | string | Name of the texture. |
 
 **Answer** (integer): Number of the material type.

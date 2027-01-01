@@ -2,7 +2,7 @@
 
 # Time and timers
 
-Run something later or again, and read the clock. Guide: [Timers](../mods/actions.md#timers).
+Run something later or again, and read the clock. Guide: [Timers](../mods/actions.md#timers). Example: [Count down](../mods/recipes.md#count-down).
 
 ## timer
 
@@ -123,3 +123,35 @@ hl.parse_time(text: string, format: string?) -> integer?
 ```
 
 Read a time written with %Y %m %d %H %M %S.
+
+## run
+
+```lua
+hl.run(fn: fun(...), ...: any) -> hl.Task
+```
+
+Runs fn as a task that can wait. The values after fn are its arguments.
+
+## wait
+
+```lua
+hl.wait(seconds: number)
+```
+
+Inside [`hl.run`](time.md#run): goes on after some seconds of game time. 0 is the next frame. A change of the map ends the task. A player may have left in the meantime, so check [`hl.valid`](objects.md#valid) or the userid.
+
+## await
+
+```lua
+hl.await(start: fun(done: fun(...))) -> any
+```
+
+Inside [`hl.run`](time.md#run): calls start(done) and goes on when done is called. Gives what done was given, or nil and why when start returns that. For functions that answer later, such as [`hl.http`](internet.md#http) and databases.
+
+## Task:stop
+
+```lua
+Task:stop()
+```
+
+Ends the task at its current wait.

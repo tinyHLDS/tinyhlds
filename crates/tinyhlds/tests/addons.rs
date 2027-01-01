@@ -3308,8 +3308,17 @@ fn every_addon_example_of_the_guide_runs() {
         }
     }
     assert!(names.len() >= 4, "{names:?}");
+    // Now and then a player kills another, for the examples about deaths.
+    game.plugin(
+        "zz_deaths",
+        r#"hl.timer(2, function()
+             local t, ct = hl.players{ alive = true, team = "t" }, hl.players{ alive = true, team = "ct" }
+             if t[1] and ct[1] then hl.damage(t[1], ct[1], ct[1], 500, 0) end
+           end, true)"#,
+    );
     let mut server = game.start();
     server.wait("visits is loaded");
+    server.server.add_bots(2, 2);
     for line in &console {
         server.console(line);
     }
@@ -3322,7 +3331,10 @@ fn every_addon_example_of_the_guide_runs() {
     for text in &expect {
         assert!(count(&lines, text) > 0, "no {text:?} in {lines:#?}");
     }
-    let errors: Vec<_> = lines.iter().filter(|(error, _)| *error).collect();
+    let errors: Vec<_> = lines
+        .iter()
+        .filter(|(error, l)| *error && !common::slow_frame(l))
+        .collect();
     assert!(errors.is_empty(), "{errors:#?}");
 }
 

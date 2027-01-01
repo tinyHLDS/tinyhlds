@@ -10,7 +10,7 @@ Read and write what the game keeps about objects, players, weapons and rules. Th
 hl.get(ent: integer, field: string|integer) -> any
 ```
 
-Read a value of an entity, a player or a weapon.
+Read a value of an entity, a player or a weapon. The game's own values, such as money, give an error for a player who is still joining: see state of [`hl.player_info`](players.md#player_info).
 
 ## set
 
@@ -63,7 +63,7 @@ Sets a value of a hostage (follow, next_use), armoury item (item, count) or plan
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `ent` | integer | Entity number of the entity. Players use their slot number. |
-| `field` | string | Name of the value. |
+| `field` | string | follow, next_use, item, count, explode_time or defuser. |
 | `value` | number | The value. |
 
 ## set_data

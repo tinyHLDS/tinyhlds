@@ -117,7 +117,7 @@ hl.on_post_check_user_info(function(from, userinfo, reconnect, reconnect_player,
 | `userinfo` | string | The settings string of the client. Cannot be changed. |
 | `reconnect` | boolean | Whether the client is reconnecting. Cannot be changed. |
 | `reconnect_player` | integer? | Player number of the earlier connection, if any. Cannot be changed. |
-| `name` | string | Name. Cannot be changed. |
+| `name` | string | Name of the player. Cannot be changed. |
 
 **Answer** (boolean): Whether the settings are accepted.
 
@@ -178,7 +178,7 @@ hl.on_post_create_fake_client(function(name, result) end)
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. |
+| `name` | string | Name of the player. |
 
 **Answer** (integer?): Entity number of the new bot, or none when no slot is free.
 

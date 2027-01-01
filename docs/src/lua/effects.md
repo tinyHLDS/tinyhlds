@@ -2,7 +2,15 @@
 
 # Sounds and effects
 
-Guide: [What a player sees and hears](../mods/world.md#what-a-player-sees-and-hears).
+Example: [Kills in a row](../mods/recipes.md#kills-in-a-row). Guide: [What a player sees and hears](../mods/world.md#what-a-player-sees-and-hears).
+
+## sound
+
+```lua
+hl.sound(source: integer|number[], file: string, options: table?)
+```
+
+Plays a sound from an entity or at a place. Options: volume (0 to 1), pitch (100 is normal), attenuation (0.8 far, 2 close, 0 everywhere), channel (`hl.CHANNEL`), to (one player), and stop = true to end the sound.
 
 ## play_sound
 
@@ -29,11 +37,11 @@ Plays a sound from an entity, with volume, pitch and flags.
 | --- | --- | --- |
 | `one` | boolean | Whether the sound goes only to the player of the entity. |
 | `ent` | integer | Entity number of the entity. Players use their slot number. |
-| `channel` | integer | Sound channel number. |
+| `channel` | integer | Sound channel, from hl.CHANNEL. A new sound ends the old one on the same channel. |
 | `sample` | string | Path of the sound file. |
 | `volume` | integer | Loudness, 0 to 255. |
 | `attenuation` | number | How fast the sound fades with distance. Larger values fade sooner. |
-| `flags` | integer | Bit flags that change how it works. |
+| `flags` | integer | 0 to play, 32 to stop, 64 to change the volume, 128 to change the pitch. Add them for more than one. |
 | `pitch` | integer | Sound pitch, 100 is normal. |
 
 ## emit_sound2
@@ -48,13 +56,13 @@ Plays a sound from an entity to one player or to all who can hear it.
 | --- | --- | --- |
 | `ent` | integer | Entity number of the entity. Players use their slot number. |
 | `receiver` | integer | Player number, or 0 for all who can hear it. |
-| `channel` | integer | Sound channel number. |
+| `channel` | integer | Sound channel, from hl.CHANNEL. A new sound ends the old one on the same channel. |
 | `sample` | string | Path of the sound file. |
 | `volume` | number | Loudness, 0 to 1. |
 | `attenuation` | number | How fast the sound fades with distance. Larger values fade sooner. |
-| `flags` | integer | Bit flags that change how it works. |
+| `flags` | integer | 0 to play, 32 to stop, 64 to change the volume, 128 to change the pitch. Add them for more than one. |
 | `pitch` | integer | Sound pitch, 100 is normal. |
-| `emit_flags` | integer | Extra flags of how the sound is sent. |
+| `emit_flags` | integer | 1 sends it also to players who cannot hear it, 2 only to the player of the entity, 4 plays it at the place of the entity without following it. |
 | `origin_x`, `origin_y`, `origin_z` | number | Position in map units. |
 
 **Returns** 1 if the sound was sent, else 0.

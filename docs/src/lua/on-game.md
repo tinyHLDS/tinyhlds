@@ -43,7 +43,7 @@ hl.on_post_client_connect(function(ent, name, result) end)
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `ent` | integer | Entity number of the entity. Players use their slot number. |
-| `name` | string | Name. |
+| `name` | string | Name of the player. |
 
 **Answer** (boolean): Whether the client may join.
 
@@ -179,7 +179,7 @@ hl.on_post_key_value(function(ent, key, value) end)
 | --- | --- | --- |
 | `ent` | integer | Entity number of the entity. Players use their slot number. |
 | `key` | string | Name of the setting. |
-| `value` | string | The value. |
+| `value` | string | The value, as a text. |
 
 ## on_spawn
 

@@ -32,6 +32,14 @@ pub struct MockEngine {
     pub level_changes: Vec<(String, Option<String>)>,
     /// The game's values that plugins read.
     pub data: gs_hooks::gamedata::Snapshot,
+    /// The name of the map.
+    pub map: String,
+    /// The loaded models and sprites; the first has number 1.
+    pub models: Vec<String>,
+    /// What every entity with a model looks like.
+    pub studio: Option<std::sync::Arc<gs_studio::Model>>,
+    /// The files of the game folder, by path.
+    pub files: std::collections::HashMap<String, Vec<u8>>,
 }
 
 impl EngineApi for MockEngine {
@@ -67,8 +75,14 @@ impl EngineApi for MockEngine {
         all.find(|(name, id)| wanted(*id, name))
             .map(|(name, id)| (*id, name.clone(), -1))
     }
-    fn load_file(&self, _rel: &str) -> Option<Vec<u8>> {
-        None
+    fn load_file(&self, rel: &str) -> Option<Vec<u8>> {
+        self.files.get(rel).cloned()
+    }
+    fn map_name(&self) -> &str {
+        &self.map
+    }
+    fn studio_model(&self, model_index: u16) -> Option<std::sync::Arc<gs_studio::Model>> {
+        self.studio.clone().filter(|_| model_index != 0)
     }
     fn time(&self) -> f32 {
         self.time
@@ -131,8 +145,9 @@ impl EngineApi for MockEngine {
         0
     }
     fn set_model(&mut self, _e: u16, _name: &str) {}
-    fn model_index(&mut self, _name: &str) -> i32 {
-        0
+    fn model_index(&mut self, name: &str) -> i32 {
+        let at = self.models.iter().position(|m| m == name);
+        at.map_or(0, |at| at as i32 + 1)
     }
     fn set_size(&mut self, _e: u16, _min: [f32; 3], _max: [f32; 3]) {}
     fn set_object_box(&mut self, _e: u16, _min: [f32; 3], _max: [f32; 3]) {}

@@ -156,7 +156,11 @@ end
 
 hl.http = {
   get = function(url, opts, done) return request("get", url, nil, opts, done) end,
+  head = function(url, opts, done) return request("head", url, nil, opts, done) end,
+  delete = function(url, opts, done) return request("delete", url, nil, opts, done) end,
   post = function(url, body, opts, done) return request("post", url, body, opts, done) end,
+  put = function(url, body, opts, done) return request("put", url, body, opts, done) end,
+  patch = function(url, body, opts, done) return request("patch", url, body, opts, done) end,
 }
 
 -- Plugins together.

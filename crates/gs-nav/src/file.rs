@@ -317,6 +317,9 @@ impl NavMesh {
             spot_ids.entry(spot.id).or_insert_with(|| SpotId::new(i));
         }
 
+        // Every area is held against every other one: the boxes alone are far less to read.
+        let extents: Vec<_> = self.areas().map(|(id, area)| (id, area.extent)).collect();
+
         for links in links {
             let mut missing = |what: &str| {
                 echo(world, &format!("ERROR: Corrupt navigation data. {what}\n"));
@@ -391,10 +394,11 @@ impl NavMesh {
             }
 
             let overlap = {
-                let area = &self[links.area];
-                self.areas()
-                    .filter(|&(id, other)| id != links.area && area.is_overlapping(other))
-                    .map(|(id, _)| id)
+                let extent = self[links.area].extent;
+                extents
+                    .iter()
+                    .filter(|(id, other)| *id != links.area && extent.overlaps(other))
+                    .map(|(id, _)| *id)
                     .collect()
             };
 

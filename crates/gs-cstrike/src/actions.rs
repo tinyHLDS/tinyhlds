@@ -5,7 +5,7 @@
 
 use crate::weapons::info::{check_field, fields, item_of_class, write_weapon, FIELDS};
 use gs_hooks::actions::{Action, Begin, Reply};
-use gs_hooks::surface::{EngineApi, EntField, GameDll, MsgDest};
+use gs_hooks::surface::{EngineApi, EntField, EntVars, GameDll, MsgDest};
 use gs_proto::text::Text as _;
 
 use crate::combat::multidamage;
@@ -16,7 +16,7 @@ use crate::multiplay::{cleanup, end::event, WinStatus};
 use crate::player::hud::{self, text_msg_body, HUD_PRINTCENTER, HUD_PRINTTALK};
 use crate::player::money::{self, RewardType};
 use crate::player::usermsg::Msg;
-use crate::player::{death, spawn, ArmorType, Joining, Menu, Team, FL_FROZEN};
+use crate::player::{death, spawn, ArmorType, Joining, Menu, Team, FL_FAKECLIENT, FL_FROZEN};
 use crate::questions;
 use crate::weapons::{self, WeaponId};
 use crate::{bomb, cmd_token, combat, entvars, explode, factory, fire, gib, grenade, weaponbox};
@@ -555,6 +555,23 @@ pub fn begin(eng: &mut dyn EngineApi, action: Action) -> Result<Begin, String> {
         Action::SetTeam { team, .. } if !matches!(team.as_str(), "ct" | "t" | "spectator") => {
             Err("team: ct, t or spectator is expected".to_string())
         }
+        Action::CreateBot { team, .. } if !matches!(team.as_str(), "ct" | "t") => {
+            Err("team: ct or t is expected".to_string())
+        }
+        Action::CreateBot { name, .. } if name.trim().is_empty() => {
+            Err("name: a name is expected".to_string())
+        }
+        // The queued action has the slot in the place of the name, which the engine keeps.
+        Action::CreateBot { name, team } => {
+            let slot = (eng.create_fake_client(name)).ok_or("there is no free slot")?;
+            let (name, team) = (slot.to_string(), team.clone());
+            let joins = Action::CreateBot { name, team };
+            Ok(Begin::Queue(joins, Reply::Int(slot.into())))
+        }
+        Action::MoveBot { buttons, .. } if !(0..=0xffff).contains(buttons) => {
+            Err("buttons: 0 to 65535 is expected".to_string())
+        }
+        Action::MoveBot { .. } => queue(action),
         Action::SetPlayerModel { model, .. }
             if model.is_empty() || !model.bytes().all(|c| c.is_ascii_alphanumeric()) =>
         {
@@ -738,9 +755,36 @@ pub(crate) fn run(game: &mut Game, eng: &mut dyn EngineApi, action: &Action) -> 
     if let Action::SetTeam { player, team } = action {
         return set_team(game, eng, *player, team);
     }
+    if let Action::CreateBot { name, team } = action {
+        let slot = name.parse().map_err(|_| GONE)?;
+        let waits = |v: &EntVars| v.flags & FL_FAKECLIENT != 0 && !v.netname.is_empty();
+        if game.players.contains_key(&slot) || !eng.ent(slot).is_some_and(waits) {
+            return Err(GONE.to_string());
+        }
+        let team = match team.as_str() {
+            "ct" => Team::CounterTerrorist,
+            _ => Team::Terrorist,
+        };
+        return game.seat_scripted(eng, slot, team);
+    }
     let (state, mut actors) = game.split();
     let hooks = actors.hooks;
     match action {
+        &Action::MoveBot {
+            player,
+            pitch,
+            yaw,
+            forward,
+            side,
+            up,
+            buttons,
+        } => {
+            let bot = state.bots.scripted.get_mut(&player);
+            let cmd = &mut bot.ok_or("only a player of create_bot is moved")?.cmd;
+            cmd.viewangles = [pitch.clamp(-89.0, 89.0), yaw, 0.0];
+            (cmd.forwardmove, cmd.sidemove, cmd.upmove) = (forward, side, up);
+            cmd.buttons = buttons as u16;
+        }
         Action::GiveItem { player, item } => {
             weapons::inventory::give_named_item(
                 state,
@@ -1159,6 +1203,7 @@ pub(crate) fn run(game: &mut Game, eng: &mut dyn EngineApi, action: &Action) -> 
         | Action::CreateEntity { .. }
         | Action::FindEntity { .. }
         | Action::CmdArgc { .. }
+        | Action::CreateBot { .. }
         | Action::CmdArgv { .. }
         | Action::DropClient { .. }
         | Action::UpdateUserInfo { .. }

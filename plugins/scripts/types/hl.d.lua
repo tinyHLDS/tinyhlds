@@ -193,7 +193,61 @@ function hl.fade_volume(player, percent, out_time, hold, in_time) end
 ---@param ent integer
 function hl.make_static(ent) end
 
----Return it from a before handler to stop the game's own step.
+---Plays a sound from an entity or at a place. Options: volume (0 to 1), pitch (100 is normal), attenuation (0.8 far, 2 close, 0 everywhere), channel (hl.CHANNEL), to (one player), and stop = true to end the sound.
+---@param source integer|number[]
+---@param file string
+---@param options table?
+function hl.sound(source, file, options) end
+
+---The weapons a player carries, in slot order.
+---@param player integer
+---@return integer[]
+function hl.weapons(player) end
+
+---The weapon of this class that the player carries; without a class, the one in hand. nil for none.
+---@param player integer
+---@param class string?
+---@return integer?
+function hl.weapon(player, class) end
+
+---The number of a model or sprite that the map loaded, nil for another.
+---@param name string
+---@return integer?
+function hl.model_index(name) end
+
+---What the model of an entity has: sequences and bones, by number from 0, and the counts controllers and hitboxes. A sequence has name, frames, fps and seconds. bones are names. Keep the result, it is made new on each call.
+---@param ent integer
+---@return table
+function hl.model_info(ent) end
+
+---A way to walk, from the map's navigation file: a list of points {x, y, z}, each with ladder ('up' or 'down'), crouch and jump where needed. The second value is false when it ends short of the goal. nil and the reason when there is none.
+---@param from integer|number[]
+---@param to integer|number[]
+---@return table?, boolean|string
+function hl.path(from, to) end
+
+---Runs fn as a task that can wait. The values after fn are its arguments.
+---@param fn fun(...)
+---@param ... any
+---@return hl.Task
+function hl.run(fn, ...) end
+
+---Inside hl.run: goes on after some seconds of game time. 0 is the next frame. A change of the map ends the task. A player may have left in the meantime, so check hl.valid or the userid.
+---@param seconds number
+function hl.wait(seconds) end
+
+---Inside hl.run: calls start(done) and goes on when done is called. Gives what done was given, or nil and why when start returns that. For functions that answer later, such as hl.http and databases.
+---@param start fun(done: fun(...))
+---@return any
+function hl.await(start) end
+
+---Effects the players see. They cost the server almost nothing.
+hl.fx = {}
+
+---Effects on the screen of one player, or of everybody for 0.
+hl.screen = {}
+
+---Return it from a before handler to stop the game's own step. When the step has an answer, return that after it, as in return hl.BLOCK, false.
 hl.BLOCK = nil ---@type lightuserdata
 
 ---Return it, with a value, to let the step run but answer with your value.
@@ -398,7 +452,7 @@ function hl.model_data() end
 ---@return integer
 function hl.field(name) end
 
----Read a value of an entity, a player or a weapon.
+---Read a value of an entity, a player or a weapon. The game's own values, such as money, give an error for a player who is still joining: see state of hl.player_info.
 ---@param ent integer
 ---@param field hl.EntityField|hl.PlayerField|hl.WeaponField|integer
 ---@return any
@@ -525,13 +579,9 @@ function hl.store(name) end
 function hl.database(name) end
 
 ---Turns the statistics on and gives them. Call it while the script loads. key is steamid (default), name or ip; bots are left out unless bots is true.
----@param options {key: string?
----@param bots boolean?
----@param max_entries integer?
----@param keep_days integer?
----@param formula (fun(stats: table): number)?}?
+---@param options {key: string?, bots: boolean?, max_entries: integer?, keep_days: integer?, formula: (fun(stats: table): number)?}?
 ---@return hl.Stats
-function hl.stats(options, bots, max_entries, keep_days, formula) end
+function hl.stats(options) end
 
 ---Entries that take the place of admins.toml, such as from a database; with_file keeps the entries of the file too. nil gives the file back.
 ---@param list table[]?
@@ -1092,11 +1142,9 @@ function hl.motd(player, text, title) end
 ---@param player integer
 ---@param name string
 ---@param data string|table?
----@param opts {listen: boolean?
----@param reach string?
----@param origin number[]?}?
+---@param opts {listen: boolean?, reach: string?, origin: number[]?}?
 ---@return boolean
-function hl.send_message(player, name, data, opts, reach, origin) end
+function hl.send_message(player, name, data, opts) end
 
 ---Listen to a message to players. Options: player, alive, dead, bots, once, where={[position]=value or function}, after, block. msg has name, id, dest, player, entity, origin and args(), get(i), set(i, value), type(i), count(), stop(). Returns a handle with stop() and start().
 ---@param name_or_id string|integer
@@ -1261,22 +1309,16 @@ function hl.geo(who, language) end
 function hl.geo_distance(a, b) end
 
 ---A tcp or udp connection, without waiting. Off unless the owner sets network for the plugin in plugins.toml.
----@param spec {type: string?
----@param host string
----@param port integer
----@param timeout number?
----@param on_connect fun(s: hl.Socket)?
----@param on_data fun(s: hl.Socket, bytes: string)?
----@param on_close fun(s: hl.Socket, err: string?)?}
+---@param spec {type: string?, host: string, port: integer, timeout: number?, on_connect: fun(s: hl.Socket)?, on_data: fun(s: hl.Socket, bytes: string)?, on_close: fun(s: hl.Socket, err: string?)?}
 ---@return hl.Socket?, string?
-function hl.socket(spec, host, port, timeout, on_connect, on_data, on_close) end
+function hl.socket(spec) end
 
----Requests under the same network rule: get(url, options, done) and post(url, body, options, done); done(response, err) gets status, headers and body.
+---Web requests that do not hold up the game. done(response, err) gets a table with status, headers and body. The plugin's network setting must allow the host.
 hl.http = {}
 
 ---Offer a library that other plugins call. Only while the script loads.
 ---@param name string
----@param functions table<string
+---@param functions table<string, function>
 function hl.provide(name, functions) end
 
 ---The library of another plugin. Its functions take and give plain values: numbers, texts, booleans, tables of them and handles.
@@ -1334,6 +1376,393 @@ local Event = {}
 ---@class hl.Stats
 local Stats = {}
 
+---@class hl.Task
+local Task = {}
+
+---The keys a player holds, in the fields `button` and `oldbuttons`, and for `hl.move_bot`.
+hl.BUTTON = {
+  ATTACK = 1, ---Fire.
+  JUMP = 2, ---Jump.
+  DUCK = 4, ---Crouch.
+  FORWARD = 8, ---Walk forward.
+  BACK = 16, ---Walk back.
+  USE = 32, ---Use.
+  CANCEL = 64, ---Cancel.
+  LEFT = 128, ---Turn left with a key.
+  RIGHT = 256, ---Turn right with a key.
+  MOVELEFT = 512, ---Step left.
+  MOVERIGHT = 1024, ---Step right.
+  ATTACK2 = 2048, ---Second fire.
+  RUN = 4096, ---Walk slowly.
+  RELOAD = 8192, ---Reload.
+  ALT1 = 16384, ---An extra key.
+  SCORE = 32768, ---The scoreboard is open.
+}
+
+---Kinds of damage, for `hl.damage` and the damage events.
+hl.DMG = {
+  GENERIC = 0, ---No kind.
+  CRUSH = 1, ---Crushed by an object.
+  BULLET = 2, ---Shot.
+  SLASH = 4, ---Cut.
+  BURN = 8, ---Burned.
+  FREEZE = 16, ---Frozen.
+  FALL = 32, ---Fell.
+  BLAST = 64, ---Explosion.
+  CLUB = 128, ---Hit by a blunt weapon.
+  SHOCK = 256, ---Electric shock.
+  SONIC = 512, ---Sound.
+  ENERGYBEAM = 1024, ---Laser.
+  NEVERGIB = 4096, ---The body never breaks up.
+  ALWAYSGIB = 8192, ---The body always breaks up.
+  DROWN = 16384, ---Drowning.
+  PARALYZE = 32768, ---Paralyzed.
+  NERVEGAS = 65536, ---Nerve gas.
+  POISON = 131072, ---Poison.
+  RADIATION = 262144, ---Radiation.
+  DROWNRECOVER = 524288, ---Gets its breath back.
+  ACID = 1048576, ---Acid.
+  SLOWBURN = 2097152, ---Burns slowly.
+  SLOWFREEZE = 4194304, ---Freezes slowly.
+  MORTAR = 8388608, ---Mortar.
+  EXPLOSION = 16777216, ---HE grenade.
+}
+
+---The bits of the field `flags`.
+hl.FLAG = {
+  FLY = 1, ---Flies.
+  SWIM = 2, ---Swims.
+  CONVEYOR = 4, ---Moves what stands on it.
+  CLIENT = 8, ---A player.
+  INWATER = 16, ---In water.
+  MONSTER = 32, ---A monster.
+  GODMODE = 64, ---Takes no damage.
+  NOTARGET = 128, ---Monsters do not see it.
+  ONGROUND = 512, ---Stands on something.
+  PARTIALGROUND = 1024, ---Stands on an edge.
+  WATERJUMP = 2048, ---Jumps out of water.
+  FROZEN = 4096, ---A player who cannot move.
+  FAKECLIENT = 8192, ---A bot.
+  DUCKING = 16384, ---Crouches.
+  FLOAT = 32768, ---Floats on water.
+  ALWAYSTHINK = 2097152, ---Thinks every frame.
+  BASEVELOCITY = 4194304, ---Is carried by something that moves.
+  MONSTERCLIP = 8388608, ---Stops only at walls for monsters.
+  ONTRAIN = 16777216, ---Controls a train.
+  SPECTATOR = 67108864, ---A spectator.
+  CUSTOMENTITY = 536870912, ---A beam.
+  KILLME = 1073741824, ---Is removed at the end of the frame.
+  DORMANT = 2147483648, ---Out of the game for now.
+}
+
+---How an entity moves, in the field `movetype`.
+hl.MOVE = {
+  NONE = 0, ---Stays where it is.
+  WALK = 3, ---A player.
+  STEP = 4, ---Walks in steps, as a monster.
+  FLY = 5, ---Flies, stops at walls.
+  TOSS = 6, ---Falls and stops on the ground.
+  PUSH = 7, ---Pushes what is in its way, as a door.
+  NOCLIP = 8, ---Goes through everything.
+  FLYMISSILE = 9, ---Flies, hit at a larger box.
+  BOUNCE = 10, ---Falls and bounces.
+  BOUNCEMISSILE = 11, ---Flies straight and bounces.
+  FOLLOW = 12, ---Goes along with `aiment`.
+  PUSHSTEP = 13, ---A box that players push.
+}
+
+---What an entity stops, in the field `solid`.
+hl.SOLID = {
+  NOT = 0, ---Nothing.
+  TRIGGER = 1, ---Nothing, but it is told of touches.
+  BBOX = 2, ---Everything, with its box.
+  SLIDEBOX = 3, ---As `BBOX`, but not what stands on it.
+  BSP = 4, ---Everything, with its exact form. For parts of the map.
+}
+
+---How an entity is drawn, in the field `rendermode`. `renderamt` is the strength, 0 to 255.
+hl.RENDER = {
+  NORMAL = 0, ---As it is.
+  COLOR = 1, ---In one color.
+  TEXTURE = 2, ---See-through.
+  GLOW = 3, ---A glow of one size at every distance. For sprites.
+  ALPHA = 4, ---With holes, for textures that have them.
+  ADD = 5, ---Shines. Best for sprites and beams.
+}
+
+---An extra effect, in the field `renderfx`.
+hl.RENDERFX = {
+  NONE = 0, ---None.
+  PULSE_SLOW = 1, ---Pulses slowly.
+  PULSE_FAST = 2, ---Pulses fast.
+  PULSE_SLOW_WIDE = 3, ---Pulses slowly and strongly.
+  PULSE_FAST_WIDE = 4, ---Pulses fast and strongly.
+  FADE_SLOW = 5, ---Fades away slowly.
+  FADE_FAST = 6, ---Fades away fast.
+  SOLID_SLOW = 7, ---Appears slowly.
+  SOLID_FAST = 8, ---Appears fast.
+  STROBE_SLOW = 9, ---Blinks slowly.
+  STROBE_FAST = 10, ---Blinks fast.
+  STROBE_FASTER = 11, ---Blinks faster.
+  FLICKER_SLOW = 12, ---Flickers slowly.
+  FLICKER_FAST = 13, ---Flickers fast.
+  NO_DISSIPATION = 14, ---Does not get weaker with the distance.
+  DISTORT = 15, ---Shakes.
+  HOLOGRAM = 16, ---Shakes, and is weaker far away.
+  EXPLODE = 18, ---Grows.
+  GLOWSHELL = 19, ---A shell of `rendercolor` around the model. `renderamt` is its size.
+}
+
+---The bits of the field `effects`.
+hl.EFFECT = {
+  BRIGHTFIELD = 1, ---A cloud of particles.
+  MUZZLEFLASH = 2, ---The flash of a shot.
+  BRIGHTLIGHT = 4, ---A bright light above it.
+  DIMLIGHT = 8, ---The flashlight of a player.
+  INVLIGHT = 16, ---Takes its light from the ceiling.
+  NOINTERP = 32, ---Jumps to its next place without a slide.
+  LIGHT = 64, ---A light around it.
+  NODRAW = 128, ---Not drawn.
+}
+
+---Sound channels, for `hl.sound`. A new sound ends the one on the same channel of the same entity.
+hl.CHANNEL = {
+  AUTO = 0, ---Any free channel.
+  WEAPON = 1, ---Weapons.
+  VOICE = 2, ---Voices.
+  ITEM = 3, ---Items.
+  BODY = 4, ---Steps and the body.
+  STREAM = 5, ---Long sounds.
+  STATIC = 6, ---Never replaced by another sound.
+}
+
+---Hit groups, in the damage events and in a trace.
+hl.HIT = {
+  GENERIC = 0, ---No part.
+  HEAD = 1, ---Head.
+  CHEST = 2, ---Chest.
+  STOMACH = 3, ---Stomach.
+  LEFTARM = 4, ---Left arm.
+  RIGHTARM = 5, ---Right arm.
+  LEFTLEG = 6, ---Left leg.
+  RIGHTLEG = 7, ---Right leg.
+  SHIELD = 8, ---The shield.
+}
+
+---What is at a place, from `hl.point_contents`.
+hl.CONTENTS = {
+  EMPTY = -1, ---Air.
+  SOLID = -2, ---Wall.
+  WATER = -3, ---Water.
+  SLIME = -4, ---Slime.
+  LAVA = -5, ---Lava.
+  SKY = -6, ---Sky.
+}
+
+---Whether an entity lives, in the field `deadflag`.
+hl.DEAD = {
+  NO = 0, ---Alive.
+  DYING = 1, ---Falls.
+  DEAD = 2, ---Dead.
+  RESPAWNABLE = 3, ---Dead, and may spawn again.
+}
+
+---Weapon numbers, in the field `weapon_id`.
+hl.WEAPON = {
+  P228 = 1, ---`weapon_p228`.
+  SCOUT = 3, ---`weapon_scout`.
+  HEGRENADE = 4, ---`weapon_hegrenade`.
+  XM1014 = 5, ---`weapon_xm1014`.
+  C4 = 6, ---`weapon_c4`.
+  MAC10 = 7, ---`weapon_mac10`.
+  AUG = 8, ---`weapon_aug`.
+  SMOKEGRENADE = 9, ---`weapon_smokegrenade`.
+  ELITE = 10, ---`weapon_elite`.
+  FIVESEVEN = 11, ---`weapon_fiveseven`.
+  UMP45 = 12, ---`weapon_ump45`.
+  SG550 = 13, ---`weapon_sg550`.
+  GALIL = 14, ---`weapon_galil`.
+  FAMAS = 15, ---`weapon_famas`.
+  USP = 16, ---`weapon_usp`.
+  GLOCK18 = 17, ---`weapon_glock18`.
+  AWP = 18, ---`weapon_awp`.
+  MP5N = 19, ---`weapon_mp5navy`.
+  M249 = 20, ---`weapon_m249`.
+  M3 = 21, ---`weapon_m3`.
+  M4A1 = 22, ---`weapon_m4a1`.
+  TMP = 23, ---`weapon_tmp`.
+  G3SG1 = 24, ---`weapon_g3sg1`.
+  FLASHBANG = 25, ---`weapon_flashbang`.
+  DEAGLE = 26, ---`weapon_deagle`.
+  SG552 = 27, ---`weapon_sg552`.
+  AK47 = 28, ---`weapon_ak47`.
+  KNIFE = 29, ---`weapon_knife`.
+  P90 = 30, ---`weapon_p90`.
+}
+
+---A beam between two places. At an entity it follows the entity. Options: color, sprite, life, width (2), noise (0 to 255, a shaking line), speed (moves the sprite along), brightness.
+---@param from integer|number[]
+---@param to integer|number[]
+---@param options table?
+function hl.fx.beam(from, to, options) end
+
+---A ring that grows to this radius. Options: shape ('cylinder', 'disk' or 'torus'), color, sprite, life, width (16, its height), noise, speed, brightness.
+---@param at integer|number[]
+---@param radius number
+---@param options table?
+function hl.fx.ring(at, radius, options) end
+
+---A tail behind a moving entity. Options: color, sprite, life (how long the tail is, in seconds), width (4), brightness.
+---@param ent integer
+---@param options table?
+function hl.fx.trail(ent, options) end
+
+---Ends the beams and the trail of an entity.
+---@param ent integer
+---@param options table?
+function hl.fx.stop_beams(ent, options) end
+
+---An explosion, without damage. Options: sprite, scale (2.5), fps (15), and light, sound and particles, which false turns off.
+---@param at integer|number[]
+---@param options table?
+function hl.fx.explosion(at, options) end
+
+---Plays a sprite once. Options: sprite, scale, brightness.
+---@param at integer|number[]
+---@param options table?
+function hl.fx.sprite(at, options) end
+
+---A sprite that fades away. Options: sprite, life, scale, brightness.
+---@param at integer|number[]
+---@param options table?
+function hl.fx.glow(at, options) end
+
+---A puff of smoke that rises. Options: sprite, scale (2), fps (10).
+---@param at integer|number[]
+---@param options table?
+function hl.fx.smoke(at, options) end
+
+---Flames over an area. Options: sprite, radius (60), count (10), life (2).
+---@param at integer|number[]
+---@param options table?
+function hl.fx.fire(at, options) end
+
+---Lights up the place. Options: color, radius (200), life, decay (units the radius loses each second).
+---@param at integer|number[]
+---@param options table?
+function hl.fx.light(at, options) end
+
+---Sparks.
+---@param at integer|number[]
+---@param options table?
+function hl.fx.sparks(at, options) end
+
+---Dust and the sound of a bullet that hits a wall.
+---@param at integer|number[]
+---@param options table?
+function hl.fx.gunshot(at, options) end
+
+---The flash and the sound of a bullet that bounces off. Options: scale.
+---@param at integer|number[]
+---@param options table?
+function hl.fx.ricochet(at, options) end
+
+---The splash of a teleport.
+---@param at integer|number[]
+---@param options table?
+function hl.fx.teleport(at, options) end
+
+---Blood. Options: scale (10), palette (247, red).
+---@param at integer|number[]
+---@param options table?
+function hl.fx.blood(at, options) end
+
+---The streak of a bullet.
+---@param from integer|number[]
+---@param to integer|number[]
+---@param options table?
+function hl.fx.tracer(from, to, options) end
+
+---Particles that fly apart. Options: radius (50), life, palette (250).
+---@param at integer|number[]
+---@param options table?
+function hl.fx.burst(at, options) end
+
+---Streaks that fly to the place. Options: radius (100), count (40), life (0.5).
+---@param at integer|number[]
+---@param options table?
+function hl.fx.implosion(at, options) end
+
+---Sprites thrown from one place towards another. Options: sprite, count (10), life, scale (0.5), speed (100), spread (50).
+---@param from integer|number[]
+---@param to integer|number[]
+---@param options table?
+function hl.fx.fountain(from, to, options) end
+
+---A dotted line. Good for showing an area while you build. Options: color, life.
+---@param from integer|number[]
+---@param to integer|number[]
+---@param options table?
+function hl.fx.line(from, to, options) end
+
+---A dotted box between two corners. Options: color, life.
+---@param mins integer|number[]
+---@param maxs integer|number[]
+---@param options table?
+function hl.fx.box(mins, maxs, options) end
+
+---Pieces of a model that fall. Options: count (10), life (2.5), material ('glass', 'metal', 'flesh', 'wood' or 'concrete', for the sound), size, velocity, spread (100).
+---@param at integer|number[]
+---@param model string
+---@param options table?
+function hl.fx.break_model(at, model, options) end
+
+---One model that flies and falls. Options: velocity, yaw, life (2.5).
+---@param at integer|number[]
+---@param model string
+---@param options table?
+function hl.fx.throw_model(at, model, options) end
+
+---A sprite above a player's head. Options: life (2), height (35).
+---@param player integer
+---@param sprite string
+---@param options table?
+function hl.fx.icon(player, sprite, options) end
+
+---Takes away the sprites above a player's head.
+---@param player integer
+---@param options table?
+function hl.fx.stop_icons(player, options) end
+
+---Any other effect, as the bytes of its message. See hl.file.pack. Options: at, a place: only those who could see it get it.
+---@param bytes string
+---@param options table?
+function hl.fx.raw(bytes, options) end
+
+---Colors the screen and clears it again. Options: color (black), alpha (255), seconds (1, how long the change takes), hold (0), out = true to go from clear to the color, stay = true to keep it until the next fade.
+---@param player integer
+---@param options table?
+function hl.screen.fade(player, options) end
+
+---Shakes the screen. Options: strength (4, at most 7.9), seconds (1, at most 7.9), speed (40).
+---@param player integer
+---@param options table?
+function hl.screen.shake(player, options) end
+
+---The bar that fills, as while defusing. 0 or nothing takes it away.
+---@param player integer
+---@param seconds integer?
+function hl.screen.progress(player, seconds) end
+
+---An icon at the left of the screen, such as 'dmg_heat', 'dmg_cold', 'buyzone' or 'c4'. Options: color, flash = true. false takes it away.
+---@param player integer
+---@param name string
+---@param options table|false?
+function hl.screen.icon(player, name, options) end
+
+---Ends the task at its current wait.
+function Task:stop() end
+
 ---The numbers of a player: scope life, round (default), map or rank; weapon 0 or nil is all. Fields: kills, deaths, headshots, team_kills, shots, hits, damage, plants, explosions, defuse_attempts, defuses, body.
 ---@param player integer
 ---@param scope string?
@@ -1355,7 +1784,6 @@ function Stats.attacker(player, attacker) end
 
 ---Forgets the numbers of the player's life, round and map; saved records stay.
 ---@param player integer
----@return 
 function Stats.reset(player) end
 
 ---The player's place among the saved records.
@@ -1374,26 +1802,22 @@ function Stats.top(count, from) end
 function Stats.ranked() end
 
 ---Removes every saved record.
----@return 
 function Stats.clear_ranks() end
 
 ---damage(attacker, victim, damage, weapon, hitplace, team_attack), death(killer, victim, weapon, hitplace, team_kill), grenade(player, entity, weapon), planting(player), planted(player), exploded(planter, defuser), defusing(player), defused(player).
 ---@param event string
 ---@param handler function
----@return 
 function Stats.on(event, handler) end
 
 ---A weapon of the script's own, from number 33 on; the same name gives the same number; nil when there is no room.
 ---@param name string
----@param options {melee: boolean?
----@param log_name string?}?
+---@param options {melee: boolean?, log_name: string?}?
 ---@return integer?
-function Stats.custom_weapon(name, options, log_name) end
+function Stats.custom_weapon(name, options) end
 
 ---Counts a shot of a script's weapon.
 ---@param weapon integer
 ---@param player integer
----@return 
 function Stats.weapon_shot(weapon, player) end
 
 ---Counts damage the script dealt itself, and the kill when the victim is dead. Not for damage the server sees.
@@ -1402,7 +1826,6 @@ function Stats.weapon_shot(weapon, player) end
 ---@param victim integer
 ---@param damage integer
 ---@param hitplace integer?
----@return 
 function Stats.weapon_damage(weapon, attacker, victim, damage, hitplace) end
 
 ---The name of a weapon by number, and whether it is melee.
@@ -1670,20 +2093,50 @@ function Socket:close() end
 ---@return table[], boolean
 function Event:fire(...) end
 
----GET a page. options: headers, timeout.
+---Fetches a page. Options: headers, timeout.
 ---@param url string
 ---@param options table?
 ---@param done fun(response: table?, err: string?)
 ---@return boolean?, string?
 function hl.http.get(url, options, done) end
 
----POST a body. options: headers, timeout.
+---Fetches only the status and the headers.
+---@param url string
+---@param options table?
+---@param done fun(response: table?, err: string?)
+---@return boolean?, string?
+function hl.http.head(url, options, done) end
+
+---Sends a DELETE.
+---@param url string
+---@param options table?
+---@param done fun(response: table?, err: string?)
+---@return boolean?, string?
+function hl.http.delete(url, options, done) end
+
+---Sends a body. Options: headers, timeout.
 ---@param url string
 ---@param body string
 ---@param options table?
 ---@param done fun(response: table?, err: string?)
 ---@return boolean?, string?
 function hl.http.post(url, body, options, done) end
+
+---Sends a body with PUT.
+---@param url string
+---@param body string
+---@param options table?
+---@param done fun(response: table?, err: string?)
+---@return boolean?, string?
+function hl.http.put(url, body, options, done) end
+
+---Sends a body with PATCH.
+---@param url string
+---@param body string
+---@param options table?
+---@param done fun(response: table?, err: string?)
+---@return boolean?, string?
+function hl.http.patch(url, body, options, done) end
 
 ---Runs when a client connects. Answering false refuses the client.
 ---@param handler fun(ent: integer, name: string): any?, any?
@@ -4116,7 +4569,7 @@ function hl.set_health(ent, health) end
 
 ---Sets a value of a hostage (follow, next_use), armoury item (item, count) or planted bomb (explode_time, defuser).
 ---@param ent integer Entity number of the entity. Players use their slot number.
----@param field string Name of the value.
+---@param field string follow, next_use, item, count, explode_time or defuser.
 ---@param value number The value.
 function hl.set_thing(ent, field, value) end
 
@@ -4156,7 +4609,7 @@ function hl.remove_entity(ent) end
 ---Finds the next entity whose classname, targetname or target matches a value.
 ---@param start integer Entity number to search after, 0 to start at the beginning.
 ---@param field string Which field to search: classname, targetname or target.
----@param value string The value.
+---@param value string The text the field must have.
 ---@return integer # the next matching entity number, or 0 for none
 function hl.find_entity(start, field, value) end
 
@@ -4178,7 +4631,7 @@ function hl.cmd_argv(line, index) end
 ---@param inflictor integer Entity number of the thing that did the damage, such as a grenade or weapon.
 ---@param attacker integer Entity number of the attacker who gets the credit.
 ---@param damage number Amount of damage in health points.
----@param bits integer Damage type as bit flags, such as 2 for bullet and 32 for fall.
+---@param bits integer Kind of damage: bits of hl.DMG.
 function hl.radius_damage(origin_x, origin_y, origin_z, inflictor, attacker, damage, bits) end
 
 ---Throws away the damage that is collected so far.
@@ -4188,7 +4641,7 @@ function hl.clear_multi_damage() end
 ---@param inflictor integer Entity number of the thing that did the damage, such as a grenade or weapon.
 ---@param victim integer Entity number of the one who is hit or killed.
 ---@param damage number Amount of damage in health points.
----@param bits integer Damage type as bit flags, such as 2 for bullet and 32 for fall.
+---@param bits integer Kind of damage: bits of hl.DMG.
 function hl.add_multi_damage(inflictor, victim, damage, bits) end
 
 ---Applies the collected damage.
@@ -4290,7 +4743,7 @@ function hl.respawn(player) end
 ---@param inflictor integer Entity number of the thing that did the damage, such as a grenade or weapon.
 ---@param attacker integer Entity number of the attacker who gets the credit.
 ---@param damage number Amount of damage in health points.
----@param bits integer Damage type as bit flags, such as 2 for bullet and 32 for fall.
+---@param bits integer Kind of damage: bits of hl.DMG.
 function hl.damage(victim, inflictor, attacker, damage, bits) end
 
 ---Changes the look of a player until the next spawn.
@@ -4370,9 +4823,9 @@ function hl.hud_text(player, channel, x, y, color_x, color_y, color_z, hold, tex
 
 ---Shows a text menu to a player.
 ---@param player integer Player number (slot), from 1.
----@param keys integer Bit mask of the number keys the menu accepts, 0 to 1023.
+---@param keys integer One bit for each number key the menu accepts: 1 for key 1, 2 for key 2, 4 for key 3. Key 0 is 512.
 ---@param seconds integer Seconds the menu stays, -1 for no limit.
----@param text string The text.
+---@param text string The lines of the menu. \n starts a new line; \r, \y, \w and \d color what follows.
 function hl.show_menu(player, keys, seconds, text) end
 
 ---Plays a sound from an entity.
@@ -4396,6 +4849,22 @@ function hl.spawn_grenade(weapon, owner, origin_x, origin_y, origin_z, velocity_
 ---@param slot integer Player number (slot).
 ---@param reason string Text that says why.
 function hl.drop_client(slot, reason) end
+
+---Adds a player that your script controls. Take it away with hl.kick.
+---@param name string Name of the player.
+---@param team string ct or t.
+---@return integer # the player number of the bot
+function hl.create_bot(name, team) end
+
+---Moves a player of create_bot for this frame. Call it once in each frame.
+---@param player integer A player of create_bot.
+---@param pitch number Where it looks, in degrees: -89 is up, 89 is down.
+---@param yaw number Where it looks, in degrees around.
+---@param forward number Speed forward, 250 to run. Less than 0 goes back.
+---@param side number Speed to the right.
+---@param up number Speed up, in water.
+---@param buttons integer The keys it holds, from hl.BUTTON.
+function hl.move_bot(player, pitch, yaw, forward, side, up, buttons) end
 
 ---Sends a player's information to the clients again.
 ---@param slot integer Player number (slot).
@@ -4443,33 +4912,33 @@ function hl.consistency_file(filename) end
 
 ---Adds a file to the resource list of the map.
 ---@param kind integer Number of the resource type.
----@param name string Name.
+---@param name string Path of the file.
 ---@param size integer Size in bytes.
----@param flags integer Bit flags that change how it works.
+---@param flags integer 1 when a player cannot play without the file, 0 otherwise.
 ---@param index integer Number of the file in its list.
 function hl.add_resource(kind, name, size, flags, index) end
 
 ---Plays a sound from an entity, with volume, pitch and flags.
 ---@param one boolean Whether the sound goes only to the player of the entity.
 ---@param ent integer Entity number of the entity. Players use their slot number.
----@param channel integer Sound channel number.
+---@param channel integer Sound channel, from hl.CHANNEL. A new sound ends the old one on the same channel.
 ---@param sample string Path of the sound file.
 ---@param volume integer Loudness, 0 to 255.
 ---@param attenuation number How fast the sound fades with distance. Larger values fade sooner.
----@param flags integer Bit flags that change how it works.
+---@param flags integer 0 to play, 32 to stop, 64 to change the volume, 128 to change the pitch. Add them for more than one.
 ---@param pitch integer Sound pitch, 100 is normal.
 function hl.start_sound(one, ent, channel, sample, volume, attenuation, flags, pitch) end
 
 ---Plays a sound from an entity to one player or to all who can hear it.
 ---@param ent integer Entity number of the entity. Players use their slot number.
 ---@param receiver integer Player number, or 0 for all who can hear it.
----@param channel integer Sound channel number.
+---@param channel integer Sound channel, from hl.CHANNEL. A new sound ends the old one on the same channel.
 ---@param sample string Path of the sound file.
 ---@param volume number Loudness, 0 to 1.
 ---@param attenuation number How fast the sound fades with distance. Larger values fade sooner.
----@param flags integer Bit flags that change how it works.
+---@param flags integer 0 to play, 32 to stop, 64 to change the volume, 128 to change the pitch. Add them for more than one.
 ---@param pitch integer Sound pitch, 100 is normal.
----@param emit_flags integer Extra flags of how the sound is sent.
+---@param emit_flags integer 1 sends it also to players who cannot hear it, 2 only to the player of the entity, 4 plays it at the place of the entity without following it.
 ---@param origin_x number Position in map units. (x)
 ---@param origin_y number Position in map units. (y)
 ---@param origin_z number Position in map units. (z)
@@ -4479,7 +4948,7 @@ function hl.emit_sound2(ent, receiver, channel, sample, volume, attenuation, fla
 ---Sends an event reliably to one player.
 ---@param player integer Player number (slot), from 1.
 ---@param entity integer Entity number that the event comes from.
----@param event integer Number of the event.
+---@param event integer Number of the event, from hl.precache_event.
 ---@param delay number Delay in seconds.
 ---@param origin_x number Position in map units. (x)
 ---@param origin_y number Position in map units. (y)
@@ -4501,7 +4970,7 @@ function hl.play_reliable_event(player, entity, event, delay, origin_x, origin_y
 function hl.strip_unprintable(text) end
 
 ---Removes a console command.
----@param name string Name.
+---@param name string The command word.
 function hl.remove_command(name) end
 
 ---Lists the commands and variables that start with a text.
@@ -4541,7 +5010,7 @@ function hl.info_buffer(buffer, player) end
 ---Gives an entity a map setting. Set before it spawns, it counts at spawn.
 ---@param ent integer Entity number of the entity. Players use their slot number.
 ---@param key string Name of the setting.
----@param value string The value.
+---@param value string The new value, as a text.
 function hl.set_key(ent, key, value) end
 
 ---Renames the class of an entity, not for players or the world. It behaves as before.
@@ -4575,13 +5044,13 @@ function hl.call_use(ent, activator) end
 
 ---Reads a number of a weapon class: clip, max_ammo, slot, position, flags or weight.
 ---@param class string Class name of the weapon.
----@param field string Name of the value.
+---@param field string clip, max_ammo, slot, position, flags or weight.
 ---@return integer # the value of the asked weapon setting
 function hl.item_info(class, field) end
 
 ---Changes a number of a weapon class until the map changes.
 ---@param class string Class name of the weapon.
----@param field string Name of the value.
+---@param field string clip, max_ammo, slot, position, flags or weight.
 ---@param value integer The value.
 function hl.set_item_info(class, field, value) end
 
@@ -4595,7 +5064,7 @@ function hl.call_class(ent, event, other, hooks) end
 ---Plays a loaded event to the players chosen by the flags.
 ---@param flags integer Bit flags that choose which players get the event.
 ---@param invoker integer Entity number that caused the event.
----@param event integer Number of the event.
+---@param event integer Number of the event, from hl.precache_event.
 ---@param delay number Delay in seconds.
 ---@param origin_x number Position in map units. (x)
 ---@param origin_y number Position in map units. (y)

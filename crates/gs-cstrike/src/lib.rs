@@ -416,6 +416,7 @@ impl Game {
                 self.state.bots.learner_left(eng, &self.ids, ent);
             }
         }
+        self.state.bots.scripted.remove(&ent);
         // CheckWinConditions, with the player gone from the table.
         self.players.remove(&ent);
         let hooks = combat_of(&mut self.combat_hooks);

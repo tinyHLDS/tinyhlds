@@ -45,6 +45,11 @@ do. The other pages of this part explain each step with examples, and the
 | give weapons, ammo, money or armor | `hl.give_item`, `hl.set_ammo`, `hl.set_money`, `hl.set_armor` |
 | forbid a weapon | `hl.on_has_restrict_item`, or the library `th_restrict` of the ready plugins |
 | do something later or again and again | `hl.timer(seconds, fn, again)`, `hl.cancel_timer` |
+| do steps with pauses between them | `hl.run`, `hl.wait`, `hl.await` |
+| play a sound | `hl.sound` |
+| draw beams, lights, smoke, explosions | `hl.fx` |
+| fade or shake a player's screen | `hl.screen` |
+| make and steer a bot | `hl.create_bot`, `hl.move_bot`, `hl.path` |
 | print to chat, the screen or a window | `hl.chat`, `hl.center_print`, `hl.hud`, `hl.motd` |
 | translate texts | `lang/<code>.toml` and `hl.t`, `hl.say_t`, `hl.center_t` |
 | show a menu | `hl.menu{ title=, items= }:show(player, seconds)`, `hl.player_menu` |
@@ -55,6 +60,7 @@ do. The other pages of this part explain each step with examples, and the
 | keep statistics | `hl.stats` |
 | share functions or events between plugins | `hl.provide`, `hl.use`, `hl.event`, `hl.on_event`; load order with `wants` in `plugin.toml` |
 | fetch something from the network | `hl.http`, `hl.socket` |
+| name a button, damage kind, hit place | `hl.BUTTON`, `hl.DMG`, `hl.HIT` and [more](../lua/constants.md) |
 
 Text from players (names, chat) is never safe to put into a server command line. Pass the
 parts to `hl.server_command(name, ...)`, which quotes them, or use the call that does the

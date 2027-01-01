@@ -2,7 +2,7 @@
 
 # Chat, texts and menus
 
-Everything a player can read or pick. Guide: [Players, texts, menus and languages](../mods/players.md).
+Everything a player can read or pick. Example: [A vote](../mods/recipes.md#a-vote). Guide: [Players, texts, menus and languages](../mods/players.md).
 
 ## say
 
@@ -172,9 +172,9 @@ Shows a text menu to a player.
 | Argument | Type | Meaning |
 | --- | --- | --- |
 | `player` | integer | Player number (slot), from 1. |
-| `keys` | integer | Bit mask of the number keys the menu accepts, 0 to 1023. |
+| `keys` | integer | One bit for each number key the menu accepts: 1 for key 1, 2 for key 2, 4 for key 3. Key 0 is 512. |
 | `seconds` | integer | Seconds the menu stays, -1 for no limit. |
-| `text` | string | The text. |
+| `text` | string | The lines of the menu. \n starts a new line; \r, \y, \w and \d color what follows. |
 
 ## death_message
 

@@ -10,7 +10,7 @@ How a script sets up events, answers them, and follows its own life. The events 
 hl.BLOCK
 ```
 
-Return it from a before handler to stop the game's own step.
+Return it from a before handler to stop the game's own step. When the step has an answer, return that after it, as in return [`hl.BLOCK`](events.md#block), false.
 
 ## OVERRIDE
 

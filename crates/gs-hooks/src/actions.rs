@@ -315,6 +315,11 @@ actions! {
     // Calls on the engine itself ([`EngineApi::engine_call`]). `slot` is the number of a
     // client, connected or not yet, from 1.
     DropClient "drop_client" (slot: Int, reason: Text);
+    /// A player without a person, in the team "ct" or "t". The number is answered at once;
+    /// it joins at the queue's point. It stands still until [`Action::MoveBot`].
+    CreateBot "create_bot" (name: Text, team: Text);
+    /// The command that a player of [`Action::CreateBot`] repeats each frame from now on.
+    MoveBot "move_bot" (player: Player, pitch: Num, yaw: Num, forward: Num, side: Num, up: Num, buttons: Int);
     UpdateUserInfo "update_user_info" (slot: Int);
     /// Whether the ban list filters the id ("STEAM_0:1:2").
     FilterUser "filter_user" (id: Text);

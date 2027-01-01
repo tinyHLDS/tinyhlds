@@ -162,7 +162,7 @@ impl NavArea {
 
     /// The IsOverlapping of two areas. A shared border does not count.
     pub fn is_overlapping(&self, other: &NavArea) -> bool {
-        self.is_overlapping_x(other) && self.is_overlapping_y(other)
+        self.extent.overlaps(&other.extent)
     }
 
     pub fn is_overlapping_x(&self, other: &NavArea) -> bool {

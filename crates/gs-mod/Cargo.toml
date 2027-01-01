@@ -13,6 +13,7 @@ testing = []
 gs-proto = { path = "../gs-proto" }
 gs-engine = { path = "../gs-engine" }
 gs-hooks = { path = "../gs-hooks" }
+gs-studio = { path = "../gs-studio" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 libc = "0.2"

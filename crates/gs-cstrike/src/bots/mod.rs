@@ -106,6 +106,8 @@ pub struct BotManager {
     makers: [events::Maker; 32],
     /// The player that fired or reloaded just now.
     shooter: Option<u16>,
+    /// The fake clients of plugins, by slot.
+    pub(crate) scripted: std::collections::BTreeMap<u16, quota::Scripted>,
     /// What the bots want to say, and no mind has heard yet.
     unsaid: VecDeque<voice::Unsaid>,
     /// m_activeGrenadeList.

@@ -567,8 +567,26 @@ struct Response {
     body: Vec<u8>,
 }
 
+/// A method, and whether it sends a body.
+#[derive(Clone, Copy)]
+struct Method(&'static str, bool);
+
+impl Method {
+    fn named(name: &[u8]) -> Option<Method> {
+        Some(match name {
+            b"get" => Method("GET", false),
+            b"head" => Method("HEAD", false),
+            b"delete" => Method("DELETE", false),
+            b"post" => Method("POST", true),
+            b"put" => Method("PUT", true),
+            b"patch" => Method("PATCH", true),
+            _ => return None,
+        })
+    }
+}
+
 struct Request {
-    post: bool,
+    method: Method,
     url: String,
     body: Vec<u8>,
     headers: Vec<(String, String)>,
@@ -626,18 +644,16 @@ fn fetch(request: Request) -> Result<Response, String> {
         ureq::unversioned::transport::DefaultConnector::default(),
         Checked(request.rules),
     );
-    let response = if request.post {
-        let mut call = agent.post(&request.url);
-        for (name, value) in &request.headers {
-            call = call.header(name, value);
-        }
-        call.send(&request.body[..])
+    let mut call = ureq::http::Request::builder()
+        .method(request.method.0)
+        .uri(&request.url);
+    for (name, value) in &request.headers {
+        call = call.header(name, value);
+    }
+    let response = if request.method.1 {
+        agent.run(call.body(request.body).map_err(|e| e.to_string())?)
     } else {
-        let mut call = agent.get(&request.url);
-        for (name, value) in &request.headers {
-            call = call.header(name, value);
-        }
-        call.call()
+        agent.run(call.body(()).map_err(|e| e.to_string())?)
     };
     let mut response = response.map_err(|e| e.to_string())?;
     let status = response.status().as_u16();
@@ -687,7 +703,7 @@ unsafe fn push_response(l: *mut lua_State, got: Result<Response, String>) -> c_i
 unsafe extern "C-unwind" fn http(l: *mut lua_State) -> lua_Ret {
     guarded_raw(l, |host, l| {
         lua_settop(l, 6);
-        let post = arg_bytes(l, 1)? == b"post";
+        let method = Method::named(arg_bytes(l, 1)?).ok_or("hl.http: no such method")?;
         let data = crate::life::managed(host, "http")?;
         let (addon, name) = (Arc::clone(&data.addon), data.name);
         let url = gs_proto::text::decode(arg_bytes(l, 2)?).into_owned();
@@ -695,7 +711,7 @@ unsafe extern "C-unwind" fn http(l: *mut lua_State) -> lua_Ret {
         if url.len() > 4096 || !(lower.starts_with("http://") || lower.starts_with("https://")) {
             return Err("hl.http needs an http or https address".to_string());
         }
-        let body = if post {
+        let body = if lua_type(l, 3) != LUA_TNIL {
             arg_bytes(l, 3)?.to_vec()
         } else {
             Vec::new()
@@ -743,7 +759,7 @@ unsafe extern "C-unwind" fn http(l: *mut lua_State) -> lua_Ret {
             }
         };
         let request = Request {
-            post,
+            method,
             url,
             body,
             headers,

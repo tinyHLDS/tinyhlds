@@ -26,12 +26,12 @@ end)
 
 Return `hl.BLOCK` and the game skips the step. A step that answers something
 (the reference shows it after `->`) needs your answer as a second value. This
-removes fall damage, which has the number 32 in `bits`:
+removes fall damage ([all kinds](../lua/constants.md#hldmg)):
 
 <!-- example: nofall | expect: no fall damage -->
 ```lua
 hl.on_take_damage(function(victim, inflictor, attacker, damage, bits)
-  if bit.band(bits, 32) ~= 0 then
+  if bit.band(bits, hl.DMG.FALL) ~= 0 then
     hl.log("no fall damage for player " .. victim)
     return hl.BLOCK, false
   end

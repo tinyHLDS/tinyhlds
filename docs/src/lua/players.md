@@ -213,7 +213,7 @@ Deals damage to a victim.
 | `inflictor` | integer | Entity number of the thing that did the damage, such as a grenade or weapon. |
 | `attacker` | integer | Entity number of the attacker who gets the credit. |
 | `damage` | number | Amount of damage in health points. |
-| `bits` | integer | Damage type as bit flags, such as 2 for bullet and 32 for fall. |
+| `bits` | integer | Kind of damage: bits of hl.DMG. |
 
 ## freeze
 

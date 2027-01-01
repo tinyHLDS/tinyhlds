@@ -115,7 +115,7 @@ Removes a console command.
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | Name. |
+| `name` | string | The command word. |
 
 ## command_matches
 

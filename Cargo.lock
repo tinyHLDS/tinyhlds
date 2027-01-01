@@ -621,6 +621,7 @@ dependencies = [
  "gs-engine",
  "gs-hooks",
  "gs-proto",
+ "gs-studio",
  "libc",
 ]
 
@@ -665,6 +666,7 @@ dependencies = [
  "gs-engine",
  "gs-hooks",
  "gs-mod",
+ "gs-nav",
  "gs-proto",
  "gs-studio",
  "libc",

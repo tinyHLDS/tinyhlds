@@ -81,5 +81,4 @@ local socket, why = hl.socket{
   on_close = function(s, err) hl.log("closed " .. tostring(err)) end,
 }
 if not socket then hl.log("connections: " .. why:sub(1, 18)) end
--- hl.http.get("https://stats.example.org/top", function(response, err) end)
 ```
