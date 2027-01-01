@@ -15,7 +15,7 @@ mod rijndael;
 #[cfg(test)]
 mod tests;
 
-pub use config::{parse, Config, Rule};
+pub use config::{add_salt, parse, Config, Rule};
 pub use queries::{Answer, Guard, Queries};
 pub use recognise::{recognise, Given};
 

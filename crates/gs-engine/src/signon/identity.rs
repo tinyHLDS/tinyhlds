@@ -3,7 +3,10 @@
 //!
 //! An id counts as confirmed only when it is the one that Steam approved.
 
+use std::hash::{BuildHasher, RandomState};
+use std::io::{self, Seek, Write};
 use std::net::SocketAddrV4;
+use std::path::Path;
 use std::sync::Arc;
 
 use gs_identity::{recognise, ruled, Config, Given, Id, Kind, Queries, Rule};
@@ -58,12 +61,30 @@ impl Identity {
         self.queries.clone()
     }
 
-    /// Reads the settings. A file that cannot be read says so and leaves identity off.
+    /// Reads the settings. A file that cannot be read says so and leaves identity off. One
+    /// without a salt gets a random one.
     pub(super) fn load(&mut self, files: &GameFs, cvars: &mut Cvars) {
         let mut lines = Vec::new();
         self.config = match files.game_path(CONFIG) {
             Some(path) => match std::fs::read_to_string(&path) {
-                Ok(text) => gs_identity::parse(&text, &mut lines),
+                Ok(text) => {
+                    let salted = gs_identity::add_salt(&text, &random_salt());
+                    // A salt that is not in the file would be another one at the next start.
+                    let text = match salted.map(|new| (write_over(&path, &text, &new), new)) {
+                        Some((Ok(()), new)) => {
+                            lines.push(format!(
+                                "{CONFIG}: wrote a random salt; keep a copy and never change it"
+                            ));
+                            new
+                        }
+                        Some((Err(error), _)) => {
+                            lines.push(format!("{CONFIG}: cannot write a salt: {error}"));
+                            text
+                        }
+                        None => text,
+                    };
+                    gs_identity::parse(&text, &mut lines)
+                }
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
                 Err(error) => {
                     lines.push(format!("{CONFIG}: {error}"));
@@ -80,6 +101,28 @@ impl Identity {
             cvars.log_mut().print(&format!("{line}\n"));
         }
     }
+}
+
+/// 32 characters from the OS random keys of the standard hasher.
+fn random_salt() -> String {
+    let key = RandomState::new();
+    format!("{:016x}{:016x}", key.hash_one(0), key.hash_one(1))
+}
+
+/// Writes `new` over `old` in the file itself: that keeps its owner and rights,
+/// and works where the file is a link or mounted on its own. An error puts `old` back.
+fn write_over(path: &Path, old: &str, new: &str) -> io::Result<()> {
+    let mut file = std::fs::OpenOptions::new().write(true).open(path)?;
+    let result = file
+        .write_all(new.as_bytes())
+        .and_then(|()| file.set_len(new.len() as u64))
+        .and_then(|()| file.sync_all());
+    if result.is_err() {
+        let _ = file.rewind();
+        let _ = file.write_all(old.as_bytes());
+        let _ = file.set_len(old.len() as u64);
+    }
+    result
 }
 
 fn user_id(id: Id) -> UserId {
