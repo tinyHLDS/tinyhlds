@@ -342,7 +342,7 @@ fn sub(text: &[u8], first: f64, last: f64) -> &[u8] {
 }
 
 /// `text` cut to at most `bytes` bytes, between characters.
-fn cut(text: &[u8], bytes: usize) -> &[u8] {
+pub(crate) fn cut(text: &[u8], bytes: usize) -> &[u8] {
     if text.len() <= bytes {
         return text;
     }

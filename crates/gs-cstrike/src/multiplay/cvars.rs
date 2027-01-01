@@ -132,6 +132,7 @@ cvars! {
     free_armor: "mp_free_armor", "0", 0;
     team_flash: "mp_team_flash", "1", 0;
     sv_allchat: "sv_allchat", "0", 0;
+    sv_safe_chat: "sv_safe_chat", "1", 0;
     sv_autobunnyhopping: "sv_autobunnyhopping", "0", 0;
     sv_enablebunnyhopping: "sv_enablebunnyhopping", "0", 0;
     plant_c4_anywhere: "mp_plant_c4_anywhere", "0", 0;

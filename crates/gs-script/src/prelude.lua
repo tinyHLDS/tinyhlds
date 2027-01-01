@@ -957,7 +957,7 @@ function hl.chat_color(player, text, color)
   need(not color or COLOR_TEAMS[color], "chat_color: red, blue or grey")
   local team = color and COLOR_TEAMS[color]
   if text:byte(1) == nil or text:byte(1) > 4 then text = "\1" .. text end
-  text = cut(text, 188)
+  text = cut(text, 173)
   each(player, function(p)
     local info = hl.player_info(p)
     if not info then return end
@@ -965,6 +965,8 @@ function hl.chat_color(player, text, color)
     if team then team_info(p, p, team) end
     local w = hl.writer(256)
     w:byte(p)
+    -- The format "%s1" of every client: no `%` or `#` of the text is read as one.
+    w:string("#Spec_PlayerItem")
     w:string(text)
     core.send(p, "SayText", w:bytes())
     if team then team_info(p, p, own) end

@@ -37,10 +37,14 @@ impl Default for Hello {
     }
 }
 
-/// The body of a SayText line: the sender, an empty format, an empty name, then the
-/// text and a newline. This is the layout the engine's chat code writes.
+/// The bytes of [`say_body`] before the text.
+pub const SAY_HEAD: usize = 18;
+
+/// The body of a SayText line: the sender, the format "%s1" by its name, then the
+/// text and a newline.
 fn say_body(ent: u16, text: &str) -> Vec<u8> {
-    let mut body = vec![ent as u8, 0, 0];
+    let mut body = vec![ent as u8];
+    body.extend_from_slice(b"#Spec_PlayerItem\0");
     body.extend_from_slice(text.as_bytes());
     body.extend_from_slice(b"\n\0");
     body
@@ -93,7 +97,9 @@ mod tests {
     fn texts(eng: &MockEngine) -> Vec<String> {
         eng.messages
             .iter()
-            .map(|(_, _, body)| String::from_utf8_lossy(&body[3..body.len() - 2]).into_owned())
+            .map(|(_, _, body)| {
+                String::from_utf8_lossy(&body[SAY_HEAD..body.len() - 2]).into_owned()
+            })
             .collect()
     }
 

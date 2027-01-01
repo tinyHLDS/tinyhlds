@@ -662,6 +662,7 @@ fn the_game_cvars_are_registered_in_gamedllinit_order_with_their_flags() {
         ("mp_free_armor", 0),
         ("mp_team_flash", 0),
         ("sv_allchat", 0),
+        ("sv_safe_chat", 0),
         ("sv_autobunnyhopping", 0),
         ("sv_enablebunnyhopping", 0),
         ("mp_plant_c4_anywhere", 0),

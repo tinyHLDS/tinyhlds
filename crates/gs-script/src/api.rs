@@ -288,12 +288,19 @@ unsafe extern "C-unwind" fn origin(l: *mut lua_State) -> lua_Ret {
     })
 }
 
+/// The name of the format "%s1", which every client has.
+const PLAIN_TEXT: &[u8] = b"#Spec_PlayerItem";
+/// The most bytes of a line: a user message takes 192, and the sender, the format, the newline
+/// and the two NULs are 20 of them.
+const MOST_SAY: usize = 172;
+
 unsafe extern "C-unwind" fn say(l: *mut lua_State) -> lua_Ret {
     guarded(l, |host, l| {
         let e = arg_ent(l, 1)?;
         let text = arg_bytes(l, 2)?;
-        // The body the engine's chat code writes: sender, empty format, empty name, text, newline.
-        let mut body = vec![0u8, 0, 0];
+        // The text is a parameter of the format, so that the client reads no `%` or `#` of it.
+        let text = crate::tools::cut(text, MOST_SAY);
+        let mut body = [b"\0", PLAIN_TEXT, b"\0"].concat();
         body.extend_from_slice(text);
         body.extend_from_slice(b"\n\0");
         let say_text = host.say_text;

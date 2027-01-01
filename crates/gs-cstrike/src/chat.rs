@@ -110,7 +110,8 @@ fn host_say(
     if crate::cmd_arg(cmd, 1).is_none() {
         return;
     }
-    let Some(text) = clean(crate::cmd_args(cmd).raw().into_owned()) else {
+    let safe = is_safe(eng);
+    let Some(text) = clean(crate::cmd_args(cmd).raw().into_owned(), safe) else {
         return;
     };
     let dead = is_dead(eng, ent);
@@ -153,7 +154,10 @@ fn host_say(
 /// The text of Host_Say for the arguments `args`, or None when nothing is left: the first 255
 /// bytes without blanks at both ends, one pair of quotes and what cannot be printed. A '%' stays
 /// only before an 'l', a space or the end.
-fn clean(mut text: Vec<u8>) -> Option<Vec<u8>> {
+///
+/// With `safe`, `%` and `#` become their full-width forms, so that no client reads them as a
+/// format or as the name of a text, and the blanks that a player cannot see go off both ends.
+fn clean(mut text: Vec<u8>, safe: bool) -> Option<Vec<u8>> {
     text.truncate(255);
     unicode::strip_outer_space(&mut text);
     if text.first() == Some(&b'"') {
@@ -163,6 +167,10 @@ fn clean(mut text: Vec<u8>) -> Option<Vec<u8>> {
     if !unicode::is_valid(&text) {
         text = unicode::repair(&text);
     }
+    if safe {
+        unicode::strip_unprintable_name(&mut text);
+        return Some(widen(&text)).filter(|text| !text.is_empty());
+    }
     unicode::strip_unprintable(&mut text);
     for i in 0..text.len() {
         let next = text.get(i + 1);
@@ -171,6 +179,33 @@ fn clean(mut text: Vec<u8>) -> Option<Vec<u8>> {
         }
     }
     Some(text).filter(|text| !text.is_empty())
+}
+
+/// `sv_safe_chat`: a chat line reaches the clients as plain text and is cut between characters.
+fn is_safe(eng: &mut dyn EngineApi) -> bool {
+    eng.cvar_get_float(CvarRef::Name("sv_safe_chat")) != 0.0
+}
+
+/// `text` with the full-width forms of `%` and `#`.
+fn widen(text: &[u8]) -> Vec<u8> {
+    let mut wide = Vec::with_capacity(text.len());
+    for byte in text {
+        match byte {
+            b'#' => wide.extend_from_slice("\u{FF03}".as_bytes()), // lossy: a constant
+            b'%' => wide.extend_from_slice("\u{FF05}".as_bytes()), // lossy: a constant
+            _ => wide.push(*byte),
+        }
+    }
+    wide
+}
+
+/// The first `max` bytes of `text`, less the start of a character that does not fit when `whole`.
+fn first(text: &[u8], max: usize, whole: bool) -> &[u8] {
+    let mut end = text.len().min(max);
+    while whole && end > 0 && text.get(end).is_some_and(|byte| byte & 0xC0 == 0x80) {
+        end -= 1;
+    }
+    &text[..end]
 }
 
 /// The format of a line from `sender`. `has_place` is whether the place of the sender is known.
@@ -218,7 +253,7 @@ fn format(
 }
 
 /// Sends the line to its receivers in slot order, then to the sender, the server console and the
-/// log. The text is cut in bytes so that it fits with its format and place.
+/// log. The text is cut so that it fits with its format and place.
 #[allow(clippy::too_many_arguments)]
 fn send(
     state: &GameState,
@@ -235,10 +270,11 @@ fn send(
     // A handler may give other strings than ours: they are cut so that the message stays
     // within the 192 bytes the client takes.
     let client = cut(format.client, MOST_FORMAT);
-    let place = place.map(|place| &place[..place.len().min(MOST_PLACE)]);
+    let safe = is_safe(eng);
+    let place = place.map(|place| first(place, MOST_PLACE, safe));
     let room = TEXT_ROOM.saturating_sub(client.len());
     let room = room.saturating_sub(place.map_or(0, |place| place.len() + 1));
-    let text = &text[..text.len().min(room)];
+    let text = first(text, room, safe);
     // A newline of a handler's text goes, so that the line has one.
     let text = text.strip_suffix(b"\n").unwrap_or(text);
 
@@ -564,9 +600,16 @@ mod tests {
         );
     }
 
-    /// What `say` with the argument `args` sends to the only client, without the newline.
+    /// What `say` with the argument `args` sends to the only client, without the newline, when
+    /// the line goes out as the original sends it.
     fn said(args: &str) -> Option<String> {
+        said_with("0", args)
+    }
+
+    /// The same with `sv_safe_chat` set to `safe`.
+    fn said_with(safe: &str, args: &str) -> Option<String> {
         let mut eng = Double::new(8);
+        eng.cvar_register("sv_safe_chat", safe, 0);
         let mut game = game(&mut eng);
         join(&mut game, &mut eng, 1, "1");
         eng.now = 1.0;
@@ -575,6 +618,40 @@ mod tests {
         let text = body.strip_prefix(b"\x01#Cstrike_Chat_All\0\0")?;
         let text = text.strip_suffix(b"\n\0")?;
         Some(String::from_utf8_lossy(text).into_owned())
+    }
+
+    /// No client reads a text name or a format out of a safe line.
+    #[test]
+    fn a_safe_line_is_plain_text() {
+        let safe = |args| said_with("1", args).unwrap_or_default();
+        assert_eq!(
+            safe("#Cstrike_TitlesTXT_Terrorists_Win"),
+            "\u{ff03}Cstrike_TitlesTXT_Terrorists_Win"
+        );
+        assert_eq!(
+            safe("\"100%l %s1 50%\""),
+            "100\u{ff05}l \u{ff05}s1 50\u{ff05}"
+        );
+        assert_eq!(safe("\"hi there\""), "hi there");
+        // The blanks go off both ends, also when something else is taken out.
+        assert_eq!(safe("\" \u{3000}x\u{7}y\u{200b} \""), "xy");
+        for nothing in ["\" \"", "\u{3000}\u{200b}", "\u{7}"] {
+            assert_eq!(said_with("1", nothing), None);
+        }
+    }
+
+    /// 108 bytes of text fit: a character that would be split goes.
+    #[test]
+    fn a_safe_line_is_cut_between_characters() {
+        let e = "\u{e9}";
+        let text = format!("a{}", e.repeat(60));
+        assert_eq!(said_with("1", &text), Some(format!("a{}", e.repeat(53))));
+        let wide = "\u{ff05}".repeat(36);
+        assert_eq!(said_with("1", &"%".repeat(200)), Some(wide));
+        assert_eq!(said_with("1", &"a".repeat(300)), Some("a".repeat(108)));
+        // 255 bytes are read of a line, which may end inside a character too.
+        let text = format!("{}{e}", "\u{80}".repeat(127));
+        assert_eq!(said_with("1", &text), None);
     }
 
     #[test]

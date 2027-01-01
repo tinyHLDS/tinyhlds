@@ -261,6 +261,30 @@ fn syntax_error_refuses_the_plugin_and_registers_nothing() {
     assert!(!host.list().contains("broken"));
 }
 
+/// The text is no format, and a long line is cut between characters to the 192 bytes of a
+/// user message.
+#[test]
+fn a_said_line_is_a_parameter_of_the_format() {
+    let src = "hl.on_think(function(ent)\n\
+                 hl.say(ent, '#a 50%s')\n\
+                 hl.say(ent, ('\u{e9}'):rep(200))\n\
+                 hl.say(ent, 'a' .. ('\u{e9}'):rep(200))\n\
+               end)";
+    let (sink, _lines) = capture();
+    let mut host = PluginHost::<()>::new(HostConfig::default(), sink);
+    let mut hooks = GameHooks::<()>::default();
+    let mut eng = MockEngine::default();
+    let script = Box::new(ScriptPlugin::from_source("says", src));
+    host.load(script, &mut hooks, &mut eng, None).expect("load");
+    think(&hooks, &mut eng, 1);
+    let bodies: Vec<_> = eng.messages.iter().map(|(_, _, body)| &body[..]).collect();
+    assert_eq!(bodies[0], b"\0#Spec_PlayerItem\0#a 50%s\n\0");
+    assert_eq!((bodies[1].len(), bodies[2].len()), (192, 191));
+    for body in bodies {
+        assert!(std::str::from_utf8(body).is_ok());
+    }
+}
+
 #[test]
 fn a_lua_error_in_a_handler_is_logged_and_the_next_call_works() {
     let src = "hl.on_think(function(ent)\n\
@@ -326,7 +350,7 @@ fn player_pre_think_handler_sees_each_entity_and_its_own_count() {
         .messages
         .iter()
         .map(|(dest, _, body)| {
-            let text = String::from_utf8_lossy(&body[3..body.len() - 2]).into_owned();
+            let text = String::from_utf8_lossy(&body[hello::SAY_HEAD..body.len() - 2]).into_owned();
             (*dest, text)
         })
         .collect();
@@ -613,7 +637,9 @@ fn touchlog_script_counts_the_same_classes_as_the_rust_one() {
     let readout: Vec<String> = eng
         .messages
         .iter()
-        .map(|(_, _, body)| String::from_utf8_lossy(&body[3..body.len() - 2]).into_owned())
+        .map(|(_, _, body)| {
+            String::from_utf8_lossy(&body[hello::SAY_HEAD..body.len() - 2]).into_owned()
+        })
         .collect();
     let expected: Vec<String> = native.iter().map(|(k, v)| format!("{k} {v}")).collect();
     assert_eq!(readout, expected);

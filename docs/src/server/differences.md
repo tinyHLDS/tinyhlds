@@ -18,6 +18,9 @@ game rules. These are the differences that you can notice.
   release that runs, such as `tinyhlds v2026.12.31`, in the server console and in the console of
   a player. In `status` it stands at the end of the version line
   ([Commands](commands.md#which-release-runs)).
+- **Chat is plain text.** A `#` or `%` that a player types is shown in its wide form, so it
+  cannot turn into another text on the screens of the others. Invisible characters at the ends go,
+  and a long line never ends inside a letter. `sv_safe_chat 0` brings the original back.
 - **The server log is complete after a crash.** The original loses its last lines.
 
 ## With some settings
