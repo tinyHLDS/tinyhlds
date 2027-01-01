@@ -5,12 +5,18 @@
 local hl, core, ffi, host_at, out_at, new_table, F, IDS, KINDS, RULES, RULE_KINDS = ...
 
 local type, select, rawget, ipairs, next = type, select, rawget, ipairs, next
+local unpack = unpack
 local find, sub = string.find, string.sub
 local cast, text_of = ffi.cast, ffi.string
 
 -- Never assigned again: LuaJIT then puts them into the compiled code as constants.
 local host = cast("void *", host_at)
 local out = cast([[struct {
+  int32_t count;
+  int32_t kinds[4];
+  double numbers[4];
+  const char *texts[4];
+  int32_t lens[4];
   double n[12];
   const char *text;
   uint8_t list[32];
@@ -18,6 +24,7 @@ local out = cast([[struct {
   uint16_t ents[64];
 } *]], out_at)
 local N, LIST, ENTS, SPANS = out.n, out.list, out.ents, out.spans
+local KIND, NUM, TXT, LEN = out.kinds, out.numbers, out.texts, out.lens
 
 local get_number = cast("double (*)(void *, double, int)", F.get_number)
 local get_vector = cast("int (*)(void *, double, int)", F.get_vector)
@@ -192,9 +199,8 @@ local function put(list, from, i, count, ...)
   list[i] = from[i - 1]
 end
 
--- The first `count` numbers of `from` as a list.
-local function list_of(from, count, ...)
-  local l = new_table(count, 0)
+-- Writes the first `count` numbers of `from` to the list `l`.
+local function fill(l, from, count, ...)
   if put(l, from, 1, count) or put(l, from, 2, count) or put(l, from, 3, count)
     or put(l, from, 4, count) or put(l, from, 5, count) or put(l, from, 6, count)
     or put(l, from, 7, count) or put(l, from, 8, count) or put(l, from, 9, count)
@@ -210,12 +216,15 @@ local function list_of(from, count, ...)
 end
 
 -- The players that are alive or not, of a team (1 to 3), and also those still connecting.
--- nil for what is not asked. No list when the slow way must answer.
-function core.players(alive, team, connecting, ...)
+-- nil for what is not asked. They go to the list `into`, or to a new one. No list when the
+-- slow way must answer.
+function core.players(alive, team, connecting, into, ...)
   local count = players(host, alive == nil and -1 or alive and 1 or 0, team or -1,
     connecting and 1 or 0)
   if count < 0 then return nil end
-  return list_of(LIST, count)
+  if into == nil then return fill(new_table(count, 0), LIST, count) end
+  if into[count + 1] ~= nil then core.cut(into, count) end
+  return fill(into, LIST, count)
 end
 
 -- A number that changes when the settings are read again.
@@ -287,7 +296,7 @@ function hl.find(query, ...)
       end
       if x and type(radius) == "number" and next(query, b) == nil then
         local count = near(host, x, y, z, radius)
-        if count >= 0 then return list_of(ENTS, count) end
+        if count >= 0 then return fill(new_table(count, 0), ENTS, count) end
       end
     end
   end
@@ -358,6 +367,98 @@ function core.quick_match(pattern, flags, text, start, ...)
   found[0], found.from, found.to = whole, from, to
   for i = 4, count - 1 do found[i] = group(text, i) end
   return found
+end
+
+-- What `serve.lua` takes the arguments of a call from another plugin with, and gives the
+-- results back with: see `Plain` in fast.rs.
+function core.count(...) return out.count end
+
+function core.arg(i, ...)
+  local kind = KIND[i]
+  if kind == 1 then return NUM[i] end
+  if kind == 0 then return nil end
+  if kind == 4 then return text_of(TXT[i], LEN[i]) end
+  return kind == 3
+end
+
+-- Whether `v` is plain, and then has the place `i`.
+local function give(i, v, ...)
+  local kind = type(v)
+  if kind == "number" then
+    KIND[i], NUM[i] = 1, v
+  elseif kind == "nil" then
+    KIND[i] = 0
+  elseif kind == "boolean" then
+    KIND[i] = v and 3 or 2
+  elseif kind == "string" and #v <= 262144 then
+    -- It is read before this state runs again, so nothing collects it.
+    KIND[i], TXT[i], LEN[i] = 4, v, #v
+  else
+    return false
+  end
+  return true
+end
+
+-- The function that a script calls for `go`, which calls into another plugin. Numbers and
+-- booleans go through memory. `go` is called last, as LuaJIT cannot compile what follows.
+function core.caller_of(go)
+  return function(...)
+    local count = select("#", ...)
+    local a, b, c, d = ...
+    if count == 0 or count <= 4 and type(a) ~= "string" and give(0, a)
+      and (count < 2 or type(b) ~= "string" and give(1, b))
+      and (count < 3 or type(c) ~= "string" and give(2, c))
+      and (count < 4 or type(d) ~= "string" and give(3, d)) then
+      out.count = count
+      return go()
+    end
+    -- The stack holds a text until it is read.
+    out.count = -1
+    return go(...)
+  end
+end
+
+-- The same for `fire` of an event.
+function core.firer_of(go)
+  return function(event, ...)
+    local count = select("#", ...)
+    local a, b, c, d = ...
+    if type(event) == "table" and (count == 0 or count <= 4 and type(a) ~= "string" and give(0, a)
+      and (count < 2 or type(b) ~= "string" and give(1, b))
+      and (count < 3 or type(c) ~= "string" and give(2, c))
+      and (count < 4 or type(d) ~= "string" and give(3, d))) then
+      out.count = count
+      return go()
+    end
+    out.count = -1
+    return go(event, ...)
+  end
+end
+
+local held, held_count
+
+-- False for plain results. True for others, which `core.held` then returns.
+function core.answer(...)
+  local count = select("#", ...)
+  if count == 0 then
+    out.count = 0
+    return false
+  end
+  local a, b, c, d = ...
+  if count <= 4 and give(0, a) and (count < 2 or give(1, b)) and (count < 3 or give(2, c))
+    and (count < 4 or give(3, d)) then
+    out.count = count
+    return false
+  end
+  out.count = -1
+  held, held_count = { ... }, count
+  return true
+end
+
+function core.held()
+  local list = held
+  held = nil
+  return unpack(list, 1, held_count)
 end
 
 -- Whether an expression matches; nil for what `core.regex` must do.

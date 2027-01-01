@@ -7,7 +7,7 @@
 mod probe;
 
 // The generated code names the crate root's items, as in the gs-hooks crate.
-use gs_hooks::{HookId, Priority, Slots, Status};
+use gs_hooks::{ended, HookId, Priority, Slots, Status};
 include!(concat!(env!("OUT_DIR"), "/probe_hooks_gen.rs"));
 
 use gs_hooks::PRIORITY_DEFAULT;

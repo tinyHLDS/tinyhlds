@@ -5,16 +5,22 @@
 use gs_proto::text::Text as _;
 use std::collections::BTreeMap;
 use std::ffi::{c_int, c_void, CStr};
+use std::mem::MaybeUninit;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, Weak};
-use std::time::{Duration, Instant};
 
 use gs_engine::log::Level;
+use gs_mod::Moment;
 use luajit_sys::watchdog;
 use luajit_sys::*;
 
-use crate::api::{arg_bytes, guarded_raw};
+use crate::api::{arg_bytes, guarded_by, guarded_raw};
+use crate::fast::{
+    Plain, KIND_FALSE, KIND_NIL, KIND_NUMBER, KIND_TEXT, KIND_TRUE, MAX_PLAIN, MAX_PLAIN_TEXT,
+};
 use crate::hub::lock;
+use crate::manager::PluginData;
 use crate::saving::{failed, push_bytes};
 use crate::vm::{Fault, HostState, Runtime, EVENT_DEADLINE};
 use crate::world::{is_handle, REF_BASE};
@@ -26,7 +32,7 @@ const MAX_BYTES: usize = 1 << 20;
 /// How many calls between plugins may be inside each other.
 const MAX_CALLS: usize = 8;
 /// What one outer call may spend in other plugins, beside its own deadline.
-const MAX_LENT: Duration = Duration::from_millis(50);
+const MAX_LENT_NS: u64 = 50_000_000;
 const MAX_LIBRARIES: usize = 16;
 const MAX_FUNCTIONS: usize = 128;
 const MAX_LISTENERS: usize = 256;
@@ -34,13 +40,49 @@ const MAX_SHARED: usize = 1024;
 const MAX_SHARED_BYTES: usize = 16 * 1024;
 const MAX_NAME: usize = 64;
 
-/// The libraries a plugin offers: functions by name, as registry references of its state.
-pub(crate) type Provided = BTreeMap<String, BTreeMap<String, c_int>>;
+/// The libraries a plugin offers: functions by name.
+pub(crate) type Provided = BTreeMap<String, BTreeMap<String, Offered>>;
+
+/// A function for other plugins, as registry references of its state.
+#[derive(Clone, Copy)]
+pub(crate) struct Offered {
+    rf: c_int,
+    /// The function of `serve.lua` in front of it, 0 without compiled code.
+    quick: c_int,
+}
+
+impl Offered {
+    /// Takes the function on top of the stack. The four values at `tools` are what
+    /// `serve.lua` needs, or nil.
+    ///
+    /// SAFETY: `l` is a running state.
+    unsafe fn new(l: *mut lua_State, tools: c_int) -> Result<Offered, String> {
+        let mut quick = 0;
+        if lua_isfunction(l, tools) {
+            if lua_checkstack(l, 8) == 0 {
+                return Err("out of stack".to_string());
+            }
+            let top = lua_gettop(l);
+            if crate::vm::load_built_in(l, include_str!("serve.lua")) {
+                lua_pushvalue(l, top);
+                for i in 0..4 {
+                    lua_pushvalue(l, tools + i);
+                }
+                if lua_pcall(l, 5, 1, 0) == 0 {
+                    quick = luaL_ref(l, LUA_REGISTRYINDEX);
+                }
+            }
+            lua_settop(l, top);
+        }
+        let rf = luaL_ref(l, LUA_REGISTRYINDEX);
+        Ok(Offered { rf, quick })
+    }
+}
 
 pub(crate) struct Listener {
     event: String,
     priority: f64,
-    rf: c_int,
+    offered: Offered,
 }
 
 /// A value without its Lua state.
@@ -200,10 +242,6 @@ impl Values {
         })
     }
 
-    fn len(&self) -> c_int {
-        (self.last - self.first + 1).max(0)
-    }
-
     /// Pushes them onto `to`, whose map count is `map`.
     ///
     /// SAFETY: `to` is a running state with room for them, and the state of `new` has not
@@ -232,6 +270,56 @@ impl Values {
     }
 }
 
+/// Copies the values of `from` from `first` to `last` onto `to` when none is a table or a
+/// handle, which most are not. False, and nothing on `to`, otherwise.
+///
+/// SAFETY: both are running states, and `to` has room for the values.
+#[inline]
+unsafe fn copy(from: *mut lua_State, first: c_int, last: c_int, to: *mut lua_State) -> bool {
+    let mut left = MAX_BYTES;
+    for i in first..=last {
+        match lua_type(from, i) {
+            LUA_TNUMBER => lua_pushnumber(to, lua_tonumberx(from, i, std::ptr::null_mut())),
+            LUA_TNIL => lua_pushnil(to),
+            LUA_TBOOLEAN => lua_pushboolean(to, lua_toboolean(from, i)),
+            LUA_TSTRING => {
+                let mut n = 0;
+                let p = lua_tolstring(from, i, &mut n);
+                if n > left {
+                    lua_settop(to, first - i - 1);
+                    return false;
+                }
+                left -= n;
+                lua_pushlstring(to, p, n);
+            }
+            _ => {
+                lua_settop(to, first - i - 1);
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// Copies the values, of any kind, to another state. `map` and `to_map` are the map counts
+/// of the two.
+///
+/// SAFETY: as for [`copy`].
+#[inline]
+unsafe fn pass(
+    from: *mut lua_State,
+    first: c_int,
+    last: c_int,
+    map: u32,
+    to: *mut lua_State,
+    to_map: u32,
+) -> Result<(), String> {
+    if !copy(from, first, last, to) {
+        Values::new(from, first, last, map)?.push(to, to_map);
+    }
+    Ok(())
+}
+
 /// A loaded plugin, as the others see it.
 #[derive(Clone)]
 pub(crate) struct Peer {
@@ -256,7 +344,7 @@ impl Peers {
         self.changed();
     }
 
-    fn changed(&self) {
+    pub(crate) fn changed(&self) {
         self.changes.fetch_add(1, Relaxed);
     }
 
@@ -275,85 +363,107 @@ impl Peers {
     }
 }
 
-/// Where the functions and listeners a plugin calls are. An entry holds while
-/// `Peers::changes` stands still. A new name takes the place of another one.
+/// Where the listeners of the events a plugin fires are. A new event takes the place of
+/// another one.
 #[derive(Default)]
 pub(crate) struct Found {
-    functions: BTreeMap<usize, Function>,
-    events: BTreeMap<usize, Event>,
+    /// By place, as many as [`PLACES`] once there is one.
+    events: Vec<Option<Event>>,
+    last: u64,
 }
 
-/// How many names each part of [`Found`] keeps. The address of the Lua string picks the
-/// place, and the text is compared.
+/// How many events [`Found`] keeps.
 const PLACES: usize = 64;
 
-fn place(text: &[u8]) -> usize {
-    (text.as_ptr() as usize >> 4) % PLACES
-}
+/// What `Peers::changes` never is.
+const NEVER: u64 = u64::MAX;
 
+/// A function of another plugin, kept in the Lua function that calls it. It holds while
+/// `Peers::changes` stands at `at`: a state that closes counts as a change, and none closes
+/// while a script runs.
+#[derive(Clone, Copy)]
 struct Function {
-    lib: String,
-    name: String,
+    host: *mut HostState,
     at: u64,
     provider: &'static str,
-    rt: Weak<Runtime>,
-    rf: c_int,
+    rt: *const Runtime,
+    offered: Offered,
+}
+
+/// Where an event was in [`Found`], kept in the Lua function that fires it.
+#[derive(Clone, Copy)]
+struct Spot {
+    host: *mut HostState,
+    place: usize,
+    id: u64,
 }
 
 struct Event {
-    name: String,
+    id: u64,
     at: u64,
     /// The higher priority first; equal ones in the order of the plugins.
-    order: Arc<[Heard]>,
+    order: Rc<[Heard]>,
 }
 
 struct Heard {
     name: &'static str,
-    rt: Weak<Runtime>,
-    rf: c_int,
+    /// Holds like that of [`Function`].
+    rt: *const Runtime,
+    offered: Offered,
 }
 
 struct Caller<'a> {
-    name: &'static str,
+    data: &'a PluginData,
     peers: &'a Peers,
     own: &'a Runtime,
-    map: u32,
 }
 
+/// None when the state is no plugin's, or stops: see [`no_caller`].
+///
 /// SAFETY: `host` is the box of the calling state, whose runtime runs and so outlives the
 /// call that asks. No borrow of the box outlives this.
-unsafe fn caller<'a>(host: *mut HostState, what: &str) -> Result<Caller<'a>, String> {
+#[inline]
+unsafe fn caller<'a>(host: *mut HostState) -> Option<Caller<'a>> {
     let host = &*host;
-    let data = crate::life::managed(host, what)?;
-    if host.runtime.strong_count() == 0 {
-        return Err(format!("hl.{what}: the plugin is stopping"));
-    }
-    Ok(Caller {
-        name: data.name,
+    let data = &*Arc::as_ptr(host.data.as_ref()?);
+    (host.runtime.strong_count() != 0).then(|| Caller {
+        data,
         peers: &(*Arc::as_ptr(&data.addon)).peers,
         own: &*host.runtime.as_ptr(),
-        map: host.map_serial,
     })
 }
 
-/// Calls the function `rf` of `to` with `args`, on behalf of the state of `from`, and
-/// gives its results to `take`. The deadline of `from` stands still meanwhile, and `to`
+/// SAFETY: as for [`caller`].
+#[cold]
+unsafe fn no_caller(host: *mut HostState, what: &str) -> String {
+    match crate::life::managed(&*host, what) {
+        Err(e) => e,
+        Ok(_) => format!("hl.{what}: the plugin is stopping"),
+    }
+}
+
+/// Calls the function `rf` of `to` with the `count` arguments that `give` pushes, on behalf
+/// of the state of `from`, which runs on the thread `l`. Gives its results to `take`: their
+/// thread, the first and the last. The deadline of `from` stands still meanwhile, and `to`
 /// runs under its own. When both run on one thread, what `take` pushed stays above the
 /// results.
 ///
-/// SAFETY: `from` is the box of the calling state, `args.l` the thread that runs it, and
-/// no borrow of any state's box is held by the caller.
+/// SAFETY: `from` is the box of the calling state, `l` the thread that runs it, and no
+/// borrow of any state's box is held by the caller.
+#[inline]
+#[allow(clippy::too_many_arguments)]
 unsafe fn cross<T>(
     from: *mut HostState,
+    l: *mut lua_State,
     who: &Caller<'_>,
     to: &Runtime,
     rf: c_int,
-    args: &Values,
+    count: c_int,
+    give: impl FnOnce(*mut lua_State, u32) -> Result<(), String>,
     what: &dyn Fn() -> String,
-    take: impl FnOnce(&Values) -> Result<T, String>,
+    take: impl FnOnce(*mut lua_State, c_int, c_int) -> Result<T, String>,
 ) -> Result<T, String> {
-    let l = args.l;
-    if (*from).lent_time > MAX_LENT {
+    if (*from).lent_ns > MAX_LENT_NS {
         return Err(format!(
             "{}: too much time is spent in other plugins",
             what()
@@ -369,10 +479,10 @@ unsafe fn cross<T>(
         return Err(format!("{}: plugins call each other too deep", what()));
     }
     calls.store(depth + 1, Relaxed);
-    let began = Instant::now();
-    let armed = watchdog::suspend(who.own.guard(), began);
-    let (outer_suspended, outer_out) = ((*from).suspended, (*from).out);
-    ((*from).suspended, (*from).out) = (armed, Some(l));
+    let began = Moment::now();
+    let armed = watchdog::suspend(who.own.guard());
+    let (outer_waits, outer_out) = ((*from).waits_since, (*from).out);
+    ((*from).waits_since, (*from).out) = (armed.then_some(began), Some(l));
 
     let same = std::ptr::eq(to, who.own);
     // A state that is in the middle of a call of its own goes on on that thread.
@@ -387,19 +497,23 @@ unsafe fn cross<T>(
     let base = lua_gettop(t);
     let map = to.host().map_serial;
     let mut ended = began;
-    let ran = if lua_checkstack(t, args.len() + 8) == 0 {
-        Err(format!("{}: out of stack", what()))
+    let ready = if lua_checkstack(t, count + 8) == 0 {
+        Err("out of stack".to_string())
     } else {
         lua_rawgeti(t, LUA_REGISTRYINDEX, rf);
-        args.push(t, map);
+        give(t, map)
+    };
+    let ran = if let Err(e) = ready {
+        Err(format!("{}: {e}", what()))
+    } else {
         let outer_frame = to.host().frame.take();
-        let outer_caller = to.host().called_by.replace(who.name);
-        let run = || to.exec_on(t, &mut *eng, args.len(), LUA_MULTRET);
+        let outer_caller = to.host().called_by.replace(who.data.name);
+        let run = || to.exec_on(t, &mut *eng, count, LUA_MULTRET);
         // A frame's budget counts this for `to`. A call while the caller loads is not
         // in any frame.
         let ran = if (*from).loading {
             let ran = run();
-            ended = Instant::now();
+            ended = Moment::now();
             ran
         } else {
             let pause: *const gs_mod::PauseHandle = &to.host().pause;
@@ -409,28 +523,25 @@ unsafe fn cross<T>(
         };
         to.host().frame = outer_frame;
         to.host().called_by = outer_caller;
-        ran.map_err(|fault| {
-            let what = what();
-            let said = match &fault {
-                Fault::Deadline => "it ran past its deadline and is paused".to_string(),
-                Fault::Error(m) => m.chars().take(512).collect(),
-            };
-            to.fault(&what, fault);
-            format!("{what}: {said}")
-        })
+        ran.map_err(|fault| ended_badly(to, what(), fault))
     };
     to.host().long = long;
 
-    ((*from).suspended, (*from).out) = (outer_suspended, outer_out);
-    if armed {
-        watchdog::resume(who.own.guard(), l, ended);
+    // A callback into the caller ran on the caller's own time, and began the wait anew.
+    let spent = ended.nanos_since(began);
+    if let Some(since) = (*from).waits_since {
+        let waited = if since == began {
+            spent
+        } else {
+            ended.nanos_since(since)
+        };
+        watchdog::resume(who.own.guard(), waited);
     }
+    ((*from).waits_since, (*from).out) = (outer_waits, outer_out);
     calls.store(depth, Relaxed);
-    (*from).lent_time += ended.saturating_duration_since(began);
+    (*from).lent_ns += spent;
     let result = ran.and_then(|()| {
-        Values::new(t, base + 1, lua_gettop(t), map)
-            .and_then(|results| take(&results))
-            .map_err(|e| format!("{}: the answer: {e}", what()))
+        take(t, base + 1, lua_gettop(t)).map_err(|e| format!("{}: the answer: {e}", what()))
     });
     if t != l || result.is_err() {
         lua_settop(t, base);
@@ -438,14 +549,136 @@ unsafe fn cross<T>(
     result
 }
 
-/// Runs `body` with the box of the state, without holding a borrow of it: a call into
-/// another plugin may come back here.
-unsafe fn open(
+/// The arguments of `l` from `first` to `last`, at most [`MAX_PLAIN`], for a call through
+/// memory. None when one is not plain. The texts belong to `l`.
+///
+/// SAFETY: `l` is a running state with values up to `last`.
+#[inline]
+unsafe fn plain(l: *mut lua_State, first: c_int, last: c_int, to: &mut Plain) -> bool {
+    for (i, at) in (first..=last).enumerate() {
+        to.kinds[i] = match lua_type(l, at) {
+            LUA_TNUMBER => {
+                to.numbers[i] = lua_tonumberx(l, at, std::ptr::null_mut());
+                KIND_NUMBER
+            }
+            LUA_TNIL => KIND_NIL,
+            LUA_TBOOLEAN if lua_toboolean(l, at) != 0 => KIND_TRUE,
+            LUA_TBOOLEAN => KIND_FALSE,
+            LUA_TSTRING => {
+                let mut len = 0;
+                to.texts[i] = lua_tolstring(l, at, &mut len) as *const u8;
+                if len > MAX_PLAIN_TEXT {
+                    return false;
+                }
+                to.lens[i] = len as c_int;
+                KIND_TEXT
+            }
+            _ => return false,
+        };
+    }
+    to.count = last - first + 1;
+    true
+}
+
+/// Pushes the value `i` of `from`.
+///
+/// SAFETY: `l` is a running state with room for it, and the texts of `from` are alive.
+#[inline]
+unsafe fn push_plain(l: *mut lua_State, from: &Plain, i: usize) {
+    match from.kinds[i] {
+        KIND_NUMBER => lua_pushnumber(l, from.numbers[i]),
+        KIND_TEXT => {
+            lua_pushlstring(l, from.texts[i] as *const _, from.lens[i] as usize);
+        }
+        KIND_NIL => lua_pushnil(l),
+        kind => lua_pushboolean(l, c_int::from(kind == KIND_TRUE)),
+    }
+}
+
+/// Pushes the arguments that `fast.lua` left in memory. The stack has them otherwise.
+///
+/// SAFETY: `l` is a running state with room for them.
+unsafe fn push_all(l: *mut lua_State, sent: &Plain) {
+    for i in 0..sent.count.max(0) as usize {
+        push_plain(l, sent, i);
+    }
+}
+
+/// Copies the arguments to `to`, from `sent` or from the stack, where the first is at
+/// `first`. False for others than a few plain ones.
+///
+/// SAFETY: as for [`plain`].
+#[inline]
+unsafe fn arguments(l: *mut lua_State, first: c_int, sent: &Plain, to: &mut Plain) -> bool {
+    if sent.count >= 0 {
+        sent.copy_to(to);
+        return true;
+    }
+    let last = lua_gettop(l);
+    last - first < MAX_PLAIN as c_int && plain(l, first, last, to)
+}
+
+/// What [`cross`] does, for plain arguments in memory and a plugin that runs nothing, which
+/// most calls are: [`quick_ready`] says so. The results are in `Out::plain` of `to`, or on
+/// its stack when the count there is -1.
+///
+/// SAFETY: as for [`cross`].
+#[inline]
+unsafe fn quick(
+    from: *mut HostState,
     l: *mut lua_State,
-    body: impl FnOnce(*mut HostState, *mut lua_State) -> Result<c_int, String>,
-) -> lua_Ret {
-    let host = lua_touserdata(l, lua_upvalueindex(1)) as *mut HostState;
-    guarded_raw(l, |_, l| body(host, l))
+    who: &Caller<'_>,
+    to: &Runtime,
+    rf: c_int,
+    args: impl FnOnce(&mut Plain) -> bool,
+) -> Option<Result<(), Fault>> {
+    let host: *mut HostState = to.host();
+    let (eng, calls) = ((*from).eng?, &who.peers.calls);
+    let depth = calls.load(Relaxed);
+    if rf == 0
+        || (*host).eng.is_some()
+        || (*from).loading
+        || (*from).long.is_some()
+        || (*from).lent_ns > MAX_LENT_NS
+        || depth >= MAX_CALLS
+        || !args(&mut (*host).fast.plain)
+    {
+        return None;
+    }
+    calls.store(depth + 1, Relaxed);
+    let began = Moment::now();
+    let armed = watchdog::suspend(who.own.guard());
+    let (outer_waits, outer_out) = ((*from).waits_since, (*from).out);
+    ((*from).waits_since, (*from).out) = (armed.then_some(began), Some(l));
+    let outer_caller = (*host).called_by.replace(who.data.name);
+    lua_rawgeti(to.l, LUA_REGISTRYINDEX, rf);
+    let (ran, ended) = (*host).pause.time(began, || to.exec_idle(eng, 0));
+    (*host).called_by = outer_caller;
+    let spent = ended.nanos_since(began);
+    if let Some(since) = (*from).waits_since {
+        // As in `cross`.
+        let waited = if since == began {
+            spent
+        } else {
+            ended.nanos_since(since)
+        };
+        watchdog::resume(who.own.guard(), waited);
+    }
+    ((*from).waits_since, (*from).out) = (outer_waits, outer_out);
+    calls.store(depth, Relaxed);
+    (*from).lent_ns += spent;
+    Some(ran)
+}
+
+/// Ends the running of `to` that failed, and says what went wrong in `what`.
+#[cold]
+fn ended_badly(to: &Runtime, what: String, fault: Fault) -> String {
+    let said = match &fault {
+        Fault::Deadline => "it ran past its deadline and is paused".to_string(),
+        Fault::Error(m) => m.chars().take(512).collect(),
+    };
+    to.fault(&what, fault);
+    format!("{what}: {said}")
 }
 
 /// A name in a message.
@@ -483,17 +716,17 @@ unsafe extern "C-unwind" fn provide(l: *mut lua_State) -> lua_Ret {
             return Err(format!("hl.provide: at most {MAX_LIBRARIES} libraries"));
         }
         let mut functions = BTreeMap::new();
-        lua_settop(l, 2);
+        lua_settop(l, 6);
         lua_pushnil(l);
         while lua_next(l, 2) != 0 {
-            if lua_type(l, 3) != LUA_TSTRING || !lua_isfunction(l, 4) {
+            if lua_type(l, 7) != LUA_TSTRING || !lua_isfunction(l, 8) {
                 return Err("hl.provide takes functions by name".to_string());
             }
             if functions.len() >= MAX_FUNCTIONS {
                 return Err(format!("hl.provide: at most {MAX_FUNCTIONS} functions"));
             }
-            let name = name_of(arg_bytes(l, 3)?, "provide")?;
-            functions.insert(name, luaL_ref(l, LUA_REGISTRYINDEX));
+            let name = name_of(arg_bytes(l, 7)?, "provide")?;
+            functions.insert(name, Offered::new(l, 3)?);
         }
         data.addon.peers.changed();
         host.provided.insert(lib, functions);
@@ -529,26 +762,19 @@ unsafe extern "C-unwind" fn use_library(l: *mut lua_State) -> lua_Ret {
 /// Finds the function `name` of the library `lib` for the plugin `who`.
 ///
 /// SAFETY: as for [`caller`], of the same state.
+#[cold]
 unsafe fn find_function(
     host: *mut HostState,
     who: &Caller<'_>,
     lib: &[u8],
     name: &[u8],
-) -> Result<(&'static str, Arc<Runtime>, c_int), String> {
+) -> Result<Function, String> {
     let at = who.peers.changes.load(Relaxed);
-    if let Some(f) = (*host).found.functions.get(&place(name)) {
-        if f.at == at && f.name.as_bytes() == name && f.lib.as_bytes() == lib {
-            if let Some(rt) = f.rt.upgrade() {
-                return Ok((f.provider, rt, f.rf));
-            }
-        }
-    }
-    let at_place = place(name);
     let (lib, name) = (name_of(lib, "use")?, name_of(name, "use")?);
-    let (provider, rt) = match who.peers.provider(&lib, who.name) {
+    let (provider, rt) = match who.peers.provider(&lib, who.data.name) {
         Some(found) => found,
         None => match (*host).runtime.upgrade() {
-            Some(own) if (*host).provided.contains_key(&lib) => (who.name, own),
+            Some(own) if (*host).provided.contains_key(&lib) => (who.data.name, own),
             _ => {
                 return Err(format!(
                     "hl.use {lib}.{name}: no running plugin offers {lib}"
@@ -556,7 +782,7 @@ unsafe fn find_function(
             }
         },
     };
-    let Some(rf) = rt.host().provided[&lib].get(&name).copied() else {
+    let Some(offered) = rt.host().provided[&lib].get(&name).copied() else {
         // A paused plugin says so first.
         let why = if rt.host().pause.paused() {
             "is paused"
@@ -565,38 +791,121 @@ unsafe fn find_function(
         };
         return Err(format!("hl.use {lib}.{name}: {provider} {why}"));
     };
-    let function = Function {
-        lib,
-        name,
+    Ok(Function {
+        host,
         at,
         provider,
-        rt: Arc::downgrade(&rt),
-        rf,
-    };
-    (*host).found.functions.insert(at_place, function);
-    Ok((provider, rt, rf))
+        rt: Arc::as_ptr(&rt),
+        offered,
+    })
 }
 
-/// `call(library, function, ...)`: what the function returns.
-unsafe extern "C-unwind" fn call(l: *mut lua_State) -> lua_Ret {
-    open(l, |host, l| {
-        let who = caller(host, "use")?;
-        let (lib, name) = (arg_bytes(l, 1)?, arg_bytes(l, 2)?);
-        let (provider, rt, rf) = find_function(host, &who, lib, name)?;
-        let what = || format!("hl.use {}.{}", shown(lib), shown(name));
-        if rt.host().pause.paused() {
-            return Err(format!("{}: {provider} is paused", what()));
-        }
-        let args =
-            Values::new(l, 3, lua_gettop(l), who.map).map_err(|e| format!("{}: {e}", what()))?;
-        cross(host, &who, &rt, rf, &args, &what, |results| {
-            if lua_checkstack(l, results.len() + 4) == 0 {
-                return Err("too many results".to_string());
-            }
-            results.push(l, who.map);
-            Ok(results.len())
-        })
+/// `func(library, function)`: the Lua function that calls it.
+unsafe extern "C-unwind" fn func(l: *mut lua_State) -> lua_Ret {
+    guarded_raw(l, |host, l| {
+        let name = arg_bytes(l, 1).and_then(|_| arg_bytes(l, 2));
+        name.map_err(|_| "hl.use: the name of a function is expected".to_string())?;
+        lua_settop(l, 2);
+        let kept = lua_newuserdata(l, size_of::<Function>()) as *mut Function;
+        kept.write(Function {
+            host,
+            at: NEVER,
+            provider: "",
+            rt: std::ptr::null(),
+            offered: Offered { rf: 0, quick: 0 },
+        });
+        lua_insert(l, 1);
+        lua_pushcclosure(l, call, 3);
+        Ok(1)
     })
+}
+
+/// `library.function(...)`: what the function returns. The upvalues are those of [`func`].
+unsafe extern "C-unwind" fn call(l: *mut lua_State) -> lua_Ret {
+    // A call into another plugin may come back here, so no borrow of the box is held.
+    let kept = lua_touserdata(l, lua_upvalueindex(1)) as *mut Function;
+    guarded_by(l, || {
+        let host = (*kept).host;
+        let Some(who) = caller(host) else {
+            return Err(no_caller(host, "use"));
+        };
+        if (*kept).at != who.peers.changes.load(Relaxed) {
+            let (lib, name) = called(l);
+            *kept = find_function(host, &who, lib, name)?;
+        }
+        let rt = (*kept).rt;
+        if (*rt).host().pause.paused() {
+            return Err(format!("{}: {} is paused", call_of(l), (*kept).provider));
+        }
+        let sent = &raw const (*host).fast.plain;
+        let ran = quick(host, l, &who, &*rt, (*kept).offered.quick, |to| {
+            arguments(l, 1, &*sent, to)
+        });
+        if let Some(Ok(())) = ran {
+            let answer = &(*rt).host().fast.plain;
+            if answer.count >= 0 {
+                for i in 0..answer.count as usize {
+                    push_plain(l, answer, i);
+                }
+                return Ok(answer.count);
+            }
+        }
+        call_fully(l, &who, *kept, ran)
+    })
+}
+
+/// The library and the function that [`call`] calls.
+///
+/// SAFETY: as there.
+unsafe fn called<'a>(l: *mut lua_State) -> (&'a [u8], &'a [u8]) {
+    let name = |i| arg_bytes(l, lua_upvalueindex(i)).unwrap_or_default();
+    (name(2), name(3))
+}
+
+/// The function that [`call`] calls, in a message.
+///
+/// SAFETY: as there.
+unsafe fn call_of(l: *mut lua_State) -> String {
+    let (lib, name) = called(l);
+    format!("hl.use {}.{}", shown(lib), shown(name))
+}
+
+/// The rest of [`call`] after what [`quick`] gave, unless that was plain results. It is apart,
+/// so that the usual case is short.
+///
+/// SAFETY: as there.
+#[cold]
+#[inline(never)]
+unsafe fn call_fully(
+    l: *mut lua_State,
+    who: &Caller<'_>,
+    to: Function,
+    ran: Option<Result<(), Fault>>,
+) -> Result<c_int, String> {
+    let (host, rt) = (to.host, &*to.rt);
+    let take = |t, first, last| {
+        let count = last - first + 1;
+        if lua_checkstack(l, count + 4) == 0 {
+            return Err("too many results".to_string());
+        }
+        pass(t, first, last, rt.host().map_serial, l, (*host).map_serial)?;
+        Ok(count)
+    };
+    match ran {
+        None => {
+            push_all(l, &(*host).fast.plain);
+            let count = lua_gettop(l);
+            let give = |t, map| pass(l, 1, count, (*host).map_serial, t, map);
+            let what = || call_of(l);
+            cross(host, l, who, rt, to.offered.rf, count, give, &what, take)
+        }
+        Some(Err(fault)) => Err(ended_badly(rt, call_of(l), fault)),
+        Some(Ok(())) => {
+            let taken = take(rt.l, 1, lua_gettop(rt.l));
+            lua_settop(rt.l, 0);
+            taken.map_err(|e| format!("{}: the answer: {e}", call_of(l)))
+        }
+    }
 }
 
 /// `caller()`: the plugin whose library call or event is being served, or nil.
@@ -625,11 +934,12 @@ unsafe extern "C-unwind" fn hear(l: *mut lua_State) -> lua_Ret {
         if host.hearing.len() >= MAX_LISTENERS {
             return Err(format!("hl.on_event: at most {MAX_LISTENERS} listeners"));
         }
-        lua_settop(l, 3);
+        lua_settop(l, 7);
+        lua_pushvalue(l, 3);
         host.hearing.push(Listener {
             event,
             priority,
-            rf: luaL_ref(l, LUA_REGISTRYINDEX),
+            offered: Offered::new(l, 4)?,
         });
         crate::life::managed(host, "on_event")?
             .addon
@@ -642,114 +952,299 @@ unsafe extern "C-unwind" fn hear(l: *mut lua_State) -> lua_Ret {
 /// The listeners of `event`, as the plugin `who` calls them.
 ///
 /// SAFETY: as for [`caller`], of the same state.
+#[cold]
 unsafe fn find_listeners(
     host: *mut HostState,
     who: &Caller<'_>,
     event: &[u8],
-) -> Result<Arc<[Heard]>, String> {
+    spot: *mut Spot,
+) -> Result<Rc<[Heard]>, String> {
     let at = who.peers.changes.load(Relaxed);
-    if let Some(e) = (*host).found.events.get(&place(event)) {
-        if e.at == at && e.name.as_bytes() == event {
-            return Ok(Arc::clone(&e.order));
-        }
-    }
-    let at_place = place(event);
     let event = name_of(event, "event")?;
     let mut peers = who.peers.running();
     // A plugin that is loading is not in the list yet, and hears itself.
     if let Some(own) = (*host).runtime.upgrade() {
-        match peers.iter_mut().find(|(name, _)| *name == who.name) {
+        match peers.iter_mut().find(|(name, _)| *name == who.data.name) {
             Some(peer) => peer.1 = own,
-            None => peers.push((who.name, own)),
+            None => peers.push((who.data.name, own)),
         }
     }
     let mut order = Vec::new();
     for (name, rt) in &peers {
         for h in rt.host().hearing.iter().filter(|h| h.event == event) {
-            let rt = Arc::downgrade(rt);
-            order.push((h.priority, Heard { name, rt, rf: h.rf }));
+            let rt = Arc::as_ptr(rt);
+            order.push((
+                h.priority,
+                Heard {
+                    name,
+                    rt,
+                    offered: h.offered,
+                },
+            ));
         }
     }
     order.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let order: Arc<[Heard]> = order.into_iter().map(|(_, heard)| heard).collect();
-    let event = Event {
-        name: event,
+    let order: Rc<[Heard]> = order.into_iter().map(|(_, heard)| heard).collect();
+    let found = &mut (*host).found;
+    found.last += 1;
+    let id = found.last;
+    // One that was found before keeps its place.
+    if (*spot).id == 0 {
+        (*spot).place = id as usize % PLACES;
+    }
+    (*spot).id = id;
+    let kept = Event {
+        id,
         at,
-        order: Arc::clone(&order),
+        order: Rc::clone(&order),
     };
-    (*host).found.events.insert(at_place, event);
+    if found.events.is_empty() {
+        found.events.resize_with(PLACES, || None);
+    }
+    found.events[(*spot).place] = Some(kept);
     Ok(order)
 }
 
-/// `fire(event, can_stop, ...)`: the answers, each with its plugin, and whether a
-/// listener stopped the event.
+/// `caster(event, can_stop)`: the Lua function that fires the event.
+unsafe extern "C-unwind" fn caster(l: *mut lua_State) -> lua_Ret {
+    guarded_raw(l, |host, l| {
+        arg_bytes(l, 1)?;
+        lua_settop(l, 2);
+        let spot = lua_newuserdata(l, size_of::<Spot>()) as *mut Spot;
+        spot.write(Spot {
+            host,
+            place: 0,
+            id: 0,
+        });
+        lua_insert(l, 1);
+        lua_pushcclosure(l, fire, 3);
+        Ok(1)
+    })
+}
+
+/// `event:fire(...)`: the answers, each with its plugin, and whether a listener stopped the
+/// event. The upvalues are those of [`caster`].
 unsafe extern "C-unwind" fn fire(l: *mut lua_State) -> lua_Ret {
-    open(l, |host, l| {
-        let who = caller(host, "event")?;
-        let event = arg_bytes(l, 1)?;
-        let can_stop = lua_toboolean(l, 2) != 0;
-        let order = find_listeners(host, &who, event)?;
-        let args = Values::new(l, 3, lua_gettop(l), who.map)
-            .map_err(|e| format!("hl.event {}: {e}", shown(event)))?;
-        if lua_checkstack(l, 8) == 0 {
-            return Err("out of stack".to_string());
+    let spot = lua_touserdata(l, lua_upvalueindex(1)) as *mut Spot;
+    guarded_by(l, || {
+        let host = (*spot).host;
+        let Some(who) = caller(host) else {
+            return Err(no_caller(host, "event"));
+        };
+        let sent = &raw const (*host).fast.plain;
+        if (*sent).count < 0 && lua_type(l, 1) != LUA_TTABLE {
+            return Err("hl.event: fire it with event:fire(...)".to_string());
         }
-        // The table of the answers takes this place when there is one.
-        lua_pushnil(l);
-        let answers = lua_gettop(l);
-        let (mut count, mut stopped) = (0, false);
+        let changes = who.peers.changes.load(Relaxed);
+        let events = &(*host).found.events;
+        let order = match events.get((*spot).place) {
+            Some(Some(e)) if e.id == (*spot).id && e.at == changes => Rc::clone(&e.order),
+            _ => find_listeners(host, &who, fired(l), spot)?,
+        };
+        // A lone listener takes the arguments from where they are. They are read once for
+        // several, and before the first one.
+        let mut args = MaybeUninit::<Plain>::uninit();
+        let args = match (&*order, (*sent).count) {
+            ([] | [_], 0..) => sent,
+            _ => {
+                let args = args.write(Plain::default());
+                match arguments(l, 2, &*sent, args) {
+                    true => &raw const *args,
+                    false => return fire_fully(l, host, &who, &order),
+                }
+            }
+        };
+        // The last value on the stack, above which the answers are.
+        let last = match (*sent).count {
+            0.. => 0,
+            _ => lua_gettop(l),
+        };
+        let mut answers = Answers::new(l, last);
         for heard in order.iter() {
-            let Some(rt) = heard.rt.upgrade() else {
-                continue;
-            };
-            if rt.host().pause.paused() {
+            let rt = heard.rt;
+            if (*rt).host().pause.paused() {
                 continue;
             }
-            let what = || format!("event {} of {}", shown(event), heard.name);
-            let took = cross(host, &who, &rt, heard.rf, &args, &what, |results| {
-                let mut at = results.first;
-                let stop = &crate::api::BLOCK as *const u8 as *mut c_void;
-                if lua_type(results.l, at) == LUA_TLIGHTUSERDATA
-                    && lua_touserdata(results.l, at) == stop
-                {
-                    stopped = can_stop;
-                    at += 1;
-                }
-                if at > results.last || lua_type(results.l, at) == LUA_TNIL {
-                    return Ok(());
-                }
-                if lua_checkstack(l, 8) == 0 {
-                    return Err("out of stack".to_string());
-                }
-                let value = Values::new(results.l, at, at, results.map)?;
-                if count == 0 {
-                    lua_createtable(l, 1, 0);
-                    lua_replace(l, answers);
-                }
-                lua_createtable(l, 0, 2);
-                push_bytes(l, &heard.name.raw());
-                lua_setfield(l, -2, c"plugin".as_ptr());
-                value.push(l, who.map);
-                lua_setfield(l, -2, c"value".as_ptr());
-                count += 1;
-                lua_rawseti(l, answers, count);
-                Ok(())
+            let ran = quick(host, l, &who, &*rt, heard.offered.quick, |to| {
+                (*args).copy_to(to);
+                true
             });
-            lua_settop(l, answers);
-            if let Err(e) = took {
-                let log = &rt.host().log;
-                log(
-                    Level::Error,
-                    &format!("tinyhlds: script {}: {e}", heard.name),
-                );
+            if let Some(Ok(())) = ran {
+                let answer = &raw const (*rt).host().fast.plain;
+                if (*answer).count >= 0 {
+                    if (*answer).count > 0 && (*answer).kinds[0] != KIND_NIL {
+                        answers.add(heard.name, || push_plain(l, &*answer, 0));
+                    }
+                    continue;
+                }
             }
-            if stopped {
+            let give = |t| push_all(t, &*args);
+            heard_fully(host, &who, heard, ran, (*args).count, give, &mut answers);
+            if answers.stopped {
                 break;
             }
         }
-        lua_pushboolean(l, c_int::from(stopped));
-        Ok(2)
+        Ok(answers.give())
     })
+}
+
+/// The event that [`fire`] fires.
+///
+/// SAFETY: as there.
+unsafe fn fired<'a>(l: *mut lua_State) -> &'a [u8] {
+    arg_bytes(l, lua_upvalueindex(2)).unwrap_or_default()
+}
+
+/// The rest of [`fire`] with arguments that are not plain.
+///
+/// SAFETY: as there.
+#[cold]
+#[inline(never)]
+unsafe fn fire_fully(
+    l: *mut lua_State,
+    host: *mut HostState,
+    who: &Caller<'_>,
+    order: &[Heard],
+) -> Result<c_int, String> {
+    let last = lua_gettop(l);
+    let values = Values::new(l, 2, last, (*host).map_serial)
+        .map_err(|e| format!("hl.event {}: {e}", shown(fired(l))))?;
+    if lua_checkstack(l, 8) == 0 {
+        return Err("out of stack".to_string());
+    }
+    let mut answers = Answers::new(l, last);
+    for heard in order {
+        if (*heard.rt).host().pause.paused() {
+            continue;
+        }
+        let give = |t| values.push(t, (*heard.rt).host().map_serial);
+        heard_fully(host, who, heard, None, last - 1, give, &mut answers);
+        if answers.stopped {
+            break;
+        }
+    }
+    Ok(answers.give())
+}
+
+/// Ends the call of a listener after what [`quick`] gave, unless that was plain results.
+/// With None it calls it with the `count` arguments that `give` pushes.
+///
+/// SAFETY: as for [`fire`].
+#[cold]
+#[inline(never)]
+unsafe fn heard_fully(
+    host: *mut HostState,
+    who: &Caller<'_>,
+    heard: &Heard,
+    ran: Option<Result<(), Fault>>,
+    count: c_int,
+    give: impl FnOnce(*mut lua_State),
+    answers: &mut Answers,
+) {
+    let (l, last) = (answers.l, answers.last);
+    let rt = &*heard.rt;
+    let what = || format!("event {} of {}", shown(fired(l)), heard.name);
+    let mut take = |t, first, last| {
+        let mut at = first;
+        let stop = &crate::api::BLOCK as *const u8 as *mut c_void;
+        if lua_type(t, at) == LUA_TLIGHTUSERDATA && lua_touserdata(t, at) == stop {
+            answers.stopped = lua_toboolean(l, lua_upvalueindex(3)) != 0;
+            at += 1;
+        }
+        if at > last || lua_type(t, at) == LUA_TNIL {
+            return Ok(());
+        }
+        if lua_checkstack(l, 8) == 0 {
+            return Err("out of stack".to_string());
+        }
+        let value = Values::new(t, at, at, rt.host().map_serial)?;
+        answers.add(heard.name, || value.push(l, (*host).map_serial));
+        Ok(())
+    };
+    let took = match ran {
+        None => {
+            let give = |t, _| {
+                give(t);
+                Ok(())
+            };
+            // The place of the table, as the results may come onto this thread.
+            lua_settop(l, last + 1);
+            let took = cross(host, l, who, rt, heard.offered.rf, count, give, &what, take);
+            lua_settop(l, last + c_int::from(answers.count != 0));
+            took
+        }
+        Some(Err(fault)) => Err(ended_badly(rt, what(), fault)),
+        Some(Ok(())) => {
+            let taken = take(rt.l, 1, lua_gettop(rt.l));
+            lua_settop(rt.l, 0);
+            taken.map_err(|e| format!("{}: the answer: {e}", what()))
+        }
+    };
+    if let Err(e) = took {
+        let log = &rt.host().log;
+        log(
+            Level::Error,
+            &format!("tinyhlds: script {}: {e}", heard.name),
+        );
+    }
+}
+
+/// What the listeners of an event answered, in a table that is made for the first answer.
+struct Answers {
+    l: *mut lua_State,
+    /// The table comes after this value of the stack.
+    last: c_int,
+    count: c_int,
+    /// A listener answered `hl.BLOCK` and the event can be stopped.
+    stopped: bool,
+}
+
+impl Answers {
+    fn new(l: *mut lua_State, last: c_int) -> Answers {
+        Answers {
+            l,
+            last,
+            count: 0,
+            stopped: false,
+        }
+    }
+
+    /// Pushes what [`fire`] returns, and says how many values that is.
+    ///
+    /// SAFETY: as for [`Answers::add`].
+    #[inline]
+    unsafe fn give(self) -> c_int {
+        if self.count == 0 {
+            // A plain `event:fire()` has no use for an empty table.
+            if !self.stopped && tinyhlds_results_wanted(self.l) == 0 {
+                return 0;
+            }
+            lua_createtable(self.l, 0, 0);
+        }
+        lua_pushboolean(self.l, c_int::from(self.stopped));
+        2
+    }
+
+    /// Adds the value that `value` pushes.
+    ///
+    /// SAFETY: `l` is a running state with room for eight values.
+    unsafe fn add(&mut self, plugin: &str, value: impl FnOnce()) {
+        let l = self.l;
+        if self.count == 0 {
+            lua_createtable(l, 1, 0);
+            // With the results of a call on this thread, the place is already there.
+            if lua_gettop(l) > self.last + 1 {
+                lua_replace(l, self.last + 1);
+            }
+        }
+        lua_createtable(l, 0, 2);
+        push_bytes(l, &plugin.raw());
+        lua_setfield(l, -2, c"plugin".as_ptr());
+        value();
+        lua_setfield(l, -2, c"value".as_ptr());
+        self.count += 1;
+        lua_rawseti(l, self.last + 1, self.count);
+    }
 }
 
 /// `shared_get(name)`.
@@ -838,10 +1333,10 @@ unsafe extern "C-unwind" fn plugins(l: *mut lua_State) -> lua_Ret {
 pub(crate) const FUNCTIONS: [(&CStr, lua_CFunction); 9] = [
     (c"provide", provide),
     (c"use", use_library),
-    (c"call", call),
+    (c"func", func),
     (c"caller", caller_name),
     (c"hear", hear),
-    (c"fire", fire),
+    (c"caster", caster),
     (c"shared_get", shared_get),
     (c"shared_set", shared_set),
     (c"plugins", plugins),

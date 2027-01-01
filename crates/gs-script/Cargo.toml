@@ -47,5 +47,9 @@ gs-mod = { path = "../gs-mod", features = ["testing"] }
 toml = "1"
 
 [[bench]]
+name = "calls"
+harness = false
+
+[[bench]]
 name = "think"
 harness = false

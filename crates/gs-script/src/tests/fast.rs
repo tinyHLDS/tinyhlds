@@ -121,6 +121,16 @@ local cases = {
   function() return hl.players { alive = 1 } end,
   function() return hl.players { team = "none" } end,
   function() local list = hl.players() list[1] = 50 return hl.players() end,
+  function()
+    local list = { 9, 9, 9, 9, 9, 9, 9, 9, 9 }
+    return hl.players(nil, list) == list, list, hl.players({ alive = true }, {}), #list
+  end,
+  function()
+    local list = { 9, 9, 9, 9, 9, 9, 9, 9, 9 }
+    return hl.players({ bot = false }, list) == list, list, hl.players({ userid = 9 }, list), #list
+  end,
+  function() return hl.players({ team = "spectator" }, { 9, 9 }) end,
+  function() return hl.players(nil, 5) end,
   function() return hl.find { radius = 100, near = 1 } end,
   function() return hl.find { near = 500, radius = 100 } end,
   function() return hl.find { near = { 0, 0, 0 }, radius = -1 } end,

@@ -1061,6 +1061,7 @@ dependencies = [
 name = "luajit-sys"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "libc",
  "luajit-src",
  "windows-sys 0.61.2",

@@ -27,9 +27,66 @@ const MAX_GROUPS: usize = 16;
 /// The most entities [`near`] finds.
 const MAX_NEAR: usize = 64;
 
+/// How many plain values [`Plain`] holds.
+pub(crate) const MAX_PLAIN: usize = 4;
+
+/// The arguments of a call from another plugin, and then its results, where none is a
+/// table or a handle: LuaJIT reads and writes them here without a call into its API.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub(crate) struct Plain {
+    /// -1 for values that are on the stack instead.
+    pub(crate) count: c_int,
+    /// See `KIND_NIL` and those after it.
+    pub(crate) kinds: [c_int; MAX_PLAIN],
+    pub(crate) numbers: [f64; MAX_PLAIN],
+    pub(crate) texts: [*const u8; MAX_PLAIN],
+    pub(crate) lens: [c_int; MAX_PLAIN],
+}
+
+impl Default for Plain {
+    #[inline]
+    fn default() -> Self {
+        Plain {
+            count: -1,
+            kinds: [KIND_NIL; MAX_PLAIN],
+            numbers: [0.0; MAX_PLAIN],
+            texts: [std::ptr::null(); MAX_PLAIN],
+            lens: [0; MAX_PLAIN],
+        }
+    }
+}
+
+impl Plain {
+    /// Copies the values one by one: what was just written is read again in the same pieces,
+    /// which the processor passes on at once.
+    #[inline]
+    pub(crate) fn copy_to(&self, to: &mut Plain) {
+        to.count = self.count;
+        for i in 0..MAX_PLAIN.min(self.count.max(0) as usize) {
+            to.kinds[i] = self.kinds[i];
+            if self.kinds[i] == KIND_NUMBER {
+                to.numbers[i] = self.numbers[i];
+            } else if self.kinds[i] == KIND_TEXT {
+                (to.texts[i], to.lens[i]) = (self.texts[i], self.lens[i]);
+            }
+        }
+    }
+}
+
+pub(crate) const KIND_NIL: c_int = 0;
+pub(crate) const KIND_NUMBER: c_int = 1;
+pub(crate) const KIND_FALSE: c_int = 2;
+pub(crate) const KIND_TRUE: c_int = 3;
+pub(crate) const KIND_TEXT: c_int = 4;
+
+/// The longest text in [`Plain`].
+pub(crate) const MAX_PLAIN_TEXT: usize = 1 << 18;
+
 /// What a call gives back besides its one result. `fast.lua` declares the same struct.
 #[repr(C)]
 pub(crate) struct Out {
+    pub(crate) plain: Plain,
     pub(crate) n: [f64; 12],
     text: *const u8,
     list: [u8; gamedata::MAX_CLIENTS],
@@ -43,6 +100,7 @@ pub(crate) struct Out {
 impl Default for Out {
     fn default() -> Self {
         Out {
+            plain: Plain::default(),
             n: [0.0; 12],
             text: std::ptr::null(),
             list: [0; gamedata::MAX_CLIENTS],
@@ -491,7 +549,17 @@ unsafe fn push_rows<'a>(
 pub(crate) unsafe fn share(l: *mut lua_State) {
     lua_getfield(l, LUA_REGISTRYINDEX, c"gs_fast".as_ptr());
     if lua_type(l, -1) == LUA_TTABLE {
-        for name in [c"quick_message", c"quick_match", c"quick_test"] {
+        for name in [
+            c"quick_message",
+            c"quick_match",
+            c"quick_test",
+            c"caller_of",
+            c"firer_of",
+            c"count",
+            c"arg",
+            c"answer",
+            c"held",
+        ] {
             lua_getfield(l, -1, name.as_ptr());
             lua_setfield(l, -3, name.as_ptr());
         }

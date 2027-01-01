@@ -52,6 +52,11 @@ fn loaded(body: &str) -> Loaded {
     let id = host
         .load(Box::new(script), &mut hooks, &mut eng, None)
         .expect("load");
+    // The cheap clock is used once some frames have shown that it is even.
+    for _ in 0..20 {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+        host.end_frame();
+    }
     Loaded {
         host,
         hooks,

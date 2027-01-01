@@ -9,6 +9,7 @@ build = "build.rs"
 # LuaJIT 2.1 built from source by luajit-src. Only the C API the script host uses is declared.
 [build-dependencies]
 luajit-src = "210.7.5"
+cc = "1"
 
 # The CPU time of a thread (watchdog.rs).
 [target.'cfg(unix)'.dependencies]

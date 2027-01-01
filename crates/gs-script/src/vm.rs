@@ -4,12 +4,12 @@
 use gs_hooks::actions::CvarChange;
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gs_engine::log::{Level, Sink};
 use gs_hooks::surface::EngineApi;
 use gs_hooks::Status;
-use gs_mod::PauseHandle;
+use gs_mod::{Moment, PauseHandle};
 use luajit_sys::watchdog::{self, Guard};
 use luajit_sys::*;
 
@@ -33,16 +33,40 @@ pub(crate) enum Pending {
 
 /// The state the host functions read. Boxed, so its address is stable for the
 /// lifetime of the Lua state, and the `hl` functions reach it as an upvalue.
+///
+/// What each call reads or writes comes first: a server runs a handler once in a frame, and by
+/// then its memory has left the processor's cache.
+#[repr(C)]
 pub(crate) struct HostState {
-    pub(crate) name: &'static str,
-    pub(crate) log: Sink,
-    pub(crate) pause: PauseHandle,
     /// The engine of the hook or callback that is running, set around each call.
     pub(crate) eng: Option<*mut (dyn EngineApi + 'static)>,
-    /// The SayText id, read at each map start.
-    pub(crate) say_text: u8,
+    /// Since when the deadline stands still, while this state waits for a call into a state.
+    pub(crate) waits_since: Option<Moment>,
+    /// The thread that made that call, which is the one to run on when it calls back.
+    pub(crate) out: Option<*mut lua_State>,
+    /// The time the running outer call has spent in other states.
+    pub(crate) lent_ns: u64,
+    /// The deadline of the running call, when it is not the script's own.
+    pub(crate) long: Option<Duration>,
+    /// The plugin whose call or event this state is serving, for `hl.caller`.
+    pub(crate) called_by: Option<&'static str>,
+    /// What a plugin of `addons/th` has; None for a loose script.
+    pub(crate) data: Option<Arc<PluginData>>,
+    pub(crate) runtime: act::Weak,
+    pub(crate) pause: PauseHandle,
     /// True while the chunk runs; registration is allowed only then.
     pub(crate) loading: bool,
+    /// The arguments `hl.set_arg` may edit, while a before handler runs.
+    /// It lies on the stack of [`Runtime::hook`].
+    pub(crate) frame: Option<*mut Frame>,
+    /// Counts the map starts.
+    pub(crate) map_serial: u32,
+    /// What the calls of `fast.lua` give back.
+    pub(crate) fast: crate::fast::Out,
+    pub(crate) name: &'static str,
+    pub(crate) log: Sink,
+    /// The SayText id, read at each map start.
+    pub(crate) say_text: u8,
     pub(crate) pending: Vec<Pending>,
     /// The switches of the class registrations, by handle.
     pub(crate) switches: Vec<Arc<std::sync::atomic::AtomicBool>>,
@@ -52,17 +76,12 @@ pub(crate) struct HostState {
     /// What the stand-in table of a `sight` handler shows, while it runs, and that table.
     pub(crate) lent: Option<crate::sight::Lent>,
     pub(crate) stand_in: Option<c_int>,
-    /// The arguments `hl.set_arg` may edit, while a before handler runs.
-    pub(crate) frame: Option<Frame>,
     /// The script's actions and timers, the runtime its timers call, and their handlers.
     pub(crate) actions: Option<gs_mod::Actions>,
-    pub(crate) runtime: act::Weak,
     pub(crate) timers: std::collections::HashMap<u32, c_int>,
     pub(crate) listeners: std::collections::HashMap<u32, c_int>,
     /// What `hl.on_message` and `hl.on_log` listen to.
     pub(crate) listening: crate::messages::Listening,
-    /// What a plugin of `addons/th` has; None for a loose script.
-    pub(crate) data: Option<Arc<PluginData>>,
     /// Which state this is, among all that ever were: answers find it by this.
     pub(crate) serial: u64,
     /// The answers this state waits for, and the changes to files it queued.
@@ -81,8 +100,6 @@ pub(crate) struct HostState {
     pub(crate) failed: Option<String>,
     /// True while `on_precache` runs.
     pub(crate) precaching: bool,
-    /// The deadline of the running call, when it is not the script's own.
-    pub(crate) long: Option<Duration>,
     /// The log files `hl.log_file` wrote to.
     pub(crate) log_names: std::collections::BTreeSet<String>,
     /// What all plugins share about players.
@@ -93,8 +110,6 @@ pub(crate) struct HostState {
     pub(crate) menu_keys: c_int,
     /// The function of the prelude that runs when the plugin or its map ends.
     pub(crate) leaving: c_int,
-    /// Counts the map starts.
-    pub(crate) map_serial: u32,
     /// What `hl.map_cycle` gives: read at the map's start.
     pub(crate) map_cycle: Vec<(String, i64, i64)>,
     /// The callbacks of single objects (`hl.on_object`).
@@ -105,26 +120,16 @@ pub(crate) struct HostState {
     pub(crate) commands: Vec<Arc<cmds::Command>>,
     pub(crate) cvars: Vec<settings::Record>,
     pub(crate) queries: Vec<settings::Query>,
-    /// The deadline's rest, while this state waits for a call into a state.
-    pub(crate) suspended: bool,
-    /// The thread that made that call, which is the one to run on when it calls back.
-    pub(crate) out: Option<*mut lua_State>,
-    /// The time the running outer call has spent in other states.
-    pub(crate) lent_time: Duration,
     /// What `hl.provide` and `hl.on_event` registered.
     pub(crate) provided: crate::peers::Provided,
     pub(crate) hearing: Vec<crate::peers::Listener>,
     pub(crate) found: crate::peers::Found,
-    /// The plugin whose call or event this state is serving, for `hl.caller`.
-    pub(crate) called_by: Option<&'static str>,
     /// The sockets and requests of `hl.socket` and `hl.http`.
     pub(crate) net: crate::net::Open,
     /// The compiled expressions of `hl.regex`.
     pub(crate) regexes: crate::tools::Compiled,
     /// Set by `hl.stats()`: this plugin gets the hooks of the statistics.
     pub(crate) stats: Option<Box<crate::stats_lua::Use>>,
-    /// What the calls of `fast.lua` give back.
-    pub(crate) fast: crate::fast::Out,
 }
 
 /// The most arguments a hook has (FireBullets3).
@@ -258,9 +263,9 @@ impl Runtime {
                 cvars: Vec::new(),
                 queries: Vec::new(),
                 switches: Vec::new(),
-                suspended: false,
+                waits_since: None,
                 out: None,
-                lent_time: Duration::ZERO,
+                lent_ns: 0,
                 provided: Default::default(),
                 hearing: Vec::new(),
                 found: Default::default(),
@@ -270,6 +275,7 @@ impl Runtime {
                 fast: Default::default(),
             }));
             let guard = Arc::new(Guard::new(WATCHDOG_TICK));
+            guard.open(l);
             watchdog::register(&guard);
             let rt = Runtime {
                 l,
@@ -279,10 +285,13 @@ impl Runtime {
             };
             lua_pushlightuserdata(l, Arc::as_ptr(&rt.guard) as *mut c_void);
             lua_setfield(l, LUA_REGISTRYINDEX, c"gs_guard".as_ptr());
+            room_for_references(l);
+            collect_by_size(l);
             open_sandbox(l, host);
             lua_createtable(l, 0, 0);
             lua_setfield(l, LUA_REGISTRYINDEX, c"gs_phrases".as_ptr());
             rt.prelude(jit)?;
+            lua_settop(l, 0);
             if !jit {
                 luaJIT_setmode(l, 0, LUAJIT_MODE_ENGINE | LUAJIT_MODE_OFF);
             }
@@ -428,8 +437,8 @@ impl Runtime {
                 args.iter().for_each(|v| unsafe { life::push(l, v) });
                 args.len() as c_int
             },
+            args.len(),
             None,
-            0,
             life::EVENTS[event],
         );
         self.host().precaching = false;
@@ -522,7 +531,7 @@ impl Runtime {
     /// Calls handler `rf` with no arguments. A failure is logged; a deadline also pauses
     /// the script.
     pub(crate) fn fire(&self, eng: &mut dyn EngineApi, rf: c_int, what: &str) {
-        self.hook::<()>(eng, rf, |_| 0, None, 0, what);
+        self.hook::<()>(eng, rf, |_| 0, 0, None, what);
     }
 
     /// Calls a hook handler: `push` pushes its arguments and returns their count. Returns
@@ -530,6 +539,9 @@ impl Runtime {
     /// call asks for nothing and edits nothing.
     /// Runs `call` with `model` as what `hl.model_data` reads.
     pub(crate) fn lending<T>(&self, model: Option<&[u8]>, call: impl FnOnce() -> T) -> T {
+        if model.is_none() && self.host().model.is_none() {
+            return call();
+        }
         let lent = model.map(|m| m as *const [u8]);
         let outer = std::mem::replace(&mut self.host().model, lent);
         let out = call();
@@ -542,32 +554,59 @@ impl Runtime {
         eng: &mut dyn EngineApi,
         rf: c_int,
         push: impl FnOnce(*mut lua_State) -> c_int,
-        frame: Option<Frame>,
-        nres: c_int,
+        count: usize,
+        frame: Option<*mut Frame>,
         what: &str,
-    ) -> (Status<R>, Vec<(usize, Value)>) {
+    ) -> Status<R> {
         let l = self.l;
         // SAFETY: the state is open; the handler reference was made by this state.
         unsafe {
+            let host: *mut HostState = self.host;
+            // Nearly every call: the state runs nothing and the handler answers nothing.
+            if (*host).eng.is_none() && count <= 4 {
+                lua_rawgeti(l, LUA_REGISTRYINDEX, rf);
+                let nargs = push(l);
+                (*host).frame = frame;
+                let ran = self.exec_idle(erase(eng), nargs);
+                (*host).frame = None;
+                if ran.is_ok() && lua_gettop(l) == 0 {
+                    return Status::Ignored;
+                }
+                return self.replied(ran, 0, eng, frame, what);
+            }
             let base = lua_gettop(l);
             // A hook with many vectors needs more than the stack keeps free.
             lua_checkstack(l, 4 * MAX_ARGS as c_int);
             lua_rawgeti(l, LUA_REGISTRYINDEX, rf);
             let nargs = push(l);
             let outer = std::mem::replace(&mut self.host().frame, frame);
-            let ran = self.exec(&mut *eng, nargs, nres);
-            let frame = std::mem::replace(&mut self.host().frame, outer);
-            let map = self.host().map_serial;
-            let out = ran.and_then(|()| reply::<R>(l, base, eng, map, what).map_err(Fault::Error));
-            lua_settop(l, base);
-            match out {
-                Ok(status) => (status, frame.map_or_else(Vec::new, |f| f.edits)),
-                Err(f) => {
-                    self.fault(what, f);
-                    (Status::Ignored, Vec::new())
-                }
-            }
+            let ran = self.exec(&mut *eng, nargs, LUA_MULTRET);
+            self.host().frame = outer;
+            self.replied(ran, base, eng, frame, what)
         }
+    }
+
+    /// What a handler that left its results above `base` answers.
+    ///
+    /// SAFETY: as for [`reply`], on the main thread of this state.
+    unsafe fn replied<R: LuaValue>(
+        &self,
+        ran: Result<(), Fault>,
+        base: c_int,
+        eng: &mut dyn EngineApi,
+        frame: Option<*mut Frame>,
+        what: &str,
+    ) -> Status<R> {
+        let map = self.host().map_serial;
+        let out = ran.and_then(|()| reply::<R>(self.l, base, eng, map, what).map_err(Fault::Error));
+        lua_settop(self.l, base);
+        out.unwrap_or_else(|f| {
+            self.fault(what, f);
+            if let Some(frame) = frame {
+                (*frame).edits.clear();
+            }
+            Status::Ignored
+        })
     }
 
     pub(crate) fn addon(&self) -> Option<Arc<Addon>> {
@@ -828,17 +867,17 @@ impl Runtime {
         // call's deadline, and gives the outer call its engine back.
         let outer = self.host().eng.replace(erase(eng));
         // A state that waits for another one counts again while it is called back.
-        let waiting = std::mem::take(&mut self.host().suspended);
+        let waits_since = self.host().waits_since.take();
         if outer.is_none() {
-            self.host().lent_time = Duration::ZERO;
-            watchdog::arm(&self.guard, l, self.host().long.unwrap_or(self.deadline));
-        } else if waiting {
-            watchdog::resume(&self.guard, l, Instant::now());
+            self.host().lent_ns = 0;
+            watchdog::arm(&self.guard, self.host().long.unwrap_or(self.deadline));
+        } else if let Some(since) = waits_since {
+            watchdog::resume(&self.guard, Moment::now().nanos_since(since));
         }
         let st = lua_pcall(l, nargs, nres, 0);
         let hit = outer.is_none() && watchdog::disarm(&self.guard);
-        if outer.is_some() && waiting {
-            self.host().suspended = watchdog::suspend(&self.guard, Instant::now());
+        if outer.is_some() && waits_since.is_some() && watchdog::suspend(&self.guard) {
+            self.host().waits_since = Some(Moment::now());
         }
         self.host().eng = outer;
         if st == 0 {
@@ -850,6 +889,37 @@ impl Runtime {
             Fault::Error(error_text(l))
         };
         lua_settop(l, base);
+        Err(fault)
+    }
+
+    /// [`Runtime::exec_on`] on the main thread of a state that runs nothing, with all results.
+    /// They are all that is on its stack.
+    ///
+    /// SAFETY: as there.
+    #[inline]
+    pub(crate) unsafe fn exec_idle(
+        &self,
+        eng: *mut dyn EngineApi,
+        nargs: c_int,
+    ) -> Result<(), Fault> {
+        crate::hub::assert_unlocked();
+        let host = self.host;
+        debug_assert_eq!(lua_gettop(self.l), nargs + 1);
+        (*host).eng = Some(eng);
+        (*host).lent_ns = 0;
+        watchdog::arm(&self.guard, (*host).long.unwrap_or(self.deadline));
+        let status = lua_pcall(self.l, nargs, LUA_MULTRET, 0);
+        let hit = watchdog::disarm(&self.guard);
+        (*host).eng = None;
+        if status == 0 {
+            return Ok(());
+        }
+        let fault = if hit {
+            Fault::Deadline
+        } else {
+            Fault::Error(error_text(self.l))
+        };
+        lua_settop(self.l, 0);
         Err(fault)
     }
 
@@ -866,6 +936,10 @@ impl Drop for Runtime {
     fn drop(&mut self) {
         // Forget the state first, so the watchdog cannot touch it after it is closed.
         watchdog::unregister(&self.guard);
+        // What others have found in this state is gone.
+        if let Some(addon) = self.addon() {
+            addon.peers.changed();
+        }
         self.guard.close();
         // SAFETY: the state and its host box were created by `open` and are freed once here.
         unsafe {
@@ -979,6 +1053,44 @@ unsafe fn error_text(l: *mut lua_State) -> String {
         return "error with no message".to_string();
     }
     gs_proto::text::decode(std::ffi::CStr::from_ptr(p).to_bytes()).into_owned()
+}
+
+/// Makes the registry a list for the first functions that are kept there. They would be
+/// found by hash otherwise, which each call of a handler does.
+///
+/// SAFETY: `l` is an open state.
+unsafe fn room_for_references(l: *mut lua_State) {
+    let refs = [(); 128].map(|()| {
+        lua_pushboolean(l, 1);
+        luaL_ref(l, LUA_REGISTRYINDEX)
+    });
+    for rf in refs.into_iter().rev() {
+        luaL_unref(l, LUA_REGISTRYINDEX, rf);
+    }
+}
+
+/// Lets the garbage of a small state grow to twice what the state uses before Lua collects
+/// it, and that of a large one, as usual, to once.
+///
+/// SAFETY: `l` is an open state.
+unsafe fn collect_by_size(l: *mut lua_State) {
+    const SMALL_KB: c_int = 4096;
+    /// Runs in each collection, as its object is garbage at once, and leaves the next object.
+    unsafe extern "C-unwind" fn next(l: *mut lua_State) -> lua_Ret {
+        let small = lua_gc(l, LUA_GCCOUNT, 0) < SMALL_KB;
+        lua_gc(l, LUA_GCSETPAUSE, if small { 300 } else { 200 });
+        lua_newuserdata(l, 1);
+        lua_pushvalue(l, lua_upvalueindex(1));
+        lua_setmetatable(l, -2);
+        0
+    }
+    lua_newtable(l);
+    lua_pushvalue(l, -1);
+    lua_pushcclosure(l, next, 1);
+    lua_setfield(l, -2, c"__gc".as_ptr());
+    lua_getfield(l, -1, c"__gc".as_ptr());
+    lua_call(l, 0, 0);
+    lua_pop(l, 1);
 }
 
 /// Opens the sandbox libraries, removes what a script must not reach, and installs `hl`.
@@ -1101,7 +1213,8 @@ mod nested_tests {
                 | Pending::Sight(_, _, rf) => rf,
             })
             .collect();
-        rt.host().frame = Some(Frame::new(&["damage"]));
+        let mut outer = Frame::new(&["damage"]);
+        rt.host().frame = Some(&raw mut outer);
         rt.command(&mut eng, rfs[0], 1, "");
         rt.menu_select(&mut eng, rfs[1], 1, 1);
         let change = CvarChange {
@@ -1113,6 +1226,7 @@ mod nested_tests {
         let said = "tinyhlds: script nested: false";
         assert_eq!(*lines.lock().unwrap(), [said, said, said]);
         let frame = rt.host().frame.take().expect("the outer frame");
-        assert!(frame.edits.is_empty());
+        assert!(std::ptr::eq(frame, &raw const outer));
+        assert!(outer.edits.is_empty());
     }
 }

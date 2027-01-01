@@ -1611,6 +1611,11 @@ pub trait EngineApi {
     fn set_group_mask(&mut self, mask: i32, op: i32) {
         let _ = (mask, op);
     }
+    /// The players in the game whose values [`EngineApi::plugin_data`] has now, one bit for each
+    /// entity number. None when the engine does not note them.
+    fn seated(&self) -> Option<u64> {
+        None
+    }
     /// Writes the numbers of the players that `ask` wants, in order. Returns how many.
     fn players(
         &self,

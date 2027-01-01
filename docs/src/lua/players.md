@@ -7,10 +7,10 @@ Find players, read about them and change them. Guide: [Players, texts, menus and
 ## players
 
 ```lua
-hl.players(filter: table?) -> integer[]
+hl.players(filter: table?, into: table?) -> integer[]
 ```
 
-The players in game. Filter: alive, team, bot, hltv, name, part (of a name), steam_id, ip, userid, and connecting=true for those still joining.
+The players in game. Filter: alive, team, bot, hltv, name, part (of a name), steam_id, ip, userid, and connecting=true for those still joining. With a list `into`, that one is written over and returned, and no new one is made.
 
 ## player_info
 

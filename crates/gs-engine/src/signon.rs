@@ -1745,6 +1745,7 @@ impl SignonApi<'_> {
         }
         userinfo::extract_name(&mut userinfo);
         userinfo::check_duplicate_names(&mut userinfo, &others);
+        self.msgs.plugin.data.unseat(slot + 1);
         let old = &self.infos[slot];
         self.infos[slot] = SlotInfo {
             ident: Ident {
@@ -2095,6 +2096,7 @@ impl SignonApi<'_> {
         info.bound = false;
         info.physinfo.clear();
         info.last_cmd = None;
+        self.msgs.plugin.data.unseat(slot + 1);
     }
 
     /// The next player slot after the last check that holds a targetable client, or the
@@ -2148,6 +2150,11 @@ impl EngineApi for SignonApi<'_> {
 
     fn plugin_data_mut(&mut self) -> Option<&mut gs_hooks::gamedata::Snapshot> {
         Some(&mut self.msgs.plugin.data)
+    }
+
+    fn seated(&self) -> Option<u64> {
+        let seated = self.msgs.plugin.data.seated;
+        Some(if self.server_active { seated } else { 0 })
     }
 
     fn engine_call(
@@ -3544,6 +3551,9 @@ fn copy_plugin_data<G: GameView>(game: &G, eng: &mut SignonApi<'_>, host: &dyn F
     }
     let mut data = std::mem::take(&mut eng.msgs.plugin.data);
     game.copy_plugin_data(&*eng, &mut data);
+    for e in 1..data.players.len() {
+        data.seat(e);
+    }
     eng.msgs.plugin.data = data;
 }
 
@@ -6014,6 +6024,7 @@ impl<G: GameDll + GameView> SignonServer<G> {
                     // The old player of a reconnect stays, under the new userid and with no id.
                     if reconnect.is_some() {
                         self.infos[slot].ident.userid = userid;
+                        self.msgs.plugin.data.unseat(slot + 1);
                         self.infos[slot].id.account = None;
                     }
                     return reject(steam::REFUSED);
@@ -6169,6 +6180,7 @@ impl<G: GameDll + GameView> SignonServer<G> {
         let realtime = self.clock.time;
         // The slot takes the new userid first, so the game's ClientUserInfoChanged below sees it,
         // and SV_ConnectClient's Steam id and edict before it too.
+        self.msgs.plugin.data.unseat(join.slot + 1);
         self.infos[join.slot] = SlotInfo {
             ident: Ident {
                 userid: join.userid,

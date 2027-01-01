@@ -21,6 +21,7 @@ use touchlog::TouchLog;
 mod fast;
 /// hello.lua written in Rust, to compare it with.
 mod hello;
+mod peers;
 /// touchlog.lua written in Rust, to compare it with.
 mod touchlog;
 

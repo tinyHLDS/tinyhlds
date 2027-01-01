@@ -128,7 +128,7 @@ const HAND: &[(&str, &str, &str, &str)] = &[
     ("client_command", "player: integer, name: string, ...: any", "", "Send a command to the player's game."),
     ("fake_command", "player: integer, name: string, ...: any", "boolean", "Run a command as if the player typed it."),
     ("player_info", "player: integer", "table?", "player, userid, name, steam_id, ip, port, ping, loss, time (seconds since the connect), bot, hltv, state ('connecting' or 'playing'), team ('t', 'ct' or 'spectator') and alive. nil for no client."),
-    ("players", "filter: table?", "integer[]", "The players in game. Filter: alive, team, bot, hltv, name, part (of a name), steam_id, ip, userid, and connecting=true for those still joining."),
+    ("players", "filter: table?, into: table?", "integer[]", "The players in game. Filter: alive, team, bot, hltv, name, part (of a name), steam_id, ip, userid, and connecting=true for those still joining. With a list `into`, that one is written over and returned, and no new one is made."),
     ("user_info", "player: integer, key: string", "string", "A key of the client's setinfo."),
     ("set_user_info", "player: integer, key: string, value: string", "", "Set a key of a client's info. A key that starts with * cannot be set."),
     ("aim", "player: integer", "table?", "What the player looks at: entity (0 is the world), x, y, z, hitgroup and distance."),
@@ -1467,6 +1467,7 @@ fn every_function_of_the_tables_is_in_the_reference() {
             }
             "File" => lua.contains(&format!("function Handle:{name}(")),
             "Stats" => lua.contains(&format!("function S.{name}(")),
+            "Event" => lua.contains(&format!("{name} = firer_of(core.caster(")),
             class => lua.contains(&format!("function {class}:{name}(")),
         };
         assert!(made, "{owner} has no {name}");

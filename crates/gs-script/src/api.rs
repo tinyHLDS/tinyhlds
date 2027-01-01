@@ -58,12 +58,32 @@ pub(crate) unsafe fn guarded_raw(
     body: impl FnOnce(&mut HostState, *mut lua_State) -> Result<c_int, String>,
 ) -> lua_Ret {
     let host = lua_touserdata(l, lua_upvalueindex(1)) as *mut HostState;
-    let outcome = catch_unwind(AssertUnwindSafe(|| body(&mut *host, l)));
-    let msg: String = match outcome {
-        Ok(Ok(n)) => return n as lua_Ret,
-        Ok(Err(m)) => m,
-        Err(_) => String::from("internal error in a host call"),
+    guarded_by(l, || body(&mut *host, l))
+}
+
+/// Runs `body`, and raises its error or panic as a Lua error once it is gone.
+///
+/// SAFETY: `l` is a running state.
+#[inline]
+pub(crate) unsafe fn guarded_by(
+    l: *mut lua_State,
+    body: impl FnOnce() -> Result<c_int, String>,
+) -> lua_Ret {
+    let mut failed = None;
+    // The count leaves `catch_unwind` as it is, and not in a `Result`: that one is written in
+    // small pieces and read in large ones, for which the processor waits.
+    let run = || match body() {
+        Ok(n) => n as isize,
+        Err(m) => {
+            failed = Some(m);
+            -1
+        }
     };
+    match catch_unwind(AssertUnwindSafe(run)) {
+        Ok(n) if n >= 0 => return n as lua_Ret,
+        _ => {}
+    }
+    let msg = failed.unwrap_or_else(|| String::from("internal error in a host call"));
     crate::life::push_text(l, &msg);
     drop(msg);
     lua_error(l) as lua_Ret
@@ -146,7 +166,8 @@ unsafe extern "C-unwind" fn set_arg(l: *mut lua_State) -> lua_Ret {
         let Some(eng) = host.eng else {
             return Err("hl.set_arg works only inside a before handler".to_string());
         };
-        let Some(frame) = host.frame.as_mut() else {
+        // SAFETY: `Runtime::hook` holds the frame while the handler runs.
+        let Some(frame) = host.frame.map(|frame| &mut *frame) else {
             return Err("hl.set_arg works only inside a before handler".to_string());
         };
         let index = if lua_type(l, 1) == LUA_TNUMBER {

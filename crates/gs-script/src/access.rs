@@ -27,6 +27,7 @@ pub(crate) fn install<G: 'static>(addon: &Arc<Addon>, hooks: &mut GameHooks<G>) 
     hooks.client_connect.on_pre(
         PRIORITY_DEFAULT,
         move |_: &mut G, eng: &mut dyn EngineApi, a: &mut client_connect::Args<'_>| {
+            gs_hooks::ended::forget();
             let password = eng.info_key_value(a.ent, &own.password_key());
             if !own.rights().refuses(a.name, &password) {
                 return Status::Ignored;
@@ -39,6 +40,7 @@ pub(crate) fn install<G: 'static>(addon: &Arc<Addon>, hooks: &mut GameHooks<G>) 
     hooks.client_user_info_changed.on_pre(
         PRIORITY_DEFAULT,
         move |_: &mut G, eng: &mut dyn EngineApi, a: &mut client_user_info_changed::Args<'_>| {
+            gs_hooks::ended::forget();
             let value = |key: &str| {
                 let mut words = a.info.split('\\').skip(1);
                 while let (Some(k), Some(v)) = (words.next(), words.next()) {
@@ -66,6 +68,7 @@ pub(crate) fn install<G: 'static>(addon: &Arc<Addon>, hooks: &mut GameHooks<G>) 
     hooks.client_command.on_pre(
         PRIORITY_DEFAULT,
         move |_: &mut G, eng: &mut dyn EngineApi, a: &mut client_command::Args<'_>| {
+            gs_hooks::ended::forget();
             let mut words = cmds::words(a.cmd);
             if !words.first().is_some_and(|w| w.eq_ignore_ascii_case("th")) {
                 return Status::Ignored;

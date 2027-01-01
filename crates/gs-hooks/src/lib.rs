@@ -136,6 +136,33 @@ impl Drop for Running<'_> {
     }
 }
 
+/// The moment the handler before ended, in a clock of the one that times the handlers. With
+/// several handlers on a call, the next one starts there, so that the clock is read once for
+/// each and not twice. It is set only between two handlers of one chain.
+pub mod ended {
+    use std::cell::Cell;
+
+    thread_local!(static ENDED: Cell<u64> = const { Cell::new(0) });
+
+    /// Called when a chain has run its handlers, and first in a handler that is not timed.
+    #[inline]
+    pub fn forget() {
+        ENDED.set(0);
+    }
+
+    /// Called last in a timed handler. `moment` is not 0.
+    #[inline]
+    pub fn set(moment: u64) {
+        ENDED.set(moment);
+    }
+
+    /// Called first in a timed handler.
+    #[inline]
+    pub fn take() -> Option<u64> {
+        Some(ENDED.replace(0)).filter(|&moment| moment != 0)
+    }
+}
+
 /// What a handler returns. `R` is the hooked call's return type (`()` for void).
 #[derive(Debug)]
 pub enum Status<R> {

@@ -594,7 +594,7 @@ impl Runtime {
             }
             ids.len() as c_int + 1
         };
-        let status = self.hook::<()>(eng, rf, push, None, LUA_MULTRET, what).0;
+        let status = self.hook::<()>(eng, rf, push, ids.len() + 1, None, what);
         self.host().lent = outer;
         matches!(status, Status::Supercede(()))
     }

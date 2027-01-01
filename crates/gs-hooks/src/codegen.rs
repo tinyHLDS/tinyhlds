@@ -607,6 +607,7 @@ fn render_hook(
                 if let (Some(h), true) = (self.pre.single(), self.post.is_empty()) {
                     let mut args = Args { @SHORT@ };
                     let status = h(cx@CTXP@, &mut args);
+                    crate::ended::forget();
                     @RESTORE@
                     return match status {
                         Status::Supercede(v) => v,
@@ -635,6 +636,7 @@ fn render_hook(
                         verdict = s;
                     }
                 }
+                crate::ended::forget();
                 let mut ret = match verdict {
                     Status::Supercede(v) => v,
                     Status::Override(v) => {
@@ -646,6 +648,7 @@ fn render_hook(
                 for h in self.post.iter() {
                     h(cx@CTXP@, &args, &ret).apply(&mut ret);
                 }
+                crate::ended::forget();
                 ret
             }
         }
@@ -717,6 +720,7 @@ const SPLIT: &str = r#"
                         verdict = s;
                     }
                 }
+                crate::ended::forget();
             });
             let mut ret = match std::mem::replace(&mut verdict, Status::Ignored) {
                 Status::Supercede(v) => v,
@@ -731,6 +735,7 @@ const SPLIT: &str = r#"
                 for h in hooks.@METHOD@.post.iter() {
                     h(&mut (), eng, &args, &ret).apply(&mut ret);
                 }
+                crate::ended::forget();
             });
             ret
         }

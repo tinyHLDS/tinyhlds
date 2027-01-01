@@ -630,10 +630,11 @@ function hl.fake_command(player, name, ...) end
 ---@return table?
 function hl.player_info(player) end
 
----The players in game. Filter: alive, team, bot, hltv, name, part (of a name), steam_id, ip, userid, and connecting=true for those still joining.
+---The players in game. Filter: alive, team, bot, hltv, name, part (of a name), steam_id, ip, userid, and connecting=true for those still joining. With a list `into`, that one is written over and returned, and no new one is made.
 ---@param filter table?
+---@param into table?
 ---@return integer[]
-function hl.players(filter) end
+function hl.players(filter, into) end
 
 ---A key of the client's setinfo.
 ---@param player integer

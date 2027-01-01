@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use gs_hooks::PRIORITY_DEFAULT;
 use gs_mod::Registrar;
-use luajit_sys::{lua_State, LUA_MULTRET};
+use luajit_sys::lua_State;
 
 use crate::classes::Filter;
 use crate::values::{Kind, LuaValue};
@@ -105,7 +105,8 @@ macro_rules! binder {
                                 })* + r.push(l)
                             }
                         };
-                        rt.lending(model, || rt.hook(eng, rf, push, None, LUA_MULTRET, $on_post)).0
+                        const NAMES: &[&str] = &[$(stringify!($arg)),*];
+                        rt.lending(model, || rt.hook(eng, rf, push, NAMES.len() + 1, None, $on_post))
                     }));
                 } else {
                     let _ = reg.$pre(PRIORITY_DEFAULT, handler!($g (eng a) {
@@ -141,10 +142,10 @@ macro_rules! binder {
                                 })*
                             }
                         };
-                        let (status, edits) = rt.lending(model, || {
-                            rt.hook(eng, rf, push, Some(frame), LUA_MULTRET, $on)
+                        let status = rt.lending(model, || {
+                            rt.hook(eng, rf, push, NAMES.len(), Some(&raw mut frame), $on)
                         });
-                        for (index, value) in edits {
+                        for (index, value) in frame.edits {
                             let mut n = 0;
                             $(
                                 if index == n {

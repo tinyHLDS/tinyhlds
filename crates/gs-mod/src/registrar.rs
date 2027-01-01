@@ -3,7 +3,6 @@
 
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::Arc;
-use std::time::Instant;
 
 use gs_engine::log::Sink;
 use gs_engine::spawn::{EngineHooks, GameHooks};
@@ -11,7 +10,7 @@ use gs_hooks::surface::{CvarHandle, EngineApi};
 use gs_hooks::{CombatHooks, HookId, Priority, Status};
 
 use crate::actions::{Actions, Hub};
-use crate::clock::Timer;
+use crate::clock::{Moment, Timer};
 use crate::ctl::Ctl;
 use crate::jobs::JobPool;
 use crate::plugin::PluginId;
@@ -43,10 +42,10 @@ impl PauseHandle {
     /// Counts the time of `run`, from `began` on, as this plugin's, and not as that of a
     /// handler or callback around it: one plugin's code that another one calls. Gives the
     /// time it ended at too, so that a call reads the clock twice in all.
-    pub fn time<R>(&self, began: Instant, run: impl FnOnce() -> R) -> (R, Instant) {
+    pub fn time<R>(&self, began: Moment, run: impl FnOnce() -> R) -> (R, Moment) {
         let timer = Timer::start_at(began);
         let result = run();
-        let ended = Instant::now();
+        let ended = Moment::now();
         self.0.charge_time(timer.stop_at(ended));
         (result, ended)
     }
@@ -238,9 +237,9 @@ macro_rules! hook_sites {
                     if gate.shut() {
                         return Status::Ignored;
                     }
-                    let t = Timer::start();
+                    let t = Timer::start_next();
                     let s = f(g, eng, a);
-                    gate.ctl.charge(&stat, t.stop());
+                    gate.ctl.charge(&stat, t.stop_next());
                     s
                 });
                 self.removers
@@ -262,9 +261,9 @@ macro_rules! hook_sites {
                     if gate.shut() {
                         return Status::Ignored;
                     }
-                    let t = Timer::start();
+                    let t = Timer::start_next();
                     let s = f(g, eng, a, r);
-                    gate.ctl.charge(&stat, t.stop());
+                    gate.ctl.charge(&stat, t.stop_next());
                     s
                 });
                 self.removers
@@ -302,9 +301,9 @@ macro_rules! combat_sites {
                     if gate.shut() {
                         return Status::Ignored;
                     }
-                    let t = Timer::start();
+                    let t = Timer::start_next();
                     let s = f(eng, a);
-                    gate.ctl.charge(&stat, t.stop());
+                    gate.ctl.charge(&stat, t.stop_next());
                     s
                 });
                 self.combat_removers
@@ -330,9 +329,9 @@ macro_rules! combat_sites {
                     if gate.shut() {
                         return Status::Ignored;
                     }
-                    let t = Timer::start();
+                    let t = Timer::start_next();
                     let s = f(eng, a, r);
-                    gate.ctl.charge(&stat, t.stop());
+                    gate.ctl.charge(&stat, t.stop_next());
                     s
                 });
                 self.combat_removers
@@ -371,9 +370,9 @@ macro_rules! movement_sites {
                     if gate.shut() {
                         return Status::Ignored;
                     }
-                    let t = Timer::start();
+                    let t = Timer::start_next();
                     let s = f(eng, a);
-                    gate.ctl.charge(&stat, t.stop());
+                    gate.ctl.charge(&stat, t.stop_next());
                     s
                 });
                 self.combat_removers
@@ -402,9 +401,9 @@ macro_rules! movement_sites {
                     if gate.shut() {
                         return Status::Ignored;
                     }
-                    let t = Timer::start();
+                    let t = Timer::start_next();
                     let s = f(eng, a, r);
-                    gate.ctl.charge(&stat, t.stop());
+                    gate.ctl.charge(&stat, t.stop_next());
                     s
                 });
                 self.combat_removers
@@ -439,9 +438,9 @@ macro_rules! net_sites {
                         if gate.shut() {
                             return Status::Ignored;
                         }
-                        let t = Timer::start();
+                        let t = Timer::start_next();
                         let s = f(eng, a);
-                        gate.ctl.charge(&stat, t.stop());
+                        gate.ctl.charge(&stat, t.stop_next());
                         s
                     });
                 }));
@@ -468,9 +467,9 @@ macro_rules! net_sites {
                         if gate.shut() {
                             return Status::Ignored;
                         }
-                        let t = Timer::start();
+                        let t = Timer::start_next();
                         let s = f(eng, a, r);
-                        gate.ctl.charge(&stat, t.stop());
+                        gate.ctl.charge(&stat, t.stop_next());
                         s
                     });
                 }));
@@ -521,9 +520,9 @@ macro_rules! ids_sites {
                         if gate.shut() {
                             return Status::Ignored;
                         }
-                        let t = Timer::start();
+                        let t = Timer::start_next();
                         let s = f(a);
-                        gate.ctl.charge(&stat, t.stop());
+                        gate.ctl.charge(&stat, t.stop_next());
                         s
                     });
                 }));
@@ -550,9 +549,9 @@ macro_rules! ids_sites {
                         if gate.shut() {
                             return Status::Ignored;
                         }
-                        let t = Timer::start();
+                        let t = Timer::start_next();
                         let s = f(a, r);
-                        gate.ctl.charge(&stat, t.stop());
+                        gate.ctl.charge(&stat, t.stop_next());
                         s
                     });
                 }));

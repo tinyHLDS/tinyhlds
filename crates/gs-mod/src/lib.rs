@@ -29,6 +29,7 @@ mod side;
 pub mod testutil;
 
 pub use actions::{Actions, CvarFn, TimerFn, MAX_DEPTH};
+pub use clock::Moment;
 pub use gs_hooks::{HookId, Priority, Status};
 pub use host::{Ctx, HostConfig, Manager, PluginHost};
 pub use jobs::JobPool;

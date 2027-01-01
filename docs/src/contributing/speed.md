@@ -60,70 +60,81 @@ Median of 3 runs of 30 seconds:
 ### Scripts
 
 The same work in a Pawn plugin and in a Lua script, on `de_dust2` with 10 bots. The numbers are
-nanoseconds for one piece of work, less is better. Those of tinyhlds are the median of 3 runs;
-differences below about 15% are inside the noise.
+nanoseconds for one piece of work, less is better. They are the median of 3 runs in turns on
+1 January 2027, and of 8 runs for the handler. Differences below about 15% are inside the noise.
 
 | Work | AMX Mod X | tinyhlds |
 |---|---:|---:|
 | **Language** | | |
-| Whole number: multiply and take the remainder | 12 | 8.0 |
-| Distance between two points | 62 | 2.7 |
+| Whole number: multiply and take the remainder | 12 | 8.3 |
+| Distance between two points | 54 | 2.7 |
 | Call a function | 5.0 | 0.8 |
-| Array: store and read a value | 9.0 | 6.0 |
-| Growing array: add and read a value | 36 | 4.0 |
-| Store and read a value by name | 112 | 2.7 |
-| Random number | 26 | 5.2 |
+| Array: store and read a value | 9.0 | 8.0 |
+| Growing array: add and read a value | 35 | 4.4 |
+| Store and read a value by name | 101 | 3.3 |
+| Random number | 26 | 5.4 |
 | **Text** | | |
-| Format a line with a name and two numbers | 96 | 101 |
-| Join three texts | 70 | 39 |
-| Find a text in a text | 26 | 11 |
-| Compare two texts | 28 | 1.4 |
-| Make lower case | 118 | 26 |
-| Replace a word | 298 | 56 |
-| Split off the first word | 148 | 159 |
-| Text to number | 45 | 15 |
-| Number to text | 111 | 68 |
-| Regular expression, read a group | 401 | 139 |
-| Phrase in the player's language | 224 | 48 |
+| Format a line with a name and two numbers | 111 | 112 |
+| Join three texts | 74 | 36 |
+| Find a text in a text | 24 | 12 |
+| Compare two texts | 26 | 1.4 |
+| Make lower case | 103 | 28 |
+| Replace a word | 216 | 59 |
+| Split off the first word | 136 | 163 |
+| Text to number | 40 | 14 |
+| Number to text | 103 | 77 |
+| Regular expression, read a group | 306 | 145 |
+| Phrase in the player's language | 191 | 50 |
 | **Data of objects** | | |
-| Read a whole number | 22 | 10 |
-| Read a decimal number | 27 | 10 |
-| Read a position | 35 | 8.0 |
-| Read the class name | 56 | 25 |
-| Write a whole number | 22 | 10 |
-| Write a decimal number | 23 | 13 |
-| Write a position | 27 | 15 |
-| Does the object exist | 19 | 6.1 |
+| Read a whole number | 22 | 9.5 |
+| Read a decimal number | 26 | 9.3 |
+| Read a position | 35 | 8.5 |
+| Read the class name | 51 | 26 |
+| Write a whole number | 22 | 13 |
+| Write a decimal number | 25 | 14 |
+| Write a position | 31 | 15 |
+| Does the object exist | 19 | 6.0 |
 | **Players** | | |
-| Read the health | 17 | 10 |
-| Read the money | 24 | 12 |
-| Write the money | 91 | 91 |
-| Read the team | 31 | 12 |
-| Is the player alive | 19 | 9.9 |
-| Read the name | 31 | 25 |
-| Read a setting of the player's game | 128 | 64 |
-| List of the players | 130 | 164 |
-| List of the players who are alive | 175 | 212 |
+| Read the health | 17 | 11 |
+| Read the money | 24 | 14 |
+| Write the money | 88 | 115 |
+| Read the team | 39 | 14 |
+| Is the player alive | 18 | 13 |
+| Read the name | 26 | 28 |
+| Read a setting of the player's game | 108 | 60 |
+| List of the players, in a list that the script keeps | 109 | 24 |
+| List of the players, in a new list | 109 | 149 |
+| List of the players who are alive, in a list that the script keeps | 115 | 40 |
+| List of the players who are alive, in a new list | 115 | 167 |
 | **Map and game** | | |
-| Distance from a player to an object | 39 | 22 |
-| Speed in the direction a player looks | 63 | 30 |
-| Line through the map | 873 | 503 |
-| What is at a point (water, wall) | 123 | 67 |
-| Find objects by class | 3876 | 1730 |
-| Find objects near a point | 1528 | 815 |
-| Read a server setting | 16 | 6.9 |
-| Read the game time | 15 | 3.3 |
-| Send a message to all players | 525 | 216 |
+| Distance from a player to an object | 31 | 26 |
+| Speed in the direction a player looks | 61 | 32 |
+| Line through the map | 615 | 478 |
+| What is at a point (water, wall) | 98 | 65 |
+| Find objects by class | 3559 | 1696 |
+| Find objects near a point | 1334 | 726 |
+| Read a server setting | 16 | 6.3 |
+| Read the game time | 14 | 3.6 |
+| Send a message to all players | 525 | 214 |
 | **Between plugins** | | |
-| Call a function of another plugin | 76 | 182 |
-| Fire an event that another plugin hears | 120 | 230 |
-| The server calls an empty handler | 66 | 174 |
+| Call a function of another plugin | 64 | 82 |
+| Fire an event that another plugin hears | 105 | 82 |
+| The server calls an empty handler | 80 | 85 |
 
 - LuaJIT compiles a script to machine code while it runs, and reading or writing game data is
   part of that code. This is where most of the difference comes from.
-- **Not faster:** calls from one plugin to another, events, handlers and lists of players. Each
-  plugin has its own Lua state, its time is measured, and it is stopped when it takes too long.
-  That costs about 100 nanoseconds a call. A handler that runs for 32 players in each of 100
-  frames a second costs 0.06% of one core before it does any work.
-- A list of players is a new table each time, where a Pawn plugin fills an array it already has.
+- **Lists of players:** a new list for each question costs 95 to 115 nanoseconds in Lua before
+  anything is written into it. So give [`hl.players`](../lua/players.md) a list that the script
+  keeps, as a Pawn plugin does. The server notes who is in the game when a player joins or
+  leaves, and does not look at every place each time.
+- **Slower: a call to another plugin.** Each plugin has its own Lua state, and its time is
+  measured exactly, so that the server can stop the one that takes too long. This needs the
+  clock twice for each call. Without the clock a call takes 14 nanoseconds less, which is almost
+  as fast as the call in Pawn. tinyhlds keeps the clock.
+- An event and an empty handler are timed in the same way. Handlers of the same event share one
+  look at the clock: the next starts when the one before ends. Both times of a handler move
+  between 50 and 120 nanoseconds from run to run, so they are the same.
+- Splitting text, and writing the money, which also sends it to the player, are slower too.
+- Until 1 January 2027 this page gave 182 for the call and 230 for the event. They left out the
+  time that the called plugin itself took, and were too low.
 - A plugin that calls others very often is faster when it sends many values in one call.

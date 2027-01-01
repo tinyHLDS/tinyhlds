@@ -55,13 +55,37 @@ pub struct Snapshot {
     /// The weapon classes a script changed, by weapon id: clip, max_ammo, slot, position,
     /// flags and weight, for reading. `set_item_info` writes them.
     pub items: Vec<(u8, [i32; 6])>,
+    /// One bit for each player in the game with values here, by entity number: see
+    /// [`Snapshot::seat`].
+    pub seated: u64,
 }
 
 impl Snapshot {
+    /// Notes whether entity `e` is a player whose values are here. The server calls it after
+    /// each change of `players`, and [`Snapshot::unseat`] when another player takes a slot.
+    pub fn seat(&mut self, e: usize) {
+        if !(1..=MAX_CLIENTS).contains(&e) {
+            return;
+        }
+        let here = self
+            .players
+            .get(e)
+            .is_some_and(|s| s.live && s.identity > 0 && !s.values.is_empty());
+        self.seated = self.seated & !(1 << e) | u64::from(here) << e;
+    }
+
+    /// The values of entity `e` are not those of who has its slot now.
+    pub fn unseat(&mut self, e: usize) {
+        if e <= MAX_CLIENTS {
+            self.seated &= !(1 << e);
+        }
+    }
+
     /// Forgets every subject and keeps the buffers, before a copy.
     pub fn clear(&mut self) {
         self.things.clear();
         self.items.clear();
+        self.seated = 0;
         for s in self.players.iter_mut().chain(&mut self.weapons) {
             s.live = false;
         }
@@ -358,11 +382,61 @@ pub(crate) fn players(
     ask: &Players,
     out: &mut [u8; MAX_CLIENTS],
 ) -> usize {
-    static TEAM: OnceLock<Option<usize>> = OnceLock::new();
-    let team = *TEAM.get_or_init(|| PLAYER.iter().position(|row| row.name == "player_team"));
+    let Some(mut seated) = eng.seated().filter(|_| !ask.connecting) else {
+        return players_by_slot(eng, ask, out);
+    };
     let data = eng.plugin_data().map_or(&[][..], |data| &data.players);
     let mut count = 0;
-    for p in 1..=eng.max_clients().min(MAX_CLIENTS as u16) {
+    while seated != 0 {
+        let p = seated.trailing_zeros() as u16;
+        seated &= seated - 1;
+        if ask.alive.is_some_and(|alive| lives(eng, p) != alive) {
+            continue;
+        }
+        if ask.team.is_some() && data.get(usize::from(p)).and_then(team_of) != ask.team {
+            continue;
+        }
+        out[count] = p as u8;
+        count += 1;
+    }
+    #[cfg(debug_assertions)]
+    {
+        let mut slow = [0; MAX_CLIENTS];
+        let same = players_by_slot(eng, ask, &mut slow);
+        debug_assert_eq!(
+            out[..count],
+            slow[..same],
+            "the noted players are those there"
+        );
+    }
+    count
+}
+
+fn lives(eng: &(impl EngineApi + ?Sized), p: u16) -> bool {
+    eng.ent(p)
+        .is_some_and(|v| v.health > 0.0 && v.deadflag == 0)
+}
+
+fn team_of(s: &Subject) -> Option<i32> {
+    static TEAM: OnceLock<Option<usize>> = OnceLock::new();
+    let team = *TEAM.get_or_init(|| PLAYER.iter().position(|row| row.name == "player_team"));
+    s.values.get(team?).map(|bits| *bits as i32)
+}
+
+/// [`players`] for an engine that does not note who is there, and with the connecting ones.
+fn players_by_slot(
+    eng: &(impl EngineApi + ?Sized),
+    ask: &Players,
+    out: &mut [u8; MAX_CLIENTS],
+) -> usize {
+    let data = eng.plugin_data().map_or(&[][..], |data| &data.players);
+    let mut count = 0;
+    let mut slots = eng.max_clients().min(MAX_CLIENTS as u16);
+    if !ask.connecting {
+        // No player above these has data of the game.
+        slots = slots.min(data.len().saturating_sub(1) as u16);
+    }
+    for p in 1..=slots {
         let subject = data.get(usize::from(p)).filter(|s| s.live);
         if subject.is_none() && !ask.connecting {
             continue;
@@ -373,16 +447,12 @@ pub(crate) fn players(
             continue;
         }
         if let Some(alive) = ask.alive {
-            let vars = subject.and_then(|_| eng.ent(p));
-            if vars.is_some_and(|v| v.health > 0.0 && v.deadflag == 0) != alive {
+            if (subject.is_some() && lives(eng, p)) != alive {
                 continue;
             }
         }
-        if ask.team.is_some() {
-            let theirs = subject.and_then(|s| s.values.get(team?));
-            if theirs.map(|bits| *bits as i32) != ask.team {
-                continue;
-            }
+        if ask.team.is_some() && subject.and_then(team_of) != ask.team {
+            continue;
         }
         out[count] = p as u8;
         count += 1;

@@ -9,15 +9,25 @@
 //!
 //! The deadline is in time that the sim thread ran. When the hook finds that the machine was
 //! busy with something else, it gives the script the rest of its time. A call reads no clock:
-//! the watchdog does, the first time it sees the call armed, and counts from there. So a call
-//! shorter than a tick costs two uncontended locks. With no script loaded the thread blocks on
-//! the condvar, and only `register` and `unregister` wake it.
+//! the watchdog does, the first time it sees the call armed, and counts from there. With no
+//! script loaded the thread blocks on the condvar, and only `register` and `unregister` wake
+//! it.
 //!
-//! So a call is stopped within its deadline plus two ticks of the sim thread's time. Arm, fire
-//! and disarm take the script's `Guard` lock, so a late fire never reaches the next call:
-//! disarm clears the deadline and any hook the fire set.
+//! So a call is stopped within its deadline plus two ticks of the sim thread's time.
+//!
+//! The sim thread takes no lock and changes no value together with the watchdog, so a call
+//! shorter than a tick costs a few plain writes. It only writes which call runs, and how long
+//! the calls have waited for others. What the watchdog knows of the call is under a lock,
+//! which the sim thread takes once the watchdog has set a hook. The watchdog may be late, and
+//! set the hook when its call is over: the hook belongs to the number of one call, and takes
+//! itself away when it finds another one.
 
+use std::cell::Cell;
 use std::ffi::c_char;
+use std::sync::atomic::{
+    AtomicBool, AtomicU64, AtomicUsize,
+    Ordering::{Acquire, Relaxed, Release},
+};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
@@ -28,49 +38,70 @@ use crate::{
 
 /// The deadline state of one script. Shared by the script and the watchdog.
 pub struct Guard {
-    state: Mutex<GuardState>,
+    /// The number of the running call, 0 for none. `WAITS` is set in it while the call waits
+    /// for one into another script, which does not count. Written by the sim thread alone,
+    /// after the four values below it.
+    call: AtomicU64,
+    /// How long the call may run, in nanoseconds.
+    allowed: AtomicU64,
+    /// The CPU clock of the thread that runs the call, `NO_CLOCK` for none.
+    clock: AtomicUsize,
+    /// That clock at the start of the call where the watchdog cannot read it, in nanoseconds,
+    /// less `waited` then.
+    began: AtomicU64,
+    /// The nanoseconds that all calls so far have waited.
+    waited: AtomicU64,
+    /// The number of the last call.
+    last: AtomicU64,
+    /// Whether a hook is set. Changed under the lock of `seen`.
+    hooked: AtomicBool,
+    seen: Mutex<Seen>,
     /// How late the deadline may fire.
     tick: Duration,
 }
 
+/// Set in the number of a call that waits.
+const WAITS: u64 = 1;
+const NO_CLOCK: usize = usize::MAX;
+
+/// What the watchdog knows of the last call it saw.
 #[derive(Default)]
-struct GuardState {
-    /// The script's state, 0 when the state is closed.
+struct Seen {
+    /// The script's state, 0 when it is closed.
     lua: usize,
-    /// A call runs whose hook the watchdog has not set yet.
-    armed: bool,
-    /// Since when the call waits for one into another script. It is not counted meanwhile.
-    waits: Option<Instant>,
-    /// None until the watchdog has seen the call.
+    call: u64,
     deadline: Option<Instant>,
-    /// How long the call may run, the CPU clock of the thread that runs it, and that
-    /// clock's time where the count starts. None until the watchdog has read it.
-    allowed: Duration,
-    clock: Option<Clock>,
+    /// The CPU clock where the count starts, and `Guard::waited` then.
     began: Option<Duration>,
-    /// The watchdog set the hook, and it is still there.
-    fire: bool,
-    /// The hook raised the deadline error for the current call.
+    waited: u64,
+    /// The call whose hook is set, and whether that raised the deadline error.
+    fired: u64,
     hit: bool,
 }
 
-impl GuardState {
+impl Seen {
     /// Takes the hook away that the watchdog set.
-    fn unhook(&mut self) -> bool {
-        let fired = std::mem::take(&mut self.fire);
-        if fired && self.lua != 0 {
-            // SAFETY: `lua` is the state this guard armed; `close` clears it under this
-            // lock before the state is closed, and this call runs on the sim thread.
+    fn unhook(&mut self, guard: &Guard) {
+        if self.lua != 0 {
+            // SAFETY: `close` clears `lua` before the state is closed, and this call runs on
+            // the sim thread.
             unsafe { lua_sethook(self.lua as *mut lua_State, None, 0, 0) };
         }
-        fired
+        self.fired = 0;
+        guard.hooked.store(false, Relaxed);
+    }
+
+    /// The time that the call has waited since the watchdog first saw it.
+    fn waits(&self, guard: &Guard) -> Duration {
+        Duration::from_nanos(guard.waited.load(Relaxed).wrapping_sub(self.waited))
     }
 
     /// What the call may still run. None when its time is over.
-    fn rest(&self) -> Option<Duration> {
-        let used = cpu_time(self.clock?)?.checked_sub(self.began?)?;
-        self.allowed
-            .checked_sub(used)
+    fn rest(&self, guard: &Guard) -> Option<Duration> {
+        let used = guard.clock().and_then(cpu_time)?.checked_sub(self.began?)?;
+        guard
+            .allowed()
+            .checked_sub(used.saturating_sub(self.waits(guard)))
             .filter(|rest| !rest.is_zero())
     }
 }
@@ -116,22 +147,61 @@ impl Guard {
     /// A guard whose deadline fires at most `tick` late. The thread wakes this often.
     pub fn new(tick: Duration) -> Guard {
         Guard {
-            state: Mutex::default(),
+            call: AtomicU64::new(0),
+            allowed: AtomicU64::new(0),
+            clock: AtomicUsize::new(NO_CLOCK),
+            began: AtomicU64::new(0),
+            waited: AtomicU64::new(0),
+            last: AtomicU64::new(0),
+            hooked: AtomicBool::new(false),
+            seen: Mutex::default(),
             tick,
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, GuardState> {
-        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    /// Watches the calls of `lua`, the main thread of a state.
+    ///
+    /// # Safety
+    /// [`Guard::close`] comes before the state is closed.
+    pub unsafe fn open(&self, lua: *mut lua_State) {
+        self.seen().lua = lua as usize;
     }
 
     /// Forgets the state before it is closed, so a late fire cannot touch it.
     pub fn close(&self) {
-        let mut s = self.lock();
-        s.lua = 0;
-        s.armed = false;
-        s.fire = false;
+        self.call.store(0, Relaxed);
+        self.seen().lua = 0;
     }
+
+    fn seen(&self) -> MutexGuard<'_, Seen> {
+        self.seen.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn allowed(&self) -> Duration {
+        Duration::from_nanos(self.allowed.load(Relaxed))
+    }
+
+    fn clock(&self) -> Option<Clock> {
+        Some(self.clock.load(Relaxed))
+            .filter(|clock| *clock != NO_CLOCK)
+            .map(|clock| clock as Clock)
+    }
+}
+
+/// [`thread_clock`], which is asked for once.
+#[inline]
+fn own_clock() -> usize {
+    thread_local! {
+        static OWN: Cell<Option<usize>> = const { Cell::new(None) };
+    }
+    OWN.with(|own| match own.get() {
+        Some(clock) => clock,
+        None => {
+            let clock = thread_clock().map_or(NO_CLOCK, |clock| clock as usize);
+            own.set(Some(clock));
+            clock
+        }
+    })
 }
 
 struct Watch {
@@ -175,81 +245,102 @@ pub fn unregister(guard: &Guard) {
     w.cv.notify_one();
 }
 
-/// Arms `guard` for a call of `lua` on this thread that may run for `after`. Writes the
-/// script's state only.
+/// Arms `guard` for a call on this thread that may run for `after`. Writes the script's state
+/// only. No call of this guard is armed yet.
 #[inline]
-pub fn arm(guard: &Guard, lua: *mut lua_State, after: Duration) {
-    let clock = thread_clock();
-    let began = clock.filter(|_| !LAZY).and_then(cpu_time);
-    let mut s = guard.lock();
-    s.lua = lua as usize;
-    (s.armed, s.waits, s.deadline) = (true, None, None);
-    (s.allowed, s.clock, s.began) = (after, clock, began);
-    s.hit = false;
+pub fn arm(guard: &Guard, after: Duration) {
+    let clock = own_clock();
+    if !LAZY {
+        let began = (clock != NO_CLOCK).then(|| cpu_time(clock as Clock));
+        let began = began.flatten().map_or(0, |time| time.as_nanos() as u64);
+        let waited = guard.waited.load(Relaxed);
+        guard.began.store(began.wrapping_sub(waited), Relaxed);
+    }
+    guard.clock.store(clock, Relaxed);
+    guard.allowed.store(after.as_nanos() as u64, Relaxed);
+    let call = guard.last.load(Relaxed) + 2 * WAITS;
+    guard.last.store(call, Relaxed);
+    guard.call.store(call, Release);
 }
 
 /// Disarms `guard` after a call. Returns whether the deadline hook stopped the call.
 #[inline]
 pub fn disarm(guard: &Guard) -> bool {
-    let mut s = guard.lock();
-    s.armed = false;
-    if s.fire {
-        s.unhook();
-    }
-    std::mem::take(&mut s.hit)
+    let call = guard.call.load(Relaxed);
+    guard.call.store(0, Relaxed);
+    guard.hooked.load(Relaxed) && unhook(guard, call)
 }
 
-/// Stops the count of an armed guard from `now` on, while its script waits for a call into
-/// another one. Whether the guard was armed, and [`resume`] is due.
-pub fn suspend(guard: &Guard, now: Instant) -> bool {
-    let mut s = guard.lock();
-    if s.unhook() {
-        // Its time is over: it is stopped as soon as it is counted again.
-        s.armed = true;
-        s.deadline = Some(now);
-    }
-    if s.armed {
-        s.waits = Some(now);
-    }
-    s.armed
+/// Takes the hook away. Returns whether it stopped `call`.
+#[cold]
+fn unhook(guard: &Guard, call: u64) -> bool {
+    let mut seen = guard.seen();
+    let hit = seen.hit && seen.fired == call & !WAITS;
+    seen.unhook(guard);
+    seen.hit = false;
+    hit
 }
 
-/// Counts again for `lua`, without the time since [`suspend`].
-pub fn resume(guard: &Guard, lua: *mut lua_State, now: Instant) {
-    let mut s = guard.lock();
-    s.lua = lua as usize;
-    let Some(since) = s.waits.take() else { return };
-    let waited = now.saturating_duration_since(since);
-    s.deadline = s.deadline.map(|d| d + waited);
-    s.began = s.began.map(|b| b + waited);
+/// Stops the count of an armed guard while its script waits for a call into another one.
+/// Whether the guard was armed, and [`resume`] is due. A call whose time is over is stopped
+/// as soon as it goes on.
+#[inline]
+pub fn suspend(guard: &Guard) -> bool {
+    let call = guard.call.load(Relaxed);
+    if call == 0 || call & WAITS != 0 {
+        return false;
+    }
+    guard.call.store(call | WAITS, Relaxed);
+    true
 }
 
-/// Sets the deadline hook on every guard whose armed deadline has passed.
+/// Counts again, without the nanoseconds `waited` since [`suspend`].
+#[inline]
+pub fn resume(guard: &Guard, waited: u64) {
+    let waits = guard.waited.load(Relaxed);
+    guard.waited.store(waits.wrapping_add(waited), Relaxed);
+    let call = guard.call.load(Relaxed);
+    guard.call.store(call & !WAITS, Release);
+}
+
+/// Sets the deadline hook on a guard whose armed deadline has passed.
 fn fire_due(guard: &Guard, now: Instant) {
-    let mut s = guard.lock();
-    if !s.armed || s.waits.is_some() {
+    let call = guard.call.load(Acquire);
+    if call == 0 || call & WAITS != 0 {
         return;
     }
-    if s.began.is_none() {
-        s.began = s.clock.and_then(cpu_time);
-    }
-    let allowed = s.allowed;
-    if *s.deadline.get_or_insert(now + allowed) > now {
-        return;
-    }
-    s.armed = false;
-    if s.lua != 0 {
-        s.fire = true;
-        // SAFETY: see `unhook`; the state is open while `lua` is set.
-        unsafe {
-            lua_sethook(
-                s.lua as *mut lua_State,
-                Some(deadline_hook),
-                LUA_MASKCOUNT,
-                1,
-            )
+    let mut seen = guard.seen();
+    if seen.call != call {
+        seen.call = call;
+        seen.deadline = Some(now + guard.allowed());
+        seen.waited = guard.waited.load(Relaxed);
+        seen.began = match LAZY {
+            true => guard.clock().and_then(cpu_time),
+            false => guard
+                .clock()
+                .map(|_| guard.began.load(Relaxed).wrapping_add(seen.waited))
+                .map(Duration::from_nanos),
         };
     }
+    // The wait is read after the number of the call, so it is whole. One that has ended since
+    // makes this too early for the hook, never too late.
+    let due = seen
+        .deadline
+        .is_some_and(|deadline| deadline + seen.waits(guard) <= now);
+    if !due || seen.lua == 0 || seen.fired == call {
+        return;
+    }
+    (seen.fired, seen.hit) = (call, false);
+    guard.hooked.store(true, Relaxed);
+    // SAFETY: the state is open while `lua` is set, and `close` waits for this lock.
+    unsafe {
+        lua_sethook(
+            seen.lua as *mut lua_State,
+            Some(deadline_hook),
+            LUA_MASKCOUNT,
+            1,
+        )
+    };
 }
 
 fn run(w: &'static Watch) {
@@ -278,29 +369,36 @@ fn run(w: &'static Watch) {
 unsafe extern "C-unwind" fn deadline_hook(l: *mut lua_State, _ar: *mut lua_Debug) {
     let fired = {
         let p = guard_ptr(l);
-        if p.is_null() {
-            false
-        } else {
-            // SAFETY: the registry entry is the `Guard` of the script that owns `l`,
-            // and the script outlives its state.
-            let guard = &*p;
-            let mut s = guard.lock();
-            let rest = if s.hit { None } else { s.rest() };
-            if let (true, Some(rest)) = (s.fire, rest) {
-                s.deadline = Some(Instant::now() + rest);
-                s.armed = true;
-                s.fire = false;
-                lua_sethook(l, None, 0, 0);
-            }
-            s.hit |= s.fire;
-            s.fire
-        }
+        // SAFETY: the registry entry is the `Guard` of the script that owns `l`, and the
+        // script outlives its state.
+        !p.is_null() && over(&*p)
     };
     if fired {
         let msg = "cpu deadline exceeded";
         lua_pushlstring(l, msg.as_ptr() as *const c_char, msg.len());
         lua_error(l);
     }
+}
+
+/// Whether the time of the running call is over. Takes the hook away when it is not, and when
+/// the hook was set for another call.
+fn over(guard: &Guard) -> bool {
+    let mut seen = guard.seen();
+    if seen.fired != 0 && seen.fired == guard.call.load(Relaxed) {
+        match seen.rest(guard).filter(|_| !seen.hit) {
+            // Counted from here on, so what it has waited is in it.
+            Some(rest) => {
+                let waits = seen.waits(guard);
+                seen.deadline = (Instant::now() + rest).checked_sub(waits);
+            }
+            None => {
+                seen.hit = true;
+                return true;
+            }
+        }
+    }
+    seen.unhook(guard);
+    false
 }
 
 /// The `Guard` the script stored in the registry under `gs_guard`, or null.
@@ -347,7 +445,8 @@ mod tests {
             let text = script.as_ptr() as *const c_char;
             let loaded = luaL_loadbufferx(lua, text, script.len(), c"test".as_ptr(), c"t".as_ptr());
             assert_eq!(loaded, 0, "{script}");
-            arm(&guard, lua, DEADLINE);
+            guard.open(lua);
+            arm(&guard, DEADLINE);
             let status = lua_pcall(lua, 0, 0, 0);
             let hit = disarm(&guard);
             unregister(&guard);
@@ -404,59 +503,134 @@ mod tests {
     }
 
     /// Runs `body` with a state and its guard.
-    fn with_guard(body: impl FnOnce(&Guard, *mut lua_State)) {
+    fn with_guard(body: impl FnOnce(&Guard)) {
         let guard = Arc::new(Guard::new(Duration::from_millis(5)));
         register(&guard);
         // SAFETY: the state is made, used and closed here.
         unsafe {
             let lua = luaL_newstate();
-            body(&guard, lua);
+            guard.open(lua);
+            body(&guard);
             unregister(&guard);
             guard.close();
             lua_close(lua);
         }
     }
 
+    /// Whether the watchdog has set the hook of `guard`.
+    fn fired(guard: &Guard) -> bool {
+        let call = guard.call.load(Relaxed);
+        call != 0 && guard.seen().fired == call
+    }
+
     #[test]
     fn a_suspended_deadline_does_not_run_and_keeps_its_hit() {
-        with_guard(|guard, lua| {
-            assert!(!suspend(guard, Instant::now()), "not armed");
-            arm(guard, lua, DEADLINE);
+        with_guard(|guard| {
+            assert!(!suspend(guard), "not armed");
+            arm(guard, DEADLINE);
             // Long enough that the watchdog has seen the call.
             std::thread::sleep(DEADLINE / 2);
-            assert!(suspend(guard, Instant::now()));
+            assert!(suspend(guard));
+            let began = Instant::now();
             std::thread::sleep(2 * DEADLINE);
-            resume(guard, lua, Instant::now());
-            assert!(!guard.lock().fire, "the wait did not count");
+            resume(guard, began.elapsed().as_nanos() as u64);
+            assert!(!fired(guard), "the wait did not count");
             assert!(!disarm(guard));
             // A call whose time was over is stopped after the wait too.
-            arm(guard, lua, Duration::ZERO);
+            arm(guard, Duration::ZERO);
             std::thread::sleep(DEADLINE);
-            assert!(guard.lock().fire);
-            assert!(suspend(guard, Instant::now()));
-            assert!(!guard.lock().fire);
-            resume(guard, lua, Instant::now());
+            assert!(fired(guard));
+            assert!(suspend(guard));
+            assert!(!fired(guard));
+            resume(guard, 0);
             std::thread::sleep(DEADLINE);
-            assert!(guard.lock().fire);
-            guard.lock().hit = true;
-            assert!(suspend(guard, Instant::now()));
-            resume(guard, lua, Instant::now());
+            assert!(fired(guard));
+            guard.seen().hit = true;
+            assert!(suspend(guard));
+            resume(guard, 0);
             assert!(disarm(guard), "a call that had hit stays hit");
         });
     }
 
     #[test]
     fn many_short_waits_do_not_hide_a_call() {
-        with_guard(|guard, lua| {
-            arm(guard, lua, DEADLINE);
+        with_guard(|guard| {
+            arm(guard, DEADLINE);
             let began = Instant::now();
-            while !guard.lock().fire {
+            while !fired(guard) {
                 assert!(began.elapsed() < 20 * DEADLINE, "the call is never stopped");
-                assert!(suspend(guard, Instant::now()));
-                resume(guard, lua, Instant::now());
+                let wait = Instant::now();
+                assert!(suspend(guard));
+                resume(guard, wait.elapsed().as_nanos() as u64);
                 std::hint::black_box((0..2000).fold(0u64, |a, i| std::hint::black_box(a ^ i)));
             }
             disarm(guard);
+        });
+    }
+
+    /// Runs `script` in `lua`, whose guard is armed or not. Its status.
+    fn go(lua: *mut lua_State, script: &str) -> c_int {
+        // SAFETY: the state is open.
+        unsafe {
+            let text = script.as_ptr() as *const c_char;
+            let loaded = luaL_loadbufferx(lua, text, script.len(), c"test".as_ptr(), c"t".as_ptr());
+            assert_eq!(loaded, 0, "{script}");
+            let status = lua_pcall(lua, 0, 0, 0);
+            lua_settop(lua, 0);
+            status
+        }
+    }
+
+    #[test]
+    fn a_hook_that_comes_late_does_not_stop_the_next_call() {
+        const COUNT: &str = "for i = 1, 1e4 do end";
+        with_guard(|guard| {
+            let lua = guard.seen().lua as *mut lua_State;
+            // SAFETY: the state is open.
+            unsafe {
+                lua_pushlightuserdata(lua, guard as *const Guard as *mut c_void);
+                lua_setfield(lua, LUA_REGISTRYINDEX, c"gs_guard".as_ptr());
+            }
+            for armed in [true, false] {
+                arm(guard, Duration::ZERO);
+                std::thread::sleep(DEADLINE);
+                assert!(fired(guard));
+                // The call ends, but the watchdog sets its hook just after that.
+                guard.call.store(0, Relaxed);
+                if armed {
+                    arm(guard, 100 * DEADLINE);
+                }
+                assert_eq!(go(lua, COUNT), 0, "{armed}");
+                assert!(!guard.hooked.load(Relaxed), "the hook is gone");
+                assert!(!disarm(guard));
+            }
+            // And the calls after it are watched as before.
+            arm(guard, DEADLINE);
+            assert_eq!(go(lua, "while true do end"), LUA_ERRRUN);
+            assert!(disarm(guard));
+            assert!(!disarm(guard), "a hit is told once");
+        });
+    }
+
+    #[test]
+    fn a_wait_does_not_count_in_a_call_that_was_seen_before() {
+        with_guard(|guard| {
+            let lua = guard.seen().lua as *mut lua_State;
+            // SAFETY: the state is open.
+            unsafe {
+                lua_pushlightuserdata(lua, guard as *const Guard as *mut c_void);
+                lua_setfield(lua, LUA_REGISTRYINDEX, c"gs_guard".as_ptr());
+            }
+            arm(guard, 2 * DEADLINE);
+            std::thread::sleep(DEADLINE / 2);
+            assert!(suspend(guard));
+            // Busy, so that the clock of the thread counts it.
+            let began = Instant::now();
+            while began.elapsed() < 4 * DEADLINE {}
+            resume(guard, began.elapsed().as_nanos() as u64);
+            assert_eq!(go(lua, "for i = 1, 1e5 do end"), 0);
+            assert_eq!(go(lua, "while true do end"), LUA_ERRRUN);
+            assert!(disarm(guard));
         });
     }
 }

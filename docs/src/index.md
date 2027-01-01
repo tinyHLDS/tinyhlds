@@ -64,36 +64,36 @@ The same work in a Pawn plugin and in a Lua script, in nanoseconds (billionths o
 <figcaption><strong>Send a message</strong> To all players. Less is better.</figcaption>
 <table style="--max:525"><tbody>
 <tr style="--v:525"><th scope="row">AMX Mod X 1.10</th><td>525 ns</td></tr>
-<tr class="ours" style="--v:216"><th scope="row">tinyhlds</th><td>216 ns</td></tr>
+<tr class="ours" style="--v:214"><th scope="row">tinyhlds</th><td>214 ns</td></tr>
 </tbody></table>
 </figure>
 <figure>
 <figcaption><strong>Find objects near a point</strong> As for an explosion. Less is better.</figcaption>
-<table style="--max:1528"><tbody>
-<tr style="--v:1528"><th scope="row">AMX Mod X 1.10</th><td>1528 ns</td></tr>
-<tr class="ours" style="--v:814.7"><th scope="row">tinyhlds</th><td>815 ns</td></tr>
+<table style="--max:1334"><tbody>
+<tr style="--v:1334"><th scope="row">AMX Mod X 1.10</th><td>1334 ns</td></tr>
+<tr class="ours" style="--v:726"><th scope="row">tinyhlds</th><td>726 ns</td></tr>
 </tbody></table>
 </figure>
 <figure>
 <figcaption><strong>Read a player's money</strong> Less is better.</figcaption>
 <table style="--max:24"><tbody>
 <tr style="--v:24"><th scope="row">AMX Mod X 1.10</th><td>24 ns</td></tr>
-<tr class="ours" style="--v:11.9"><th scope="row">tinyhlds</th><td>12 ns</td></tr>
+<tr class="ours" style="--v:14"><th scope="row">tinyhlds</th><td>14 ns</td></tr>
 </tbody></table>
 </figure>
 <figure>
 <figcaption><strong>Store and read a value by name</strong> As for the points of a player. Less is better.</figcaption>
-<table style="--max:112"><tbody>
-<tr style="--v:112"><th scope="row">AMX Mod X 1.10</th><td>112 ns</td></tr>
-<tr class="ours" style="--v:2.7"><th scope="row">tinyhlds</th><td>2.7 ns</td></tr>
+<table style="--max:101"><tbody>
+<tr style="--v:101"><th scope="row">AMX Mod X 1.10</th><td>101 ns</td></tr>
+<tr class="ours" style="--v:3.3"><th scope="row">tinyhlds</th><td>3.3 ns</td></tr>
 </tbody></table>
 </figure>
 </div>
 
-Of 46 kinds of work, 39 are faster in tinyhlds, most of them two times or more, and 3 take the
-same time. Lists of players, and calls and events between plugins, are slower. So is the call
-of a plugin itself (174 against 66 nanoseconds), because tinyhlds times every plugin and stops
-one that takes too long.
+Of 46 kinds of work, 40 are faster in tinyhlds, most of them two times or more, and 3 take the
+same time. Slower are a call to another plugin (82 against 64 nanoseconds), splitting text and
+writing a player's money. The call is slower because tinyhlds times every plugin and stops one
+that takes too long.
 
 [How all of this was measured](contributing/speed.md#compared-with-other-servers), with every
 number.

@@ -57,6 +57,7 @@ pub const LUA_GCSTOP: c_int = 0;
 pub const LUA_GCCOLLECT: c_int = 2;
 pub const LUA_GCCOUNT: c_int = 3;
 pub const LUA_GCSTEP: c_int = 5;
+pub const LUA_GCSETPAUSE: c_int = 6;
 
 pub const LUA_ERRRUN: c_int = 2;
 pub const LUA_ERRSYNTAX: c_int = 3;
@@ -92,6 +93,7 @@ unsafe extern "C-unwind" {
     pub fn lua_next(l: *mut lua_State, idx: c_int) -> c_int;
     pub fn lua_rawset(l: *mut lua_State, idx: c_int);
     pub fn lua_replace(l: *mut lua_State, idx: c_int);
+    pub fn lua_insert(l: *mut lua_State, idx: c_int);
     pub fn lua_pushnumber(l: *mut lua_State, n: c_double);
     pub fn lua_pushlstring(l: *mut lua_State, s: *const c_char, len: usize);
     pub fn lua_pushboolean(l: *mut lua_State, b: c_int);
@@ -132,6 +134,9 @@ unsafe extern "C-unwind" {
     pub fn luaopen_ffi(l: *mut lua_State) -> lua_Ret;
 
     pub fn luaJIT_setmode(l: *mut lua_State, idx: c_int, mode: c_int) -> c_int;
+    /// 0 when the call of the running C function is a statement, so that nobody takes its
+    /// results (wanted.c).
+    pub fn tinyhlds_results_wanted(l: *mut lua_State) -> c_int;
 }
 
 // The C macros, as functions.

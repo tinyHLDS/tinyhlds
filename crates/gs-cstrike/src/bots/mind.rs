@@ -258,6 +258,7 @@ impl Runtime {
                 return Err("out of memory".to_string());
             }
             let guard = Arc::new(Guard::new(WATCHDOG_TICK));
+            guard.open(lua);
             watchdog::register(&guard);
             let mut runtime = Runtime {
                 lua,
@@ -349,7 +350,7 @@ impl Runtime {
     /// Calls the function below its `arguments` on the stack, which has `traceback` below it.
     unsafe fn run(&mut self, arguments: c_int) -> Result<(), String> {
         let handler = lua_gettop(self.lua) - arguments - 1;
-        watchdog::arm(&self.guard, self.lua, DEADLINE);
+        watchdog::arm(&self.guard, DEADLINE);
         let status = lua_pcall(self.lua, arguments, 0, handler);
         watchdog::disarm(&self.guard);
         if status == 0 {

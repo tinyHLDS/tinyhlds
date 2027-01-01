@@ -547,6 +547,7 @@ impl<G: 'static> PluginHost<G> {
             move |g: &mut G,
                   eng: &mut dyn EngineApi,
                   a: &mut gs_hooks::game_dll::client_command::Args<'_>| {
+                gs_hooks::ended::forget();
                 let Some((name, text)) = split_command(a.cmd) else {
                     return Status::Ignored;
                 };

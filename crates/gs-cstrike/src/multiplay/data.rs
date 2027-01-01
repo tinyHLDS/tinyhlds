@@ -273,6 +273,9 @@ fn restore(game: &Game, eng: &mut dyn EngineApi, ent: u16, field: i32) {
         (Some(value), Some(&now)) if real.live && real.identity == slot.identity => *value = now,
         _ => *slot = real,
     }
+    if id < WEAPON_BASE {
+        data.seat(e);
+    }
 }
 
 fn write(

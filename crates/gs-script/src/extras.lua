@@ -161,35 +161,35 @@ hl.http = {
 
 -- Plugins together.
 
-function hl.provide(name, functions) core.provide(name, functions) end
+-- What the functions of serve.lua need; nothing without compiled code.
+local count, arg, answer, held = core.count, core.arg, core.answer, core.held
+local caller_of = core.caller_of or function(go) return go end
+local firer_of = core.firer_of or caller_of
+
+function hl.provide(name, functions)
+  core.provide(name, functions, count, arg, answer, held)
+end
 
 function hl.use(name, opts)
   local there, why = core.use(name, opts and opts.optional)
   if not there then return nil, why end
   return setmetatable({}, {
     __index = function(proxy, fn)
-      local call = function(...) return core.call(name, fn, ...) end
+      local call = caller_of(core.func(name, fn))
       rawset(proxy, fn, call)
       return call
     end,
   })
 end
 
-local Event = {}
-Event.__index = Event
-
 function hl.event(name, opts)
   need(type(name) == "string", "event needs a name")
-  return setmetatable({ name = name, stop = opts and opts.stop and true or false }, Event)
-end
-
-function Event:fire(...)
-  local answers, stopped = core.fire(self.name, self.stop, ...)
-  return answers or {}, stopped
+  local stop = opts and opts.stop and true or false
+  return { name = name, stop = stop, fire = firer_of(core.caster(name, stop)) }
 end
 
 function hl.on_event(name, handler, opts)
-  core.hear(name, opts and opts.priority or 0, handler)
+  core.hear(name, opts and opts.priority or 0, handler, count, arg, answer, held)
 end
 
 hl.shared = setmetatable({}, {

@@ -127,8 +127,7 @@ impl Runtime {
             }
             others.len() as c_int + 1
         };
-        self.hook::<()>(eng, rf, push, None, LUA_MULTRET, "on_object")
-            .0
+        self.hook::<()>(eng, rf, push, others.len() + 1, None, "on_object")
     }
 }
 

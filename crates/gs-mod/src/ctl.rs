@@ -2,7 +2,6 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 /// Calls and time of one hook name for one plugin.
 #[derive(Default)]
@@ -40,18 +39,17 @@ impl Ctl {
         self.paused.store(on, Relaxed);
     }
 
-    /// Adds one handler call of hook `stat` that took `d`.
+    /// Adds one handler call of hook `stat` that took `ns` nanoseconds.
     #[inline]
-    pub(crate) fn charge(&self, stat: &HookStat, d: Duration) {
-        self.charge_time(d);
-        add(&stat.ns, d.as_nanos() as u64);
+    pub(crate) fn charge(&self, stat: &HookStat, ns: u64) {
+        self.charge_time(ns);
+        add(&stat.ns, ns);
         add(&stat.calls, 1);
     }
 
     /// Adds time spent in a plugin callback that is not a hook (map start, job completion).
     #[inline]
-    pub(crate) fn charge_time(&self, d: Duration) {
-        let ns = d.as_nanos() as u64;
+    pub(crate) fn charge_time(&self, ns: u64) {
         add(&self.frame_ns, ns);
         add(&self.total_ns, ns);
     }

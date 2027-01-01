@@ -2,8 +2,11 @@
 
 `hl.players(filter)` lists the players (`alive`, `team`, `bot`, `name`, a `part`
 of a name and more), and `hl.player_info(player)` tells the name, SteamID, address,
-ping and state of one. A menu has as many entries as it needs and splits into
-pages. Only the page that is shown is built: the `text` of an item may be a
+ping and state of one. Code that lists players very often can keep one list and
+give it as the second argument: `hl.players({ alive = true }, list)` writes it
+over and makes no new one.
+
+A menu has as many entries as it needs and splits into pages. Only the page that is shown is built: the `text` of an item may be a
 `function(player, item)`, asked when its page comes up. `hl.player_menu` lists players, and a choice never reaches someone who took
 the listed player's place. `hl.every` runs named timers, `hl.hud` shows a HUD
 text in a named slot, so that two plugins do not overwrite each other, and

@@ -96,27 +96,42 @@ end
 
 local quick_players = core.players
 
-function hl.players(filter, ...)
+-- Takes what comes after the first `count` values away from `list`.
+function core.cut(list, count)
+  local i = count + 1
+  while list[i] ~= nil do
+    list[i] = nil
+    i = i + 1
+  end
+end
+
+function hl.players(filter, into, ...)
+  if into ~= nil and type(into) ~= "table" then
+    error("hl.players: the second argument is a list to write to", 2)
+  end
   if quick_players then
     local list
     if filter == nil then
-      list = quick_players()
+      list = quick_players(nil, nil, nil, into)
     elseif is_simple(filter) then
-      list = quick_players(filter.alive, filter.team and TEAM_NUMBERS[filter.team], filter.connecting)
+      list = quick_players(filter.alive, filter.team and TEAM_NUMBERS[filter.team],
+        filter.connecting, into)
     end
     if list then return list end
   end
   filter = filter or {}
   local part = filter.part and filter.part:lower()
-  local list = {}
+  local list, count = into or {}, 0
   for p = 1, hl.max_clients() do
     if userid_of(p) then
       local playing = pcall(hl.get, p, "money")
       if (playing or filter.connecting) and fits(p, filter, playing, part) then
-        list[#list + 1] = p
+        count = count + 1
+        list[count] = p
       end
     end
   end
+  if into then core.cut(into, count) end
   return list
 end
 
