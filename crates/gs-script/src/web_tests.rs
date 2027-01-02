@@ -1,7 +1,7 @@
 use super::*;
 
 const OPEN: &str = "0123456789abcdef0123456789abcdef";
-const LOCAL: (Ipv4Addr, u16) = (Ipv4Addr::LOCALHOST, 0);
+const LOCAL: (std::net::Ipv4Addr, u16) = (std::net::Ipv4Addr::LOCALHOST, 0);
 
 fn head(text: &str) -> Result<Head, u16> {
     Head::read(text.as_bytes())
@@ -123,7 +123,7 @@ fn page(html: &str, scripts: bool) -> Page {
 /// A server with one page, and where it listens.
 fn server(page: Page) -> (Web, SocketAddr) {
     let web = Web::default();
-    lock(&web.pages).add(OPEN.to_string(), page);
+    lock(&web.pages).open.insert(OPEN.to_string(), page);
     let settings = Settings {
         listen: LOCAL.into(),
         url: None,
@@ -182,27 +182,66 @@ fn a_form_waits_for_the_plugin() {
         "POST /{OPEN} HTTP/1.1\r\nContent-Type: application/x-www-form-urlencoded\r\n\
          Content-Length: 9\r\n\r\nclass=med"
     );
-    let pages = Arc::clone(&web.pages);
-    let plugin = std::thread::spawn(move || loop {
-        if let Some(post) = lock(&pages).posts.pop_front() {
-            assert_eq!(post.form, [("class".to_string(), "med".to_string())]);
-            post.done.send(()).expect("who waits");
-            return;
+    let send = || {
+        let post = post.clone();
+        std::thread::spawn(move || ask(at, post.as_bytes()))
+    };
+    let take = || loop {
+        if let Some(post) = lock(&web.pages).posts.pop_front() {
+            return post;
         }
         std::thread::sleep(Duration::from_millis(5));
-    });
-    let got = ask(at, post.as_bytes());
-    plugin.join().expect("the plugin");
-    assert!(got.starts_with("HTTP/1.1 303 "), "{got}");
-    assert!(got.contains(&format!("\r\nLocation: {OPEN}\r\n")), "{got}");
-    // Nobody takes this one.
+    };
+    for (ok, status) in [(true, "303"), (false, "500")] {
+        let browser = send();
+        let taken = take();
+        assert_eq!(taken.form, [("class".to_string(), "med".to_string())]);
+        taken.done.send(ok).expect("who waits");
+        let got = browser.join().expect("a browser");
+        assert!(got.starts_with(&format!("HTTP/1.1 {status} ")), "{got}");
+        let again = got.contains(&format!("\r\nLocation: {OPEN}\r\n"));
+        assert_eq!(again, ok, "{got}");
+    }
+    // One is taken and never ends: it may have done its work. The others are not taken, and
+    // one page has only so many of them.
+    let browser = send();
+    let taken = take();
     let start = Instant::now();
-    assert!(ask(at, post.as_bytes()).starts_with("HTTP/1.1 503 "));
-    assert!(start.elapsed() >= ANSWER_LIMIT);
+    let others: Vec<_> = (0..=MAX_WAITING).map(|_| send()).collect();
+    let mut got: Vec<_> = (others.into_iter())
+        .map(|b| b.join().expect("a browser")[9..12].to_string())
+        .collect();
+    got.sort();
+    assert_eq!(got, ["429", "503", "503", "503", "503"]);
+    assert!(start.elapsed() >= ANSWER_LIMIT - Duration::from_millis(100));
+    assert!(lock(&web.pages).posts.is_empty());
+    let got = browser.join().expect("a browser");
+    assert!(got.starts_with("HTTP/1.1 303 "), "{got}");
+    drop(taken);
 }
 
 #[test]
-fn slow_and_many_connections_are_held_off() {
+fn a_slow_connection_ends() {
+    let (_web, at) = server(page("x", false));
+    let mut stream = TcpStream::connect(at).expect("a connection");
+    (stream.set_read_timeout(Some(Duration::from_millis(200)))).expect("a timeout");
+    let start = Instant::now();
+    // It drips, and is never silent for long.
+    loop {
+        let _ = stream.write_all(b"G");
+        let waits = [std::io::ErrorKind::WouldBlock, std::io::ErrorKind::TimedOut];
+        match stream.read(&mut [0]) {
+            Err(e) if waits.contains(&e.kind()) => {}
+            Ok(1) => panic!("it is answered"),
+            _ => break,
+        }
+        assert!(start.elapsed() < READ_LIMIT * 2, "it stays");
+    }
+    assert!(start.elapsed() >= READ_LIMIT / 2);
+}
+
+#[test]
+fn many_connections_are_held_off() {
     let (_web, at) = server(page("x", false));
     let idle: Vec<_> = (0..MAX_CONNECTIONS)
         .map(|_| TcpStream::connect(at).expect("a connection"))
@@ -210,50 +249,78 @@ fn slow_and_many_connections_are_held_off() {
     std::thread::sleep(Duration::from_millis(300));
     let get = format!("GET /{OPEN} HTTP/1.1\r\n\r\n");
     assert_eq!(ask(at, get.as_bytes()), "", "one too many is answered");
-    // Each ends by itself, however it drips.
-    let start = Instant::now();
-    for stream in &idle {
-        let _ = (&*stream).write_all(b"G");
-    }
-    std::thread::sleep(READ_LIMIT);
-    for mut stream in idle {
-        let left = Duration::from_secs(8).saturating_sub(start.elapsed());
-        stream
-            .set_read_timeout(Some(left.max(Duration::from_millis(1))))
-            .expect("a timeout");
-        let mut byte = [0];
-        assert!(!matches!(stream.read(&mut byte), Ok(1)));
-    }
+    drop(idle);
+    std::thread::sleep(Duration::from_millis(300));
     assert!(ask(at, get.as_bytes()).starts_with("HTTP/1.1 200 "));
 }
 
 #[test]
 fn one_address_gets_a_part_of_the_places() {
-    let all = Arc::default();
-    let other: IpAddr = Ipv4Addr::new(192, 0, 2, 1).into();
-    let mut held: Vec<_> = (0..MAX_OF_ONE).map(|_| Place::take(&all, other)).collect();
-    assert!(held.iter().all(Option::is_some));
-    // The same address, written the other way.
-    let mapped = Ipv4Addr::new(192, 0, 2, 1).to_ipv6_mapped().into();
-    assert!(Place::take(&all, mapped).is_none());
-    assert!(Place::take(&all, Ipv4Addr::new(192, 0, 2, 2).into()).is_some());
-    held.pop();
-    assert!(Place::take(&all, other).is_some());
+    let ip = |text: &str| text.parse::<IpAddr>().expect("an address");
+    let now = Instant::now();
+    for (one, same, other) in [
+        ("192.0.2.1", "::ffff:192.0.2.1", "192.0.2.2"),
+        ("2001:db8:0:1::1", "2001:db8:0:ff::2", "2001:db8:0:100::1"),
+    ] {
+        let mut gate = Gate::new(now);
+        let mut held: Vec<_> = (0..MAX_OF_ONE).map(|_| gate.enter(ip(one), now)).collect();
+        assert!(held.iter().all(Option::is_some));
+        assert!(gate.enter(ip(same), now).is_none());
+        assert!(gate.enter(ip(other), now).is_some());
+        held.pop();
+        assert!(gate.enter(ip(same), now).is_some());
+    }
+    // Quick ones count too, and only against whom they come from.
+    let mut gate = Gate::new(now);
+    let mut came = |from: &str, at| {
+        (0..1000)
+            .filter(|_| gate.enter(ip(from), at).is_some())
+            .count()
+    };
+    assert_eq!(came("192.0.2.1", now), MAX_A_SECOND as usize);
+    assert_eq!(came("192.0.2.2", now), MAX_A_SECOND as usize);
+    assert_eq!(came("::1", now), 1000);
+    assert_eq!(came("192.0.2.1", now + Duration::from_secs(1)), 30);
 }
 
 #[test]
-fn the_bytes_of_pages_are_counted() {
+fn a_page_needs_room() {
     let mut pages = Pages::default();
-    assert!(pages.fits(1, MAX_PAGE).is_ok() && pages.fits(1, MAX_PAGE + 1).is_err());
-    for i in 0..MAX_PAGES {
-        let html = "x".repeat(10);
-        pages.add(i.to_string(), page(&html, false));
-    }
-    assert!(pages.fits(1, 1).is_err() && pages.fits(2, 1).is_ok());
-    pages.remove_where(|p| p.serial == 1);
-    assert_eq!((pages.bytes, pages.open.len()), (0, 0));
-    pages.bytes = MAX_BYTES;
-    assert!(pages.fits(2, 1).is_err());
+    let (big, one) = ([b'x'; MAX_PAGE], &b"x"[..]);
+    assert!(pages.fits((1, 1, 1), &big).is_ok());
+    assert!(pages.fits((1, 1, 1), &[b'x'; MAX_PAGE + 1]).is_err());
+    let mut add = |serial, player, html: &[u8]| {
+        let mut page = page("", false);
+        (page.serial, page.player, page.html) = (serial, player, html.into());
+        pages.open.insert(format!("{serial} {player}"), page);
+    };
+    (1..=MAX_PAGES as u16).for_each(|player| add(1, player, one));
+    let most = (MAX_OWN_BYTES / MAX_PAGE) as u16;
+    (1..=most).for_each(|player| add(2, player, &big));
+    // In place of a page of its own there is room.
+    assert!(pages.fits((1, 1, 999), one).is_err() && pages.fits((1, 1, 1), one).is_ok());
+    assert!(pages.fits((2, 1, 999), one).is_err() && pages.fits((2, 1, 1), &big).is_ok());
+    assert!(pages.fits((3, 1, 1), &big).is_ok());
+}
+
+#[test]
+fn a_change_of_the_settings_moves_the_server_or_ends_it() {
+    let (web, at) = server(page("x", false));
+    let doc = |text: &str| Some(crate::cfg::parse(text).expect("toml"));
+    let get = format!("GET /{OPEN} HTTP/1.1\r\n\r\n");
+    let free = TcpListener::bind(LOCAL).and_then(|l| l.local_addr());
+    let free = free.expect("a free port");
+    web.changed(doc(&format!("listen = \"{free}\"")))
+        .expect("moved");
+    assert!(TcpStream::connect(at).is_err(), "it still listens");
+    assert!(ask(free, get.as_bytes()).starts_with("HTTP/1.1 200 "));
+    web.changed(None).expect("stopped");
+    assert!(TcpStream::connect(free).is_err(), "it still listens");
+    assert!(lock(&web.pages).open.is_empty());
+    // Nothing starts before a page is shown.
+    web.changed(doc(&format!("listen = \"{free}\"")))
+        .expect("nothing to do");
+    assert!(TcpStream::connect(free).is_err());
 }
 
 #[test]

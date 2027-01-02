@@ -23,7 +23,7 @@ end
 function web.is_on() return core.is_on() end
 
 local pages, count = {}, 0
--- The open pages: page number, then player, then the user id of who has it.
+-- The open pages: page number, then player, then who has it and until when.
 local open = {}
 local clock
 
@@ -40,29 +40,36 @@ local function text_of(page, p)
   return html
 end
 
-local function heard(page, p, form)
-  local html = page.on_submit and page.on_submit(p, form, page)
-  local id = page.id
-  if not (open[id] and open[id][p]) then return end
-  if type(html) ~= "string" then html = text_of(page, p) end
-  core.update(id, p, html)
+local function log_error(e) hl.log("error: " .. tostring(e)) end
+
+-- What `on_submit` did is done, so a page that cannot be made again keeps what it shows.
+local function redraw(page, p, html)
+  core.update(page.id, p, type(html) == "string" and html or text_of(page, p))
 end
 
 local function tick()
+  local now = hl.time()
   for id, people in pairs(open) do
-    for p, user in pairs(people) do
-      if userid(p) ~= user then forget(id, p) end
+    for p, who in pairs(people) do
+      if userid(p) ~= who.user or now > who.ends then forget(id, p) end
     end
   end
-  for _ = 1, 8 do
-    local id, p, user, form = core.next()
-    if not id then break end
-    if open[id] and open[id][p] == user then
-      local ok, e = pcall(heard, pages[id], p, form)
-      if ok then core.done() else hl.log("error: " .. tostring(e)) end
+  -- One at a time: each has the whole time that a plugin may take.
+  local id, p, user, form = core.next()
+  local who = id and open[id] and open[id][p]
+  if who and who.user == user then
+    local page = pages[id]
+    local ok, html = true, nil
+    if page.on_submit then ok, html = pcall(page.on_submit, p, form, page) end
+    if not ok then
+      log_error(html)
+    elseif open[id] and open[id][p] == who and userid(p) == user then
+      local drawn, e = pcall(redraw, page, p, html)
+      if not drawn then log_error(e) end
     end
+    core.done(ok)
   end
-  if not next(open) then
+  if not next(open) and clock then
     hl.cancel_timer(clock)
     clock = nil
   end
@@ -104,7 +111,7 @@ function Page:link(player)
     self.scripts)
   if not link then return nil, why end
   open[id] = open[id] or {}
-  open[id][player] = user
+  open[id][player] = { user = user, ends = hl.time() + self.minutes * 60 }
   clock = clock or hl.timer(0.05, tick, true)
   return link
 end
@@ -128,12 +135,12 @@ function Page:update(player, html)
 end
 
 function Page:is_open(player)
-  local people = open[self.id]
-  return people ~= nil and people[player] ~= nil and people[player] == userid(player)
+  local who = open[self.id] and open[self.id][player]
+  return who ~= nil and who.user == userid(player) and core.is_open(self.id, player)
 end
 
 function Page:close(player)
-  if self:is_open(player) then forget(self.id, player) end
+  if open[self.id] and open[self.id][player] then forget(self.id, player) end
 end
 
 -- The plugin or its map ends, and the clock with it.

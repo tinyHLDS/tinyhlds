@@ -64,10 +64,10 @@ end)
 
 `to` says who sees a mark: a player, a list, a team or a function.
 
-<!-- example: medicmark | send: say /medic | expect: a medic is called -->
+<!-- example: medicmark | send: say "/medic" | expect: a medic is called -->
 ```lua
 hl.on_client_command(function(player, line)
-  if line ~= "say /medic" then return end
+  if line ~= 'say "/medic"' then return end
   local team = hl.get(player, "player_team")
   local mark = hl.ui.marker {
     at = player,
@@ -77,7 +77,7 @@ hl.on_client_command(function(player, line)
   }
   hl.timer(5, function() mark:remove() end)
   hl.log("a medic is called")
-  return true
+  return hl.BLOCK, true
 end)
 ```
 
@@ -92,7 +92,7 @@ preview of a building that only its builder sees.
 The player looks at models, and the mouse moves a cursor. The first mouse button
 chooses, the second leaves.
 
-<!-- example: classes | send: say /class | expect: a screen is open -->
+<!-- example: classes | send: say "/class" | expect: a screen is open -->
 ```lua
 local classes = hl.ui.screen {
   title = "Choose a class",
@@ -106,9 +106,9 @@ local classes = hl.ui.screen {
 }
 
 hl.on_client_command(function(player, line)
-  if line ~= "say /class" then return end
+  if line ~= 'say "/class"' then return end
   if classes:show(player) then hl.log("a screen is open") end
-  return true
+  return hl.BLOCK, true
 end)
 ```
 

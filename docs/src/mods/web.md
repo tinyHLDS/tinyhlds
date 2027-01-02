@@ -20,7 +20,9 @@ listen = "127.0.0.1:8080"
 url = "https://play.example.org/panels"
 ```
 
-`th reload configs` reads the file again.
+The proxy runs on the same machine, and limits the connections of each address.
+
+`th reload configs` reads the file again. Without `listen` the pages close.
 
 ## A shop
 
@@ -47,12 +49,12 @@ local page = hl.web.page {
 }
 
 hl.on_client_disconnect(function(player) points[player] = nil end)
-hl.on_client_command(function(player, line)
-  if line ~= "say /shop" then return end
-  local shown, why = page:show(player)
-  if not shown then hl.log(why) end
-  return true
-end)
+hl.command{ name = "shop", places = { "chat" }, help = "Opens the shop.",
+  run = function(player)
+    local shown, why = page:show(player)
+    if not shown then hl.reply(player, why) end
+    return true
+  end }
 
 local on, why = hl.web.is_on()
 if not on then hl.log("webshop: " .. why) end
@@ -74,5 +76,6 @@ Return a text from `on_submit` to show another page.
 - A page does not change by itself. `page:update(player)` sets what the next load
   shows; `<meta http-equiv="refresh" content="5">` in the page loads it every 5
   seconds. A page can be loaded 120 times a minute.
+- A mistake in `on_submit` is logged and the player reads that something went wrong.
 - The server cannot close the window, only the player can.
 - Have a plain `hl.menu` for servers where `hl.web.is_on()` is nil.

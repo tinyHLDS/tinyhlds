@@ -7,7 +7,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::ffi::{c_int, c_void, CStr};
 use std::io::{Read, Write};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Mutex};
@@ -24,16 +24,21 @@ use crate::vm::HostState;
 pub(crate) const CONFIG: &str = "configs/web.toml";
 
 const MAX_PAGE: usize = 128 * 1024;
-/// The open pages of one plugin, and the bytes of all.
+/// The open pages of one plugin and their bytes, and the bytes of all plugins.
 const MAX_PAGES: usize = 256;
+const MAX_OWN_BYTES: usize = 8 << 20;
 const MAX_BYTES: usize = 32 << 20;
-const MAX_CONNECTIONS: usize = 32;
-/// Of one address. The machine itself has no such limit: a proxy may run there.
+const MAX_CONNECTIONS: usize = 128;
+/// Of one address, at a time and in a second. The machine itself has no such limits: a proxy
+/// may run there.
 const MAX_OF_ONE: usize = 8;
-/// New connections in a second; more wait.
-const MAX_ACCEPTS: u32 = 200;
+const MAX_A_SECOND: u32 = 30;
+/// How often the server looks for new connections, and for its end.
+const LOOK: Duration = Duration::from_millis(10);
 /// How often one page is loaded or sent back in a minute.
 const MAX_LOADS: u32 = 120;
+/// What one page may have sent that the plugin has not taken yet.
+const MAX_WAITING: usize = 4;
 const MAX_HEAD: usize = 8 * 1024;
 const MAX_FORM: usize = 16 * 1024;
 const MAX_FIELDS: usize = 64;
@@ -55,49 +60,62 @@ struct Page {
     minute: Instant,
 }
 
+/// The plugin state, its number of the page, and the player.
+type Key = (u64, u32, u16);
+
+impl Page {
+    fn key(&self) -> Key {
+        (self.serial, self.id, self.player)
+    }
+}
+
 type Form = Vec<(String, String)>;
 
-/// What a player sent. Its thread waits for `done`.
+/// What a player sent. Its thread waits for `done`: whether the plugin took it without a
+/// mistake, and takes the post back when it waits no more.
 struct Post {
+    number: u64,
     token: String,
     form: Form,
-    until: Instant,
-    done: SyncSender<()>,
+    done: SyncSender<bool>,
 }
 
 #[derive(Default)]
 struct Pages {
     open: HashMap<String, Page>,
-    bytes: usize,
     posts: VecDeque<Post>,
+    /// How many posts there were.
+    numbers: u64,
 }
 
 impl Pages {
-    fn add(&mut self, token: String, page: Page) {
-        self.bytes += page.html.len();
-        self.open.insert(token, page);
-    }
-
     fn remove_where(&mut self, gone: impl Fn(&Page) -> bool) {
-        let bytes = &mut self.bytes;
-        self.open.retain(|_, page| {
-            let stays = !gone(page);
-            if !stays {
-                *bytes -= page.html.len();
-            }
-            stays
-        });
+        self.open.retain(|_, page| !gone(page));
+        let open = &self.open;
+        self.posts.retain(|post| open.contains_key(&post.token));
     }
 
-    fn fits(&self, serial: u64, more: usize) -> Result<(), String> {
-        if more > MAX_PAGE {
+    /// Whether `html` has room as the page `key`, in place of what that page holds now.
+    fn fits(&self, key: Key, html: &[u8]) -> Result<(), String> {
+        if html.len() > MAX_PAGE {
             return Err(format!("a page holds at most {MAX_PAGE} bytes"));
         }
-        let own = self.open.values().filter(|p| p.serial == serial).count();
-        if own >= MAX_PAGES || self.bytes + more > MAX_BYTES {
+        let (mut count, mut own, mut all) = (1, html.len(), html.len());
+        for page in self.open.values().filter(|p| p.key() != key) {
+            all += page.html.len();
+            if page.serial == key.0 {
+                (count, own) = (count + 1, own + page.html.len());
+            }
+        }
+        if count > MAX_PAGES || own > MAX_OWN_BYTES || all > MAX_BYTES {
             return Err("too many pages are open".to_string());
         }
         Ok(())
+    }
+
+    fn find(&mut self, key: Key) -> Option<&mut Page> {
+        let now = Instant::now();
+        (self.open.values_mut()).find(|p| p.key() == key && p.until > now)
     }
 
     /// The page of a request, unless it is gone or asked for too often.
@@ -132,16 +150,8 @@ struct Running {
 impl Drop for Running {
     fn drop(&mut self) {
         self.stop.store(true, SeqCst);
-        // The thread waits for a connection: give it one.
-        let mut to = self.at;
-        if to.ip().is_unspecified() {
-            to.set_ip(match to {
-                SocketAddr::V4(_) => Ipv4Addr::LOCALHOST.into(),
-                SocketAddr::V6(_) => Ipv6Addr::LOCALHOST.into(),
-            });
-        }
-        let woken = TcpStream::connect_timeout(&to, Duration::from_millis(500)).is_ok();
-        if let Some(thread) = self.thread.take().filter(|_| woken) {
+        // It looks every few milliseconds. The address is free once it ended.
+        if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
     }
@@ -202,13 +212,35 @@ impl Web {
 
     pub(crate) fn stop(&self) {
         *lock(&self.running) = None;
-        *lock(&self.pages) = Pages::default();
+        self.close_all();
+    }
+
+    /// Closes every page: the map ends.
+    pub(crate) fn close_all(&self) {
+        lock(&self.pages).remove_where(|_| true);
+    }
+
+    /// The configs were read again. A server that runs moves, or stops and closes its pages.
+    pub(crate) fn changed(&self, doc: Option<Doc>) -> Result<(), String> {
+        if lock(&self.running).is_none() {
+            return Ok(());
+        }
+        let started = match Settings::read(&doc.unwrap_or_default()) {
+            Ok(Some(settings)) => self.start(settings).map(Some),
+            Ok(None) => Ok(None),
+            Err(e) => Err(e),
+        };
+        if !matches!(started, Ok(Some(_))) {
+            self.stop();
+        }
+        started.map(|_| ())
     }
 }
 
 fn listen(asked: SocketAddr, pages: Arc<Mutex<Pages>>) -> Result<Running, String> {
     let failed = |e: std::io::Error| format!("cannot listen on {asked}: {e}");
     let listener = TcpListener::bind(asked).map_err(failed)?;
+    listener.set_nonblocking(true).map_err(failed)?;
     let at = listener.local_addr().map_err(failed)?;
     let stop = Arc::new(AtomicBool::new(false));
     let ending = Arc::clone(&stop);
@@ -224,54 +256,90 @@ fn listen(asked: SocketAddr, pages: Arc<Mutex<Pages>>) -> Result<Running, String
     })
 }
 
-/// The open connections by address. A connection takes its place and gives it back.
-struct Place(Arc<Mutex<Vec<IpAddr>>>, IpAddr);
+/// Whom the limits count as one: an address, or the /56 that a home gets of IPv6. None for
+/// the machine itself.
+type Home = Option<IpAddr>;
+
+fn home(ip: IpAddr) -> Home {
+    match ip.to_canonical() {
+        ip if ip.is_loopback() => None,
+        IpAddr::V6(ip) => Some(Ipv6Addr::from_bits(ip.to_bits() >> 72 << 72).into()),
+        ip => Some(ip),
+    }
+}
+
+/// The open connections. Each takes its place and gives it back.
+struct Place(Arc<Mutex<Vec<Home>>>, Home);
 
 impl Place {
-    fn take(all: &Arc<Mutex<Vec<IpAddr>>>, ip: IpAddr) -> Option<Place> {
-        let ip = ip.to_canonical();
+    fn take(all: &Arc<Mutex<Vec<Home>>>, home: Home) -> Option<Place> {
         let mut list = lock(all);
-        let own = list.iter().filter(|&&other| other == ip).count();
-        if list.len() >= MAX_CONNECTIONS || (own >= MAX_OF_ONE && !ip.is_loopback()) {
+        let own = list.iter().filter(|&&other| other == home).count();
+        if list.len() >= MAX_CONNECTIONS || (own >= MAX_OF_ONE && home.is_some()) {
             return None;
         }
-        list.push(ip);
-        Some(Place(Arc::clone(all), ip))
+        list.push(home);
+        Some(Place(Arc::clone(all), home))
     }
 }
 
 impl Drop for Place {
     fn drop(&mut self) {
         let mut list = lock(&self.0);
-        if let Some(i) = list.iter().position(|&ip| ip == self.1) {
+        if let Some(i) = list.iter().position(|&home| home == self.1) {
             list.swap_remove(i);
         }
     }
 }
 
+/// Who may connect: a connection too many closes at once, and costs the others nothing.
+struct Gate {
+    open: Arc<Mutex<Vec<Home>>>,
+    second: Instant,
+    came: HashMap<IpAddr, u32>,
+}
+
+impl Gate {
+    fn new(now: Instant) -> Gate {
+        Gate {
+            open: Arc::default(),
+            second: now,
+            came: HashMap::new(),
+        }
+    }
+
+    fn enter(&mut self, ip: IpAddr, now: Instant) -> Option<Place> {
+        if now.duration_since(self.second) >= Duration::from_secs(1) {
+            (self.second, self.came) = (now, HashMap::new());
+        }
+        let home = home(ip);
+        if let Some(ip) = home {
+            let came = self.came.entry(ip).or_default();
+            *came += 1;
+            if *came > MAX_A_SECOND {
+                return None;
+            }
+        }
+        Place::take(&self.open, home)
+    }
+}
+
 fn accept(listener: &TcpListener, pages: &Arc<Mutex<Pages>>, stop: &AtomicBool) {
-    let all = Arc::default();
-    let (mut second, mut count) = (Instant::now(), 0);
-    loop {
-        let came = listener.accept();
-        if stop.load(SeqCst) {
-            return;
-        }
-        if second.elapsed() >= Duration::from_secs(1) {
-            (second, count) = (Instant::now(), 0);
-        }
-        count += 1;
-        if count >= MAX_ACCEPTS {
-            std::thread::sleep(Duration::from_secs(1).saturating_sub(second.elapsed()));
-        }
-        let Ok((stream, from)) = came else {
-            // No file handle is left, or the client went away: neither comes at full speed.
-            std::thread::sleep(Duration::from_millis(20));
+    let mut gate = Gate::new(Instant::now());
+    while !stop.load(SeqCst) {
+        // An error is mostly that nobody came. No file handle is left, or the client went
+        // away: neither comes at full speed.
+        let Ok((stream, from)) = listener.accept() else {
+            std::thread::sleep(LOOK);
             continue;
         };
-        let Some(place) = Place::take(&all, from.ip()) else {
+        let Some(place) = gate.enter(from.ip(), Instant::now()) else {
             continue;
         };
+        // On some systems it is as the listener is.
+        if stream.set_nonblocking(false).is_err() {
+            continue;
+        }
         let pages = Arc::clone(pages);
         // Without a thread the connection closes.
         let _ = std::thread::Builder::new()
@@ -435,6 +503,7 @@ fn reason(status: u16) -> &'static str {
         415 => "Unsupported Media Type",
         429 => "Too Many Requests",
         431 => "Request Header Fields Too Large",
+        500 => "Internal Server Error",
         _ => "Service Unavailable",
     }
 }
@@ -495,22 +564,37 @@ fn serve(stream: TcpStream, pages: &Mutex<Pages>) -> std::io::Result<()> {
 /// Hands what a player sent to the plugin, and waits until it was taken.
 fn post(pages: &Mutex<Pages>, token: String, body: &[u8]) -> Result<Answer, u16> {
     let form = fields(body)?;
-    let (done, wait): (_, Receiver<()>) = sync_channel(1);
-    {
-        let now = Instant::now();
+    let (done, wait): (_, Receiver<bool>) = sync_channel(1);
+    let number = {
         let mut pages = lock(pages);
-        pages.visit(&token, now)?;
+        pages.visit(&token, Instant::now())?;
+        if pages.posts.iter().filter(|p| p.token == token).count() >= MAX_WAITING {
+            return Err(429);
+        }
+        pages.numbers += 1;
+        let number = pages.numbers;
         pages.posts.push_back(Post {
+            number,
             token: token.clone(),
             form,
-            until: now + ANSWER_LIMIT,
             done,
         });
-    }
+        number
+    };
     match wait.recv_timeout(ANSWER_LIMIT) {
-        Ok(()) => Ok(Answer::Again(token)),
-        Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => Err(503),
+        Ok(false) => return Err(500),
+        // Without an answer the page closed, and the next load says so.
+        Ok(true) | Err(RecvTimeoutError::Disconnected) => {}
+        // Only who takes it back in time may say that nothing happened.
+        Err(RecvTimeoutError::Timeout) => {
+            let posts = &mut lock(pages).posts;
+            let waits = posts.iter().position(|post| post.number == number);
+            if waits.and_then(|at| posts.remove(at)).is_some() {
+                return Err(503);
+            }
+        }
     }
+    Ok(Answer::Again(token))
 }
 
 fn answer(net: &mut Timed, what: Result<Answer, u16>, head_only: bool) -> std::io::Result<()> {
@@ -534,6 +618,7 @@ fn answer(net: &mut Timed, what: Result<Answer, u16>, head_only: bool) -> std::i
             let text = match status {
                 404 => "This page is closed.",
                 429 => "Too often. Wait a minute.",
+                500 => "Something went wrong on the server.",
                 503 => "The server is busy. Go back and try again.",
                 _ => reason(status),
             };
@@ -568,8 +653,7 @@ fn answer(net: &mut Timed, what: Result<Answer, u16>, head_only: bool) -> std::i
 /// The pages of one plugin state. They close with it.
 #[derive(Default)]
 pub(crate) struct Own {
-    /// What the plugin's function works on. Dropped without an answer, its player reads that
-    /// the server is busy.
+    /// What the plugin's function works on.
     current: Option<Post>,
     /// The web server and the state's serial, once a page was shown.
     shown: Option<(Arc<Mutex<Pages>>, u64)>,
@@ -625,25 +709,22 @@ unsafe extern "C-unwind" fn open(l: *mut lua_State) -> lua_Ret {
             let addon = Arc::clone(&crate::life::managed(host, "web")?.addon);
             let url = addon.hub.web.start(settings)?;
             let token = token()?;
+            let page = Page {
+                serial,
+                id,
+                player,
+                user,
+                html,
+                scripts,
+                until: now + Duration::from_secs_f64(seconds),
+                loads: 0,
+                minute: now,
+            };
             let mut pages = lock(&addon.hub.web.pages);
-            pages.remove_where(|p| {
-                p.until <= now || (p.serial, p.id, p.player) == (serial, id, player)
-            });
-            pages.fits(serial, html.len())?;
-            pages.add(
-                token.clone(),
-                Page {
-                    serial,
-                    id,
-                    player,
-                    user,
-                    html,
-                    scripts,
-                    until: now + Duration::from_secs_f64(seconds),
-                    loads: 0,
-                    minute: now,
-                },
-            );
+            pages.remove_where(|p| p.until <= now);
+            pages.fits(page.key(), &page.html)?;
+            pages.remove_where(|p| p.key() == page.key());
+            pages.open.insert(token.clone(), page);
             drop(pages);
             let pages = Arc::clone(&addon.hub.web.pages);
             host.web.shown.get_or_insert((pages, serial));
@@ -664,22 +745,28 @@ unsafe extern "C-unwind" fn update(l: *mut lua_State) -> lua_Ret {
     guarded_raw(l, |host, l| {
         let (id, player) = (whole(l, 1) as u32, whole(l, 2) as u16);
         let html: Arc<[u8]> = arg_bytes(l, 3)?.into();
-        if html.len() > MAX_PAGE {
-            return Err(format!("hl.web: a page holds at most {MAX_PAGE} bytes"));
-        }
         let mut found = false;
         if let Some((pages, serial)) = &host.web.shown {
-            let pages = &mut *lock(pages);
-            let own = |p: &&mut Page| (p.serial, p.id, p.player) == (*serial, id, player);
-            if let Some(page) = pages.open.values_mut().find(own) {
-                let bytes = pages.bytes - page.html.len() + html.len();
-                if bytes > MAX_BYTES {
-                    return Err("hl.web: too many pages are open".to_string());
-                }
-                (pages.bytes, page.html, found) = (bytes, html, true);
+            let (pages, key) = (&mut *lock(pages), (*serial, id, player));
+            if pages.find(key).is_some() {
+                (pages.fits(key, &html)).map_err(|e| format!("hl.web: {e}"))?;
+            }
+            if let Some(page) = pages.find(key) {
+                (page.html, found) = (html, true);
             }
         }
         lua_pushboolean(l, c_int::from(found));
+        Ok(1)
+    })
+}
+
+/// `is_open(id, player)`: whether the player's link works.
+unsafe extern "C-unwind" fn is_open(l: *mut lua_State) -> lua_Ret {
+    guarded_raw(l, |host, l| {
+        let (id, player) = (whole(l, 1) as u32, whole(l, 2) as u16);
+        let shown = host.web.shown.as_ref();
+        let open = shown.is_some_and(|(pages, s)| lock(pages).find((*s, id, player)).is_some());
+        lua_pushboolean(l, c_int::from(open));
         Ok(1)
     })
 }
@@ -704,12 +791,9 @@ unsafe extern "C-unwind" fn next(l: *mut lua_State) -> lua_Ret {
         let Some((pages, serial)) = &host.web.shown else {
             return Ok(0);
         };
-        let now = Instant::now();
         let found = {
             let pages = &mut *lock(pages);
-            // A post whose page closed, or whose player waits no more, goes unheard.
             let open = &pages.open;
-            (pages.posts).retain(|post| post.until > now && open.contains_key(&post.token));
             let own = |post: &Post| open.get(&post.token).filter(|p| p.serial == *serial);
             let at = pages.posts.iter().position(|post| own(post).is_some());
             at.and_then(|at| {
@@ -734,20 +818,21 @@ unsafe extern "C-unwind" fn next(l: *mut lua_State) -> lua_Ret {
     })
 }
 
-/// `done()`: the player's browser loads the page again.
+/// `done(ok)`: the player's browser loads the page again, or says that something went wrong.
 unsafe extern "C-unwind" fn done(l: *mut lua_State) -> lua_Ret {
-    guarded_raw(l, |host, _| {
+    guarded_raw(l, |host, l| {
         if let Some(post) = host.web.current.take() {
-            let _ = post.done.try_send(());
+            let _ = post.done.try_send(lua_toboolean(l, 1) != 0);
         }
         Ok(0)
     })
 }
 
-const FUNCTIONS: [(&CStr, lua_CFunction); 6] = [
+const FUNCTIONS: [(&CStr, lua_CFunction); 7] = [
     (c"is_on", is_on),
     (c"open", open),
     (c"update", update),
+    (c"is_open", is_open),
     (c"close", close),
     (c"next", next),
     (c"done", done),

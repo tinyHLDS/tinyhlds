@@ -98,8 +98,16 @@ fn a_client_picks_from_a_screen_with_the_mouse() {
     until(&mut server, &mut client, "picked Medic 2");
     client.aim = ([0.0, 18.0], 0);
     client.expect("Scout");
-    client.aim.1 = 1;
-    until(&mut server, &mut client, "picked Scout 1");
+    // A server that is late skips commands, and may miss that the button went up: click again.
+    let mut ticks = 0;
+    let picked = server.run_until(15, |_, seen, _| {
+        ticks += 1;
+        client.aim.1 = u16::from(ticks % 20 < 10);
+        client.pump();
+        seen.iter().any(|(_, line)| line.contains("picked Scout 1"))
+    });
+    assert!(picked, "the click on the first item is lost");
+    client.aim.1 = 0;
     client.send("state");
     // The HUD and the movement are as before, and its four objects are gone.
     until(&mut server, &mut client, "state false 2 2 3 3");

@@ -5909,14 +5909,14 @@ end)
     assert!(got.starts_with("HTTP/1.1 303 "), "{got}");
     assert!(browse(&link, "GET", "").contains(" has 1</p>"));
 
-    // A mistake in the plugin is logged, and the player is told to try again.
+    // A mistake in the plugin is logged, and the player is told.
     let browser = sends("buy=fail");
     server.wait("a mistake");
     server.run();
     assert!(browser
         .join()
         .expect("a browser")
-        .starts_with("HTTP/1.1 503 "));
+        .starts_with("HTTP/1.1 500 "));
 
     // Another plugin has pages of its own on the same address, and keeps them.
     server.clients[client].heard.clear();
@@ -5939,6 +5939,34 @@ end)
     assert!(browse(&other, "GET", "").starts_with("HTTP/1.1 404 "));
     let lines = server.stop();
     assert!(errors(&lines).is_empty(), "{lines:?}");
+}
+
+/// The first script of the guide, as a real client's chat asks for it.
+#[test]
+fn the_shop_of_the_guide_sells() {
+    let Some(game) = Game::new_or_skip("web-guide") else {
+        return;
+    };
+    let guide = include_str!("../../../docs/src/mods/web.md");
+    let shop = guide
+        .split("```lua\n")
+        .nth(1)
+        .and_then(|s| s.split("```").next());
+    game.write("configs/web.toml", "listen = \"127.0.0.1:0\"\n");
+    game.plugin("webshop", shop.expect("a script"));
+    let mut server = game.start();
+    server.run();
+    let client = server.join("ann", "");
+    server.clients[client].send("say \"/shop\"");
+    server.expect(client, "http://127");
+    let link = link_of(&server.clients[client].heard);
+    assert!(browse(&link, "GET", "").contains("Hello ann</h1><p>Points: 5<"));
+    // Nobody plays yet, so the shop sells nothing; the server stops with the link.
+    game.write("configs/web.toml", "");
+    server.console("th reload configs");
+    server.wait("the configs are read again");
+    let host = link.trim_start_matches("http://").split('/').next();
+    assert!(std::net::TcpStream::connect(host.expect("a host")).is_err());
 }
 
 #[test]

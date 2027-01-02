@@ -462,6 +462,9 @@ impl Addon {
         docs.remove("configs/admins.toml");
         self.shared().docs = docs;
         self.settings.fetch_add(1, Relaxed);
+        if let Err(e) = self.hub.web.changed(self.doc(crate::web::CONFIG)) {
+            self.error(&e);
+        }
         self.read_admins();
         if let Some(files) = &self.files {
             let mut limits = Limits::default();
@@ -1503,6 +1506,8 @@ impl<G: 'static> Manager<G> for Addons {
         }
         self.wait = None;
         self.each_awake(host, |rt| rt.event(eng, life::MAP_END, &[]));
+        // Those of a paused plugin too.
+        self.addon.hub.web.close_all();
     }
 
     fn shutdown(&mut self, _host: &mut PluginHost<G>, eng: &mut dyn EngineApi) {
