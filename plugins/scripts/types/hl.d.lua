@@ -249,6 +249,9 @@ function hl.show_only(ent, who) end
 ---Panels, the game's own HUD, marks in the world and screens with a mouse.
 hl.ui = {}
 
+---Pages in the information window, with buttons that come back to the plugin.
+hl.web = {}
+
 ---Effects the players see. They cost the server almost nothing.
 hl.fx = {}
 
@@ -2233,6 +2236,45 @@ function hl.http.head(url, options, done) end
 ---@param done fun(response: table?, err: string?)
 ---@return boolean?, string?
 function hl.http.delete(url, options, done) end
+
+---A page for the information window. In spec: html (a text, or a function(player, page) that gives one each time the page is shown), on_submit(player, form, page), title, minutes (10) until the link closes, and scripts=true, without which nothing in a page runs. form has the fields of a <form method=post> as texts, by name: a player can send anything, so check them. What on_submit returns is the page from then on; without a text, html makes it again. At most 128 KiB, and 256 open pages for a plugin.
+---@param spec table
+---@return Page
+function hl.web.page(spec) end
+
+---Whether the owner turned web pages on, or nil and why not.
+---@return boolean?, string?
+function hl.web.is_on() end
+
+---A text that stands in a page as it is. Use it for every name and everything a player wrote.
+---@param text any
+---@return string
+function hl.web.escape(text) end
+
+---Opens the page for a player, or gives nil and why not. It closes when the player leaves, and with the map.
+---@param player integer
+---@return boolean?, string?
+function Page:show(player) end
+
+---The same page as a link, for a player to open elsewhere. It works for whoever has it. A new link closes the last one.
+---@param player integer
+---@return string?, string?
+function Page:link(player) end
+
+---What the page shows when the player loads it again. Without a text, html makes it.
+---@param player integer
+---@param html string?
+---@return boolean
+function Page:update(player, html) end
+
+---Whether the player has a link that works.
+---@param player integer
+---@return boolean
+function Page:is_open(player) end
+
+---Ends the player's link. The window stays until the player closes it.
+---@param player integer
+function Page:close(player) end
 
 ---Sends a body. Options: headers, timeout.
 ---@param url string

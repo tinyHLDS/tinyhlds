@@ -1595,6 +1595,13 @@ names = ["ui", "show_only"]
 tables = ["ui", "Panel", "Marker", "Screen"]
 
 [[topic]]
+file = "web"
+title = "Web pages"
+intro = "Pages with buttons in the information window. Off until the owner names an address. Guide: [Web pages](../mods/web.md)."
+names = ["web"]
+tables = ["web", "Page"]
+
+[[topic]]
 file = "fx"
 title = "Visible effects"
 intro = "Beams, explosions, lights, smoke and the player's screen. They cost the server almost nothing and need no object. A place is `{x, y, z}` or an object. Every function of `hl.fx` takes these options besides its own: `to`, the one player who sees it (without it, everybody who could see the place; 0 for everybody), `color` as `{r, g, b}`, and `life` in seconds, at most 25.5. Examples: [A laser](../mods/recipes.md#a-stronger-gun-with-a-laser) and [Kills in a row](../mods/recipes.md#kills-in-a-row)."

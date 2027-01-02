@@ -112,6 +112,8 @@ pub(crate) struct HostState {
     pub(crate) leaving: c_int,
     /// The same of `ui.lua`.
     pub(crate) ui_end: c_int,
+    /// The same of `web.lua`.
+    pub(crate) web_end: c_int,
     /// What `hl.map_cycle` gives: read at the map's start.
     pub(crate) map_cycle: Vec<(String, i64, i64)>,
     /// The callbacks of single objects (`hl.on_object`).
@@ -128,6 +130,8 @@ pub(crate) struct HostState {
     pub(crate) found: crate::peers::Found,
     /// The sockets and requests of `hl.socket` and `hl.http`.
     pub(crate) net: crate::net::Open,
+    /// The pages of `hl.web`.
+    pub(crate) web: crate::web::Own,
     /// What `hl.path` read of the map.
     pub(crate) ways: Option<Box<crate::kit::Ways>>,
     /// The compiled expressions of `hl.regex`.
@@ -264,6 +268,7 @@ impl Runtime {
                 menu_keys: 0,
                 leaving: 0,
                 ui_end: 0,
+                web_end: 0,
                 commands: Vec::new(),
                 cvars: Vec::new(),
                 queries: Vec::new(),
@@ -276,6 +281,7 @@ impl Runtime {
                 found: Default::default(),
                 called_by: None,
                 net: Default::default(),
+                web: Default::default(),
                 ways: None,
                 regexes: Default::default(),
                 fast: Default::default(),
@@ -399,6 +405,9 @@ impl Runtime {
         if !crate::ui::prelude(l, self.host) {
             return Err(failed(l));
         }
+        if !crate::web::prelude(l, self.host) {
+            return Err(failed(l));
+        }
         if !crate::stats_lua::prelude(l, self.host) {
             return Err(failed(l));
         }
@@ -436,6 +445,7 @@ impl Runtime {
         if event == life::MAP_END || event == life::END {
             self.fire(eng, self.host().leaving, "hl.ban");
             self.fire(eng, self.host().ui_end, "hl.ui");
+            self.fire(eng, self.host().web_end, "hl.web");
         }
         let Some(rf) = self.host().events[event] else {
             return;

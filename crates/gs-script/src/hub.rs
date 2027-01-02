@@ -239,6 +239,7 @@ pub(crate) struct Hub {
     stopped: Mutex<bool>,
     /// The threads of sockets and requests that are alive, of all plugins.
     pub(crate) connections: Arc<AtomicUsize>,
+    pub(crate) web: crate::web::Web,
 }
 
 impl Hub {
@@ -344,6 +345,7 @@ impl Hub {
         if std::mem::replace(&mut *lock(&self.stopped), true) {
             return Vec::new();
         }
+        self.web.stop();
         let end = Instant::now() + limit;
         let mut lines = Vec::new();
         if !self.ranks.stop(end) {

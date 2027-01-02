@@ -9,6 +9,7 @@ What a mode of your own shows its players, made from what every Counter-Strike
 | your own round time, score, money | `hl.ui.timer`, `hl.ui.score`, `hl.ui.money` |
 | an arrow over an objective, a call for a medic | `hl.ui.marker` |
 | to choose a class or an item | `hl.ui.screen`, or `hl.menu` for a plain list |
+| a page of HTML with buttons | [`hl.web`](web.md) |
 | other icons for a weapon | `hl.set_weapon_hud` |
 
 A server cannot give clients new windows, other fonts or smooth animation.

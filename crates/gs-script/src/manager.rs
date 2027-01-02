@@ -1400,6 +1400,11 @@ fn make_folders(root: &Path) -> std::io::Result<()> {
             "resources.toml",
             include_str!("../../../plugins/th/configs/resources.toml"),
         ),
+        // The pages of `hl.web`.
+        (
+            "web.toml",
+            include_str!("../../../plugins/th/configs/web.toml"),
+        ),
     ] {
         let path = root.join("configs").join(file);
         match std::fs::OpenOptions::new()

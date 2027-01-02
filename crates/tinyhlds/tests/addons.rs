@@ -5825,3 +5825,140 @@ fn an_admin_infects_and_a_zombie_hit_turns_a_human() {
     t.wait("zombies true true");
     done(t);
 }
+
+/// What a browser gets for `request` to the page at `link`.
+fn browse(link: &str, method: &str, form: &str) -> String {
+    use std::io::{Read, Write};
+    let (host, name) = (link.trim_start_matches("http://").split_once('/')).expect("a link");
+    let mut stream = std::net::TcpStream::connect(host).expect("the web server");
+    write!(
+        stream,
+        "{method} /{name} HTTP/1.1\r\nHost: {host}\r\n\
+         Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\n\r\n{form}",
+        form.len()
+    )
+    .expect("sent");
+    let mut got = String::new();
+    stream.read_to_string(&mut got).expect("an answer");
+    got
+}
+
+/// The link that came in the window of the message of the day.
+fn link_of(heard: &[u8]) -> String {
+    let text = String::from_utf8_lossy(heard);
+    let from = text.rfind("http://127").expect("a link");
+    let link = text[from..].split('\0').next().unwrap_or_default();
+    assert!(link.len() > 40, "{link}");
+    link.to_string()
+}
+
+#[test]
+fn a_web_page_in_the_window_sends_its_buttons_back() {
+    let Some(game) = Game::new_or_skip("web") else {
+        return;
+    };
+    game.write("configs/web.toml", "listen = \"127.0.0.1:0\"\n");
+    game.plugin(
+        "shop",
+        r#"
+local bought = 0
+local page = hl.web.page {
+  title = "Shop",
+  html = function(p)
+    return "<p>" .. hl.web.escape(hl.player_info(p).name) .. " has " .. bought .. "</p>"
+      .. "<form method=post><button name=buy value='a b'>Buy</button></form>"
+  end,
+  on_submit = function(p, form, page)
+    if form.buy == "fail" then error("a mistake") end
+    if form.buy == "close" then page:close(p) return end
+    bought = bought + 1
+    hl.log("bought " .. form.buy)
+  end,
+}
+hl.on_client_command(function(p, line)
+  if line == "shop" then hl.log("shown " .. tostring(page:show(p))) return true end
+end)
+"#,
+    );
+    game.plugin(
+        "other",
+        "local page = hl.web.page { html = 'other' }
+         hl.on_client_command(function(p, line)
+           if line == 'other' then page:show(p) hl.log('other shown') return true end
+         end)",
+    );
+    let mut server = game.start();
+    server.run();
+    let client = server.join("<b>ann", "");
+    server.clients[client].send("shop");
+    server.wait("shown true");
+    server.expect(client, "http://127");
+    let link = link_of(&server.clients[client].heard);
+    // Loading a page asks nothing of the game.
+    let got = browse(&link, "GET", "");
+    assert!(got.contains("<p>&lt;b&gt;ann has 0</p>"), "{got}");
+
+    let sends = |form: &'static str| {
+        let link = link.clone();
+        std::thread::spawn(move || browse(&link, "POST", form))
+    };
+    let browser = sends("buy=a+b");
+    server.wait("bought a b");
+    server.run();
+    let got = browser.join().expect("a browser");
+    assert!(got.starts_with("HTTP/1.1 303 "), "{got}");
+    assert!(browse(&link, "GET", "").contains(" has 1</p>"));
+
+    // A mistake in the plugin is logged, and the player is told to try again.
+    let browser = sends("buy=fail");
+    server.wait("a mistake");
+    server.run();
+    assert!(browser
+        .join()
+        .expect("a browser")
+        .starts_with("HTTP/1.1 503 "));
+
+    // Another plugin has pages of its own on the same address, and keeps them.
+    server.clients[client].heard.clear();
+    server.clients[client].send("other");
+    server.wait("other shown");
+    server.expect(client, "http://127");
+    let other = link_of(&server.clients[client].heard);
+    let browser = sends("buy=close");
+    server.run();
+    assert!(browser
+        .join()
+        .expect("a browser")
+        .starts_with("HTTP/1.1 303 "));
+    assert!(browse(&link, "GET", "").starts_with("HTTP/1.1 404 "));
+    assert!(browse(&other, "GET", "").ends_with("other"));
+    // The pages of a player who leaves close.
+    server.clients[client].send("dropclient");
+    server.run();
+    server.run();
+    assert!(browse(&other, "GET", "").starts_with("HTTP/1.1 404 "));
+    let lines = server.stop();
+    assert!(errors(&lines).is_empty(), "{lines:?}");
+}
+
+#[test]
+fn web_pages_are_off_until_the_owner_names_an_address() {
+    let Some(game) = Game::new_or_skip("web-off") else {
+        return;
+    };
+    game.plugin(
+        "page",
+        "hl.log('on ' .. tostring(hl.web.is_on()) .. ' ' .. select(2, hl.web.is_on()))
+         local page = hl.web.page { html = 'x' }
+         hl.on_client_command(function(p, line)
+           if line == 'page' then hl.log('shown ' .. select(2, page:show(p))) return true end
+         end)",
+    );
+    let mut server = game.start();
+    server.wait("on nil web pages are off: the owner sets listen in configs/web.toml");
+    let client = server.join("ann", "");
+    server.clients[client].send("page");
+    server.wait("shown web pages are off");
+    let lines = server.stop();
+    assert!(errors(&lines).is_empty(), "{lines:?}");
+}

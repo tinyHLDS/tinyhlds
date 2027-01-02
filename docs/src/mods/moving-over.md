@@ -51,6 +51,8 @@ do. The other pages of this part explain each step with examples, and the
 | fade or shake a player's screen | `hl.screen` |
 | make and steer a bot | `hl.create_bot`, `hl.move_bot`, `hl.path` |
 | print to chat, the screen or a window | `hl.chat`, `hl.center_print`, `hl.hud`, `hl.motd` |
+| show a page with buttons | [`hl.web`](web.md) |
+| show panels, marks or a screen to choose from | [`hl.ui`](ui.md) |
 | translate texts | `lang/<code>.toml` and `hl.t`, `hl.say_t`, `hl.center_t` |
 | show a menu | `hl.menu{ title=, items= }:show(player, seconds)`, `hl.player_menu` |
 | send or change a game message | `hl.send_message`, `hl.on_message`, `hl.block_message` |

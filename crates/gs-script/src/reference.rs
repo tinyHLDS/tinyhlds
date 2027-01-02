@@ -49,6 +49,7 @@ const HAND: &[(&str, &str, &str, &str)] = &[
     ("await", "start: fun(done: fun(...))", "any", "Inside hl.run: calls start(done) and goes on when done is called. Gives what done was given, or nil and why when start returns that. For functions that answer later, such as hl.http and databases."),
     ("show_only", "ent: integer|userdata, who: integer|integer[]|string|function|nil", "", "Who is sent an object: a player, a list of players, a team ('t', 'ct' or 'spectator'), a function that gets a player and answers, or everybody for nil. It is decided at the call; call it again when a team changes. The object still blocks and is hit as before. A player who takes a free place does not see it."),
     ("ui", "", "", "Panels, the game's own HUD, marks in the world and screens with a mouse."),
+    ("web", "", "", "Pages in the information window, with buttons that come back to the plugin."),
     ("fx", "", "", "Effects the players see. They cost the server almost nothing."),
     ("screen", "", "", "Effects on the screen of one player, or of everybody for 0."),
     ("BLOCK", "", "", "Return it from a before handler to stop the game's own step. When the step has an answer, return that after it, as in return hl.BLOCK, false."),
@@ -902,6 +903,14 @@ const SUB: &[(&str, &str, &str, &str, &str)] = &[
     ("http", "get", "url: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Fetches a page. Options: headers, timeout."),
     ("http", "head", "url: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Fetches only the status and the headers."),
     ("http", "delete", "url: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Sends a DELETE."),
+    ("web", "page", "spec: table", "Page", "A page for the information window. In spec: html (a text, or a function(player, page) that gives one each time the page is shown), on_submit(player, form, page), title, minutes (10) until the link closes, and scripts=true, without which nothing in a page runs. form has the fields of a <form method=post> as texts, by name: a player can send anything, so check them. What on_submit returns is the page from then on; without a text, html makes it again. At most 128 KiB, and 256 open pages for a plugin."),
+    ("web", "is_on", "", "boolean?, string?", "Whether the owner turned web pages on, or nil and why not."),
+    ("web", "escape", "text: any", "string", "A text that stands in a page as it is. Use it for every name and everything a player wrote."),
+    ("Page", "show", "player: integer", "boolean?, string?", "Opens the page for a player, or gives nil and why not. It closes when the player leaves, and with the map."),
+    ("Page", "link", "player: integer", "string?, string?", "The same page as a link, for a player to open elsewhere. It works for whoever has it. A new link closes the last one."),
+    ("Page", "update", "player: integer, html: string?", "boolean", "What the page shows when the player loads it again. Without a text, html makes it."),
+    ("Page", "is_open", "player: integer", "boolean", "Whether the player has a link that works."),
+    ("Page", "close", "player: integer", "", "Ends the player's link. The window stays until the player closes it."),
     ("http", "post", "url: string, body: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Sends a body. Options: headers, timeout."),
     ("http", "put", "url: string, body: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Sends a body with PUT."),
     ("http", "patch", "url: string, body: string, options: table?, done: fun(response: table?, err: string?)", "boolean?, string?", "Sends a body with PATCH."),
@@ -910,7 +919,7 @@ const SUB: &[(&str, &str, &str, &str, &str)] = &[
 /// How a script writes the call of a row of `SUB`.
 fn sub_name(owner: &str, name: &str) -> String {
     match owner {
-        "json" | "file" | "http" | "fx" | "screen" | "ui" => format!("hl.{owner}.{name}"),
+        "json" | "file" | "http" | "fx" | "screen" | "ui" | "web" => format!("hl.{owner}.{name}"),
         "Stats" => format!("Stats.{name}"),
         class => format!("{class}:{name}"),
     }
@@ -918,7 +927,9 @@ fn sub_name(owner: &str, name: &str) -> String {
 
 /// The rows of `HAND` that are no functions.
 const VALUES: &[&str] = &["BLOCK", "OVERRIDE"];
-const TABLES: &[&str] = &["json", "file", "http", "shared", "fx", "screen", "ui"];
+const TABLES: &[&str] = &[
+    "json", "file", "http", "shared", "fx", "screen", "ui", "web",
+];
 
 const NOTE: &str =
     "<!-- Made by the test of crates/gs-script/src/reference.rs; do not edit. -->\n\n";
@@ -1568,12 +1579,14 @@ fn every_function_of_the_tables_is_in_the_reference() {
         "\n",
         include_str!("kit.lua"),
         "\n",
-        include_str!("ui.lua")
+        include_str!("ui.lua"),
+        "\n",
+        include_str!("web.lua")
     );
     for (owner, name, ..) in SUB {
         let owner = *owner;
         let made = match owner {
-            "fx" | "screen" | "ui" => lua.contains(&format!("function {owner}.{name}(")),
+            "fx" | "screen" | "ui" | "web" => lua.contains(&format!("function {owner}.{name}(")),
             "json" | "http" => lua.contains(&format!("\n  {name} = ")),
             "file" => {
                 lua.contains(&format!("\n  {name} = "))
@@ -1590,7 +1603,7 @@ fn every_function_of_the_tables_is_in_the_reference() {
     for call in defined.filter_map(|l| l.split('(').next()) {
         let call = call.replace("Handle:", "File:").replace("S.", "Stats.");
         let call = match call.split_once('.') {
-            Some(("fx" | "screen" | "ui", _)) => format!("hl.{call}"),
+            Some(("fx" | "screen" | "ui" | "web", _)) => format!("hl.{call}"),
             _ => call,
         };
         let listed = SUB.iter().any(|s| sub_name(s.0, s.1) == call);

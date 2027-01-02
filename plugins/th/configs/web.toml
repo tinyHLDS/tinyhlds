@@ -1,0 +1,8 @@
+# Web pages that plugins show in the information window (hl.web). Off without `listen`.
+#
+# The address and the TCP port to listen on. Players must reach it.
+# listen = "192.0.2.1:8080"
+#
+# What players open, when it is not http:// and the address above: a name, or a proxy
+# that adds https.
+# url = "http://play.example.org:8080"

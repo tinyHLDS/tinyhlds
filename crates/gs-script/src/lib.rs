@@ -55,6 +55,7 @@ mod tools;
 mod ui;
 mod values;
 mod vm;
+mod web;
 #[cfg(windows)]
 mod win;
 mod world;

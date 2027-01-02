@@ -26,6 +26,7 @@ for every setting. An update never changes a settings file that is there.
 | `identity.toml` | [Who may join, and under which id](identity.md) |
 | `filecheck.toml` | [Checking players' files](filecheck.md) |
 | `resources.toml` | [Where custom models, sounds and maps are](#custom-models-sounds-and-maps) |
+| `web.toml` | [Web pages of plugins](../mods/web.md) |
 | `th.toml` | Language, logs and other settings of the add-ons themselves |
 
 ## Add a plugin
