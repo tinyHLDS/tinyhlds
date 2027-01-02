@@ -149,6 +149,10 @@ fn follow(eng: &mut dyn EngineApi, common: &crate::players::Shared, map: u32, pl
         return;
     }
     drop(common);
+    // A camera that stands where it is.
+    if mode == 0 {
+        return;
+    }
     let Some(v) = eng.ent(player) else {
         return;
     };

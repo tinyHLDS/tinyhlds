@@ -391,6 +391,8 @@ check = "Entity number of the entity being tested."
 class = "Class name of the entity."
 "item_info.class" = "Class name of the weapon."
 "set_item_info.class" = "Class name of the weapon."
+"set_weapon_hud.class" = "Class name of the weapon."
+"set_weapon_hud.list" = "The list sprites/LIST.txt without its ending, such as mymod/rifle. Empty for the one of the class."
 classname = "Class name of the entity, such as weapon_ak47."
 client = "Entity number of the client."
 "validate_command.client" = "Player number of the client, or 0 for the server."
@@ -886,6 +888,7 @@ call_touch = "Makes an entity touch another now."
 call_use = "Makes an entity be used now."
 item_info = "Reads a number of a weapon class: clip, max_ammo, slot, position, flags or weight."
 set_item_info = "Changes a number of a weapon class until the map changes."
+set_weapon_hud = "Gives one player another HUD list for a weapon class: its icons, ammo sign and crosshair. It lasts until the player or the map changes."
 call_class = "Runs an event or question of an entity, with or without plugin hooks."
 playback_event = "Plays a loaded event to the players chosen by the flags."
 
@@ -1447,7 +1450,7 @@ title = "Weapons and items"
 intro = "What players carry. Example: [Forbid a weapon](../mods/recipes.md#forbid-a-weapon). Guide: [The numbers of a weapon](../mods/events.md#the-numbers-of-a-weapon)."
 names = [
   "weapons", "weapon", "give_item", "strip_weapons", "set_ammo", "set_clip", "weapon_info", "item_info",
-  "set_item_info", "set_no_knives", "no_knives", "create_weapon_box", "spawn_grenade",
+  "set_item_info", "set_weapon_hud", "set_no_knives", "no_knives", "create_weapon_box", "spawn_grenade",
   "plant_bomb",
 ]
 
@@ -1583,6 +1586,13 @@ names = [
   "radius_damage", "clear_multi_damage", "add_multi_damage", "apply_multi_damage",
   "set_hit_zones", "hit_zones", "spawn_head_gib", "spawn_random_gibs",
 ]
+
+[[topic]]
+file = "ui"
+title = "Panels, marks and screens"
+intro = "What a mode shows its players beyond a text or a menu. Everything here ends with the plugin. Guide: [Panels, marks and screens](../mods/ui.md)."
+names = ["ui", "show_only"]
+tables = ["ui", "Panel", "Marker", "Screen"]
 
 [[topic]]
 file = "fx"

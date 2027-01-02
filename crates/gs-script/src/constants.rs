@@ -164,6 +164,9 @@ pub(crate) const TABLES: &[(&str, &str, &[Named])] = &[
             ("NOINTERP", 32, "Jumps to its next place without a slide."),
             ("LIGHT", 64, "A light around it."),
             ("NODRAW", 128, "Not drawn."),
+            ("ALWAYS_SENT", 2048, "Sent to players who are not near it too."),
+            ("OWNER_ONLY", 4096, "Only its owner sees it."),
+            ("NOT_OWNER", 8192, "Its owner does not see it."),
         ],
     ),
     (

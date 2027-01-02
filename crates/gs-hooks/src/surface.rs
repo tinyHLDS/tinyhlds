@@ -799,6 +799,8 @@ pub struct EntVars {
     pub colormap: i32,
     pub playerclass: i32,
     pub groupinfo: i32,
+    /// Not 0: only the players with a bit here, by their number, are sent the entity.
+    pub only_to: u64,
     pub sequence: i32,
     pub gaitsequence: i32,
     pub frame: f32,

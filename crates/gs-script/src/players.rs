@@ -411,6 +411,14 @@ unsafe extern "C-unwind" fn send(l: *mut lua_State) -> lua_Ret {
             // A send inside a listener reaches the listeners only when asked.
             let listen = lua_toboolean(l, 4) != 0;
             let taps = eng.taps();
+            if let Some(taps) =
+                (taps.as_ref()).filter(|_| lua_type(l, 4) == LUA_TBOOLEAN && !listen)
+            {
+                // `false` itself keeps the send from listeners and blocks everywhere.
+                taps.inside(|| eng.message(dest, kind, &body));
+                lua_pushboolean(l, 1);
+                return Ok(1);
+            }
             let outer = taps.as_ref().map(|t| t.set_listen(listen));
             eng.message(dest, kind, &body);
             if let (Some(taps), Some(outer)) = (&taps, outer) {

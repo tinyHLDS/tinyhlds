@@ -184,6 +184,8 @@ pub struct Client {
     /// Sends a usercmd with every pump, without which the game does not think for the
     /// player and so never spawns it.
     pub moves: bool,
+    /// Where the player looks (up and down, around) and the buttons held, with `moves`.
+    pub aim: ([f32; 2], u16),
 }
 
 impl Client {
@@ -243,6 +245,7 @@ impl Client {
             split: (0, Vec::new()),
             heard: Vec::new(),
             moves: false,
+            aim: ([0.0; 2], 0),
         })
     }
 
@@ -277,11 +280,20 @@ impl Client {
         }
     }
 
-    /// clc_move with one usercmd of 10 ms that presses nothing.
+    /// clc_move with one usercmd of 10 ms.
     fn idle_move(&mut self) -> Vec<u8> {
         let sequence = self.chan.outgoing_sequence() as i32;
-        // Loss, backups, new commands, and a delta without a changed field.
-        let mut body = vec![0, 0, 1, 0];
+        let ([pitch, yaw], buttons) = self.aim;
+        let turn = |angle: f32| (angle.rem_euclid(360.0) * 65536.0 / 360.0) as u16;
+        // One byte of the mask, with the fields 1 to 4 of usercmd_t: msec, the yaw, the
+        // pitch and the buttons. The fields follow, the lowest bit first.
+        let mut bits = 1 | 0b11110 << 3 | 10 << 11;
+        for (i, field) in [turn(yaw), turn(pitch), buttons].into_iter().enumerate() {
+            bits |= u128::from(field) << (19 + 16 * i);
+        }
+        // Loss, backups, new commands.
+        let mut body = vec![0, 0, 1];
+        body.extend_from_slice(&bits.to_le_bytes()[..9]);
         let checksum = gs_proto::crc::com_block_sequence_crc_byte(&body, body.len(), sequence);
         gs_proto::munge::com_munge(&mut body, sequence);
         let mut message = vec![2, body.len() as u8, checksum];

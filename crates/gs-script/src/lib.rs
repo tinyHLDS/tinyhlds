@@ -52,6 +52,7 @@ mod stats_hooks;
 mod stats_lua;
 mod store;
 mod tools;
+mod ui;
 mod values;
 mod vm;
 #[cfg(windows)]
@@ -215,6 +216,7 @@ impl<G: 'static> Plugin<G> for ScriptPlugin {
         players::hooks(reg, &rt.common());
         stats_hooks::bind(reg, &rt);
         objects::hooks(reg, &rt);
+        ui::hooks(reg);
         let (keys, menus) = (rt.menu_keys(), Arc::clone(&rt));
         reg.on_menu_select(move |eng, ent, key| menus.menu_select(eng, keys, ent, key));
         for p in rt.take_pending() {

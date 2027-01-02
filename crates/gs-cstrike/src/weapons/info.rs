@@ -210,7 +210,19 @@ pub(crate) fn write_weapon(
     item: &ItemInfo,
 ) {
     let info = registry.info(item.id).unwrap_or(*item);
-    let mut body = info.name.raw().to_vec();
+    write_weapon_as(eng, dest, kind, registry, &info, info.name);
+}
+
+/// The WeaponList of `info` under another name, whose `sprites/<name>.txt` the client reads.
+pub(crate) fn write_weapon_as(
+    eng: &mut dyn EngineApi,
+    dest: MsgDest,
+    kind: u8,
+    registry: &Registry,
+    info: &ItemInfo,
+    name: &str,
+) {
+    let mut body = name.raw().to_vec();
     body.push(0);
     let bytes = [
         registry.ammo_index(info.ammo1),

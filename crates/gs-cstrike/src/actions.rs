@@ -3,7 +3,9 @@
 //! [`begin`] runs what needs only the engine; [`run`] has the game's state and runs the
 //! queued ones, through the same functions and hooks as the game's own calls.
 
-use crate::weapons::info::{check_field, fields, item_of_class, write_weapon, FIELDS};
+use crate::weapons::info::{
+    check_field, fields, item_of_class, write_weapon, write_weapon_as, FIELDS,
+};
 use gs_hooks::actions::{Action, Begin, Reply};
 use gs_hooks::surface::{EngineApi, EntField, EntVars, GameDll, MsgDest};
 use gs_proto::text::Text as _;
@@ -482,6 +484,16 @@ pub fn begin(eng: &mut dyn EngineApi, action: Action) -> Result<Begin, String> {
             check_field(field, *value)?;
             queue(action)
         }
+        Action::SetWeaponHud { class, list, .. } => {
+            item_of_class(class).ok_or_else(|| format!("there is no item {class}"))?;
+            let plain = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'/');
+            if list.len() > 63 || !list.bytes().all(plain) {
+                return Err(format!(
+                    "{list:?} is not a name of at most 63 letters, digits, _, - and /"
+                ));
+            }
+            queue(action)
+        }
         Action::CallClass {
             ent, event, hooks, ..
         } => {
@@ -867,6 +879,19 @@ pub(crate) fn run(game: &mut Game, eng: &mut dyn EngineApi, action: &Action) -> 
             if let Some(info) = state.registry.info(id) {
                 let kind = actors.ids.get(Msg::WeaponList);
                 write_weapon(eng, MsgDest::All, kind, &state.registry, &info);
+            }
+        }
+        Action::SetWeaponHud {
+            player,
+            class,
+            list,
+        } => {
+            let id = item_of_class(class).ok_or(GONE)?.id;
+            if let Some(info) = state.registry.info(id) {
+                let kind = actors.ids.get(Msg::WeaponList);
+                let name = if list.is_empty() { info.name } else { list };
+                let to = MsgDest::One(*player);
+                write_weapon_as(eng, to, kind, &state.registry, &info, name);
             }
         }
         Action::CallUse { ent, activator } => {

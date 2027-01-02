@@ -366,6 +366,9 @@ actions! {
     ItemInfo "item_info" (class: Text, field: Text);
     /// Changes one of them until the map changes, and tells the clients.
     SetItemInfo "set_item_info" (class: Text, field: Text, value: Int);
+    /// Tells one client that the weapons of a class take their icons and crosshairs from
+    /// `sprites/<list>.txt`. An empty `list` gives it back the class's own.
+    SetWeaponHud "set_weapon_hud" (player: Player, class: Text, list: Text);
     /// Runs an event of the object's own, through the hooks or without them: "think",
     /// "touch", "use" (`other` is what touches or uses), and for the weapon a player
     /// holds "primary_attack", "secondary_attack", "reload", "idle", "deploy", "holster",

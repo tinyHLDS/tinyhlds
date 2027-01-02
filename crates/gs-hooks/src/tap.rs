@@ -153,7 +153,8 @@ impl Taps {
         self.listen.swap(on, Relaxed)
     }
 
-    fn inside<R>(&self, call: impl FnOnce() -> R) -> R {
+    /// Runs `call` with its sends kept from the listeners and blocks.
+    pub fn inside<R>(&self, call: impl FnOnce() -> R) -> R {
         let listen = self.set_listen(false);
         self.depth.fetch_add(1, Relaxed);
         let out = call();

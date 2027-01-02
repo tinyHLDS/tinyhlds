@@ -232,6 +232,9 @@ impl GameView for Game {
 
         let is_host = e == host.index;
         if !is_host {
+            if ent.only_to != 0 && ent.only_to >> host.index.min(63) & 1 == 0 {
+                return false;
+            }
             if ent.effects & EF_NODRAW != 0 {
                 return false;
             }
@@ -527,6 +530,22 @@ mod tests {
         assert!(!seen(not_owner, Some(1)));
         assert!(seen(not_owner, Some(2)));
         assert!(seen(not_owner, None));
+    }
+
+    #[test]
+    fn an_entity_for_some_players_reaches_only_them() {
+        let seen = |only_to: u64| {
+            let ent = EntVars {
+                only_to,
+                ..model([0.0; 3])
+            };
+            sent_to_host(&host_vars(), &ent, true).is_some()
+        };
+        assert!(seen(0));
+        assert!(seen(1 << 1 | 1 << 5));
+        assert!(!seen(1 << 2));
+        // Bit 0 alone: nobody.
+        assert!(!seen(1));
     }
 
     #[test]

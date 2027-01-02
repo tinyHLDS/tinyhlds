@@ -47,6 +47,8 @@ const HAND: &[(&str, &str, &str, &str)] = &[
     ("run", "fn: fun(...), ...: any", "hl.Task", "Runs fn as a task that can wait. The values after fn are its arguments."),
     ("wait", "seconds: number", "", "Inside hl.run: goes on after some seconds of game time. 0 is the next frame. A change of the map ends the task. A player may have left in the meantime, so check hl.valid or the userid."),
     ("await", "start: fun(done: fun(...))", "any", "Inside hl.run: calls start(done) and goes on when done is called. Gives what done was given, or nil and why when start returns that. For functions that answer later, such as hl.http and databases."),
+    ("show_only", "ent: integer|userdata, who: integer|integer[]|string|function|nil", "", "Who is sent an object: a player, a list of players, a team ('t', 'ct' or 'spectator'), a function that gets a player and answers, or everybody for nil. It is decided at the call; call it again when a team changes. The object still blocks and is hit as before. A player who takes a free place does not see it."),
+    ("ui", "", "", "Panels, the game's own HUD, marks in the world and screens with a mouse."),
     ("fx", "", "", "Effects the players see. They cost the server almost nothing."),
     ("screen", "", "", "Effects on the screen of one player, or of everybody for 0."),
     ("BLOCK", "", "", "Return it from a before handler to stop the game's own step. When the step has an answer, return that after it, as in return hl.BLOCK, false."),
@@ -224,7 +226,7 @@ const HAND: &[(&str, &str, &str, &str)] = &[
     ("hud", "player: integer, text: string, options: table?", "", "Text on the screen: x, y (0 to 1, -1 centres), color, color2, effect, fxtime, hold, fadein, fadeout, channel 1 to 4 or slot (a name plugins share), big=true for director text. 0 is everybody."),
     ("clear_hud", "player: integer, slot: string|integer", "", "Remove the text of a slot or channel."),
     ("motd", "player: integer, text: string, title: string?", "", "The window of the message of the day, with up to 1536 bytes."),
-    ("send_message", "player: integer, name: string, data: string|table?, opts: {listen: boolean?, reach: string?, origin: number[]?}?", "boolean", "Send a user message the game registered, as its bytes or as a list of its values; 0 is everybody. A wrong size or type is an error. listen lets a send inside a listener reach the listeners. reach: unreliable (one player), broadcast, or pvs and pas around origin."),
+    ("send_message", "player: integer, name: string, data: string|table?, opts: {listen: boolean?, reach: string?, origin: number[]?}?", "boolean", "Send a user message the game registered, as its bytes or as a list of its values; 0 is everybody. A wrong size or type is an error. listen = true lets a send inside a listener reach the listeners, and false keeps any send from listeners and blocks. reach: unreliable (one player), broadcast, or pvs and pas around origin."),
     ("on_message", "name_or_id: string|integer, opts: table|function, handler: fun(msg: table)?", "table", "Listen to a message to players. Options: player, alive, dead, bots, once, where={[position]=value or function}, after, block. msg has name, id, dest, player, entity, origin and args(), get(i), set(i, value), type(i), count(), stop(). Returns a handle with stop() and start()."),
     ("block_message", "name_or_id: string|integer, mode: string?", "", "Block a message: 'once', 'always', or nil to let it through again."),
     ("message_blocked", "name_or_id: string|integer", "string?", "'once' or 'always' when this plugin blocks the message."),
@@ -495,6 +497,29 @@ fn data_type(kind: gamedata::Kind) -> &'static str {
 /// The functions of `hl.json` and `hl.file`, and the methods of what `hl.file.open`,
 /// `hl.store` and `hl.database` give: (owner, name, args, ret, doc).
 const SUB: &[(&str, &str, &str, &str, &str)] = &[
+    ("ui", "panel", "spec: table", "Panel", "Lines of text on the screen, sent only when they change. In spec: lines, x and y (0 to 1, -1 centres), color, hidden=true, and name (the slot of hl.hud). A line is a text, or a table: name, kind, label, and value for the start. Kinds: 'text'; 'number' (format, as of string.format); 'bar' (max (100), width (20), full ('|'), empty ('.'), show=true adds the number); 'time' (seconds to count down, or up with up=true); 'list' (limit (8)). A player has room for four texts at the same time, those of hl.hud and of other plugins included. Bots get none."),
+    ("Panel", "set", "player: integer, line: string, value: any", "", "Changes a line for one player, or for everybody with 0, which also takes back what was set for single players. false hides the line; nil gives a player the value of everybody again."),
+    ("Panel", "show", "player: integer?", "", "Shows the panel to one player, or to everybody."),
+    ("Panel", "hide", "player: integer?", "", "Hides the panel from one player, or from everybody."),
+    ("Panel", "color", "player: integer, color: number[]?", "", "Another color for one player, or for everybody with 0."),
+    ("Panel", "remove", "", "", "Ends the panel."),
+    ("ui", "timer", "player: integer, seconds: number", "", "The round clock counts down from these seconds. 0 is everybody."),
+    ("ui", "money", "player: integer, amount: number, flash: boolean?", "", "The money on the screen, without a change of what the player has."),
+    ("ui", "score", "player: integer, options: table?", "", "The row of a player on the scoreboard: frags, deaths, team ('t', 'ct' or 'spectator'), and the signs dead, bomb and vip. What you leave out is as in the game. to is the one player who sees it."),
+    ("ui", "team_score", "team: string, score: integer, to: integer?", "", "The points of 't' or 'ct' on the scoreboard."),
+    ("ui", "objective", "player: integer, icon: string?, options: table?", "", "The icon beside the round clock, by its name in sprites/hud.txt, such as 'bombticking'. Options: alpha (255) and flash, the seconds between two flashes. Without an icon it goes."),
+    ("ui", "status", "player: integer, text: string", "", "The line at the bottom left, where the game shows whom you aim at."),
+    ("ui", "hide", "player: integer, parts: string|string[]", "", "Hides parts of the HUD until the map ends: 'weapons' (with the ammo), 'flashlight', 'health' (with the armor), 'timer', 'money' and 'crosshair'. Each call names all that is hidden; an empty list shows everything."),
+    ("ui", "marker", "spec: table", "Marker", "A sprite or a model in the world that only some players see. In spec: at ({x, y, z}, or an object to follow), sprite or model, to (as in hl.show_only; a function is asked again all the time), height (45 above an object), scale, alpha (255), frame, color, mode ('additive', 'solid' or 'glow'), through_walls=true, and with that same_size=true, which keeps its size on the screen. Above a dead player it waits. It ends with the object or the map. At most 256 for a plugin; through_walls takes one for each player who sees it."),
+    ("Marker", "move", "at: number[]|integer|userdata", "", "To another place or object."),
+    ("Marker", "show_to", "who: integer|integer[]|string|function|nil", "", "Other players see it, as in hl.show_only."),
+    ("Marker", "set", "name: string, value: any", "", "Changes color, scale, alpha, frame or height."),
+    ("Marker", "is_valid", "", "boolean", "False once it was removed or what it followed is gone."),
+    ("Marker", "remove", "", "", "Takes it away."),
+    ("ui", "screen", "spec: table", "Screen", "Models or sprites to choose from with the mouse. In spec: items, title, on_select(player, item, index, screen), on_close(player, reason, screen), seconds (closes by itself), stay=true (a choice does not close it), color (of what the mouse is on), cursor (a sprite), cursor_scale (0.1), and camera = {origin=, angles=}. Without a camera it looks from the player to where there is room. An item: model or sprite, text (shown below when the mouse is on it), x and y (-1 to 1 of the screen; side by side without them), distance (100), width and height (the part that takes the click), angles, sequence, skin, body, scale, stay, on_select(player, item, index, screen), and what you add yourself. The reasons: 'exit' (the second mouse button), 'closed', 'replace', 'dead', 'time' and 'gone'."),
+    ("Screen", "show", "player: integer", "boolean", "Opens it for a player, who stands still and cannot shoot until it closes, but can be hurt. False for a bot."),
+    ("Screen", "close", "player: integer", "", "Closes it for a player."),
+    ("Screen", "is_open", "player: integer", "boolean", "Whether the player is at this screen."),
     ("fx", "beam", "from: integer|number[], to: integer|number[], options: table?", "", "A beam between two places. At an entity it follows the entity. Options: color, sprite, life, width (2), noise (0 to 255, a shaking line), speed (moves the sprite along), brightness."),
     ("fx", "ring", "at: integer|number[], radius: number, options: table?", "", "A ring that grows to this radius. Options: shape ('cylinder', 'disk' or 'torus'), color, sprite, life, width (16, its height), noise, speed, brightness."),
     ("fx", "trail", "ent: integer, options: table?", "", "A tail behind a moving entity. Options: color, sprite, life (how long the tail is, in seconds), width (4), brightness."),
@@ -885,7 +910,7 @@ const SUB: &[(&str, &str, &str, &str, &str)] = &[
 /// How a script writes the call of a row of `SUB`.
 fn sub_name(owner: &str, name: &str) -> String {
     match owner {
-        "json" | "file" | "http" | "fx" | "screen" => format!("hl.{owner}.{name}"),
+        "json" | "file" | "http" | "fx" | "screen" | "ui" => format!("hl.{owner}.{name}"),
         "Stats" => format!("Stats.{name}"),
         class => format!("{class}:{name}"),
     }
@@ -893,7 +918,7 @@ fn sub_name(owner: &str, name: &str) -> String {
 
 /// The rows of `HAND` that are no functions.
 const VALUES: &[&str] = &["BLOCK", "OVERRIDE"];
-const TABLES: &[&str] = &["json", "file", "http", "shared", "fx", "screen"];
+const TABLES: &[&str] = &["json", "file", "http", "shared", "fx", "screen", "ui"];
 
 const NOTE: &str =
     "<!-- Made by the test of crates/gs-script/src/reference.rs; do not edit. -->\n\n";
@@ -1541,12 +1566,14 @@ fn every_function_of_the_tables_is_in_the_reference() {
         "\n",
         include_str!("stats.lua"),
         "\n",
-        include_str!("kit.lua")
+        include_str!("kit.lua"),
+        "\n",
+        include_str!("ui.lua")
     );
     for (owner, name, ..) in SUB {
         let owner = *owner;
         let made = match owner {
-            "fx" | "screen" => lua.contains(&format!("function {owner}.{name}(")),
+            "fx" | "screen" | "ui" => lua.contains(&format!("function {owner}.{name}(")),
             "json" | "http" => lua.contains(&format!("\n  {name} = ")),
             "file" => {
                 lua.contains(&format!("\n  {name} = "))
@@ -1563,7 +1590,7 @@ fn every_function_of_the_tables_is_in_the_reference() {
     for call in defined.filter_map(|l| l.split('(').next()) {
         let call = call.replace("Handle:", "File:").replace("S.", "Stats.");
         let call = match call.split_once('.') {
-            Some(("fx" | "screen", _)) => format!("hl.{call}"),
+            Some(("fx" | "screen" | "ui", _)) => format!("hl.{call}"),
             _ => call,
         };
         let listed = SUB.iter().any(|s| sub_name(s.0, s.1) == call);

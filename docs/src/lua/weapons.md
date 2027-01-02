@@ -111,6 +111,20 @@ Changes a number of a weapon class until the map changes.
 | `field` | string | clip, max_ammo, slot, position, flags or weight. |
 | `value` | integer | The value. |
 
+## set_weapon_hud
+
+```lua
+hl.set_weapon_hud(player: integer, class: string, list: string)
+```
+
+Gives one player another HUD list for a weapon class: its icons, ammo sign and crosshair. It lasts until the player or the map changes.
+
+| Argument | Type | Meaning |
+| --- | --- | --- |
+| `player` | integer | Player number (slot), from 1. |
+| `class` | string | Class name of the weapon. |
+| `list` | string | The list sprites/LIST.txt without its ending, such as mymod/rifle. Empty for the one of the class. |
+
 ## set_no_knives
 
 ```lua

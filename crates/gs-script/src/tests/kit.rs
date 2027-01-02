@@ -3,7 +3,7 @@ use gs_hooks::actions::Action;
 use super::*;
 
 /// A game with two players, some loaded models and the messages of Counter-Strike.
-fn game() -> MockEngine {
+pub(super) fn game() -> MockEngine {
     let player = EntVars {
         classname: "player".into(),
         health: 100.0,
@@ -40,14 +40,14 @@ fn game() -> MockEngine {
     eng
 }
 
-struct Ran {
-    lines: Vec<String>,
+pub(super) struct Ran {
+    pub(super) lines: Vec<String>,
     actions: Vec<Action>,
     paused: bool,
 }
 
 /// Loads a script, runs `thinks` frames of it, a second apart, and gives what came of it.
-fn run(eng: &mut MockEngine, source: &str, frames: usize) -> Ran {
+pub(super) fn run(eng: &mut MockEngine, source: &str, frames: usize) -> Ran {
     let (sink, lines) = capture();
     let config = HostConfig {
         budget: Duration::from_secs(10),
@@ -94,7 +94,7 @@ fn sent(calls: &str) -> Vec<String> {
 }
 
 /// The error of a call, with the line of the script it names.
-fn refused(call: &str) -> String {
+pub(super) fn refused(call: &str) -> String {
     let source = format!("hl.on_think(function()\nlocal _, why = pcall(function()\n{call}\nend) hl.log(tostring(why)) end)");
     run(&mut game(), &source, 1).lines.join("; ")
 }

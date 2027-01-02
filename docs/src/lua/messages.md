@@ -10,7 +10,7 @@ The messages the game sends to a player's screen: watch, change, stop or send th
 hl.send_message(player: integer, name: string, data: string|table?, opts: {listen: boolean?, reach: string?, origin: number[]?}?) -> boolean
 ```
 
-Send a user message the game registered, as its bytes or as a list of its values; 0 is everybody. A wrong size or type is an error. listen lets a send inside a listener reach the listeners. reach: unreliable (one player), broadcast, or pvs and pas around origin.
+Send a user message the game registered, as its bytes or as a list of its values; 0 is everybody. A wrong size or type is an error. listen = true lets a send inside a listener reach the listeners, and false keeps any send from listeners and blocks. reach: unreliable (one player), broadcast, or pvs and pas around origin.
 
 ## writer
 

@@ -18,7 +18,8 @@ Both return a handle with `stop()` and `start()`.
 `hl.kill(player, { silent = true })` kills without a line in the players' kill
 list. `hl.send_message` takes the bytes or the list of values, and an error says
 what has the wrong size or type. Inside a listener, a send reaches no listener
-unless you pass `{ listen = true }`. To send only near a place, pass
+unless you pass `{ listen = true }`. With `{ listen = false }` it also passes
+`hl.block_message`. To send only near a place, pass
 `{ reach = "pvs", origin = { x, y, z } }` (or `"pas"`, `"broadcast"`,
 `"unreliable"`).
 

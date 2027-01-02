@@ -704,7 +704,7 @@ max = 255
 name = "effects"
 type = "int"
 min = 0
-max = 255
+max = 65535
 
 [[entity]]
 name = "gravity"

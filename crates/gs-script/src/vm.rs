@@ -110,6 +110,8 @@ pub(crate) struct HostState {
     pub(crate) menu_keys: c_int,
     /// The function of the prelude that runs when the plugin or its map ends.
     pub(crate) leaving: c_int,
+    /// The same of `ui.lua`.
+    pub(crate) ui_end: c_int,
     /// What `hl.map_cycle` gives: read at the map's start.
     pub(crate) map_cycle: Vec<(String, i64, i64)>,
     /// The callbacks of single objects (`hl.on_object`).
@@ -261,6 +263,7 @@ impl Runtime {
                 phrases: Default::default(),
                 menu_keys: 0,
                 leaving: 0,
+                ui_end: 0,
                 commands: Vec::new(),
                 cvars: Vec::new(),
                 queries: Vec::new(),
@@ -393,6 +396,9 @@ impl Runtime {
         if !crate::kit::prelude(l, self.host) {
             return Err(failed(l));
         }
+        if !crate::ui::prelude(l, self.host) {
+            return Err(failed(l));
+        }
         if !crate::stats_lua::prelude(l, self.host) {
             return Err(failed(l));
         }
@@ -429,6 +435,7 @@ impl Runtime {
     pub(crate) fn event(&self, eng: &mut dyn EngineApi, event: usize, args: &[&Val]) {
         if event == life::MAP_END || event == life::END {
             self.fire(eng, self.host().leaving, "hl.ban");
+            self.fire(eng, self.host().ui_end, "hl.ui");
         }
         let Some(rf) = self.host().events[event] else {
             return;

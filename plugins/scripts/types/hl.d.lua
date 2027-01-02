@@ -241,6 +241,14 @@ function hl.wait(seconds) end
 ---@return any
 function hl.await(start) end
 
+---Who is sent an object: a player, a list of players, a team ('t', 'ct' or 'spectator'), a function that gets a player and answers, or everybody for nil. It is decided at the call; call it again when a team changes. The object still blocks and is hit as before. A player who takes a free place does not see it.
+---@param ent integer|userdata
+---@param who integer|integer[]|string|function|nil
+function hl.show_only(ent, who) end
+
+---Panels, the game's own HUD, marks in the world and screens with a mouse.
+hl.ui = {}
+
 ---Effects the players see. They cost the server almost nothing.
 hl.fx = {}
 
@@ -1138,7 +1146,7 @@ function hl.clear_hud(player, slot) end
 ---@param title string?
 function hl.motd(player, text, title) end
 
----Send a user message the game registered, as its bytes or as a list of its values; 0 is everybody. A wrong size or type is an error. listen lets a send inside a listener reach the listeners. reach: unreliable (one player), broadcast, or pvs and pas around origin.
+---Send a user message the game registered, as its bytes or as a list of its values; 0 is everybody. A wrong size or type is an error. listen = true lets a send inside a listener reach the listeners, and false keeps any send from listeners and blocks. reach: unreliable (one player), broadcast, or pvs and pas around origin.
 ---@param player integer
 ---@param name string
 ---@param data string|table?
@@ -1523,6 +1531,9 @@ hl.EFFECT = {
   NOINTERP = 32, ---Jumps to its next place without a slide.
   LIGHT = 64, ---A light around it.
   NODRAW = 128, ---Not drawn.
+  ALWAYS_SENT = 2048, ---Sent to players who are not near it too.
+  OWNER_ONLY = 4096, ---Only its owner sees it.
+  NOT_OWNER = 8192, ---Its owner does not see it.
 }
 
 ---Sound channels, for `hl.sound`. A new sound ends the one on the same channel of the same entity.
@@ -1599,6 +1610,115 @@ hl.WEAPON = {
   KNIFE = 29, ---`weapon_knife`.
   P90 = 30, ---`weapon_p90`.
 }
+
+---Lines of text on the screen, sent only when they change. In spec: lines, x and y (0 to 1, -1 centres), color, hidden=true, and name (the slot of hl.hud). A line is a text, or a table: name, kind, label, and value for the start. Kinds: 'text'; 'number' (format, as of string.format); 'bar' (max (100), width (20), full ('|'), empty ('.'), show=true adds the number); 'time' (seconds to count down, or up with up=true); 'list' (limit (8)). A player has room for four texts at the same time, those of hl.hud and of other plugins included. Bots get none.
+---@param spec table
+---@return Panel
+function hl.ui.panel(spec) end
+
+---Changes a line for one player, or for everybody with 0, which also takes back what was set for single players. false hides the line; nil gives a player the value of everybody again.
+---@param player integer
+---@param line string
+---@param value any
+function Panel:set(player, line, value) end
+
+---Shows the panel to one player, or to everybody.
+---@param player integer?
+function Panel:show(player) end
+
+---Hides the panel from one player, or from everybody.
+---@param player integer?
+function Panel:hide(player) end
+
+---Another color for one player, or for everybody with 0.
+---@param player integer
+---@param color number[]?
+function Panel:color(player, color) end
+
+---Ends the panel.
+function Panel:remove() end
+
+---The round clock counts down from these seconds. 0 is everybody.
+---@param player integer
+---@param seconds number
+function hl.ui.timer(player, seconds) end
+
+---The money on the screen, without a change of what the player has.
+---@param player integer
+---@param amount number
+---@param flash boolean?
+function hl.ui.money(player, amount, flash) end
+
+---The row of a player on the scoreboard: frags, deaths, team ('t', 'ct' or 'spectator'), and the signs dead, bomb and vip. What you leave out is as in the game. to is the one player who sees it.
+---@param player integer
+---@param options table?
+function hl.ui.score(player, options) end
+
+---The points of 't' or 'ct' on the scoreboard.
+---@param team string
+---@param score integer
+---@param to integer?
+function hl.ui.team_score(team, score, to) end
+
+---The icon beside the round clock, by its name in sprites/hud.txt, such as 'bombticking'. Options: alpha (255) and flash, the seconds between two flashes. Without an icon it goes.
+---@param player integer
+---@param icon string?
+---@param options table?
+function hl.ui.objective(player, icon, options) end
+
+---The line at the bottom left, where the game shows whom you aim at.
+---@param player integer
+---@param text string
+function hl.ui.status(player, text) end
+
+---Hides parts of the HUD until the map ends: 'weapons' (with the ammo), 'flashlight', 'health' (with the armor), 'timer', 'money' and 'crosshair'. Each call names all that is hidden; an empty list shows everything.
+---@param player integer
+---@param parts string|string[]
+function hl.ui.hide(player, parts) end
+
+---A sprite or a model in the world that only some players see. In spec: at ({x, y, z}, or an object to follow), sprite or model, to (as in hl.show_only; a function is asked again all the time), height (45 above an object), scale, alpha (255), frame, color, mode ('additive', 'solid' or 'glow'), through_walls=true, and with that same_size=true, which keeps its size on the screen. Above a dead player it waits. It ends with the object or the map. At most 256 for a plugin; through_walls takes one for each player who sees it.
+---@param spec table
+---@return Marker
+function hl.ui.marker(spec) end
+
+---To another place or object.
+---@param at number[]|integer|userdata
+function Marker:move(at) end
+
+---Other players see it, as in hl.show_only.
+---@param who integer|integer[]|string|function|nil
+function Marker:show_to(who) end
+
+---Changes color, scale, alpha, frame or height.
+---@param name string
+---@param value any
+function Marker:set(name, value) end
+
+---False once it was removed or what it followed is gone.
+---@return boolean
+function Marker:is_valid() end
+
+---Takes it away.
+function Marker:remove() end
+
+---Models or sprites to choose from with the mouse. In spec: items, title, on_select(player, item, index, screen), on_close(player, reason, screen), seconds (closes by itself), stay=true (a choice does not close it), color (of what the mouse is on), cursor (a sprite), cursor_scale (0.1), and camera = {origin=, angles=}. Without a camera it looks from the player to where there is room. An item: model or sprite, text (shown below when the mouse is on it), x and y (-1 to 1 of the screen; side by side without them), distance (100), width and height (the part that takes the click), angles, sequence, skin, body, scale, stay, on_select(player, item, index, screen), and what you add yourself. The reasons: 'exit' (the second mouse button), 'closed', 'replace', 'dead', 'time' and 'gone'.
+---@param spec table
+---@return Screen
+function hl.ui.screen(spec) end
+
+---Opens it for a player, who stands still and cannot shoot until it closes, but can be hurt. False for a bot.
+---@param player integer
+---@return boolean
+function Screen:show(player) end
+
+---Closes it for a player.
+---@param player integer
+function Screen:close(player) end
+
+---Whether the player is at this screen.
+---@param player integer
+---@return boolean
+function Screen:is_open(player) end
 
 ---A beam between two places. At an entity it follows the entity. Options: color, sprite, life, width (2), noise (0 to 255, a shaking line), speed (moves the sprite along), brightness.
 ---@param from integer|number[]
@@ -5053,6 +5173,12 @@ function hl.item_info(class, field) end
 ---@param field string clip, max_ammo, slot, position, flags or weight.
 ---@param value integer The value.
 function hl.set_item_info(class, field, value) end
+
+---Gives one player another HUD list for a weapon class: its icons, ammo sign and crosshair. It lasts until the player or the map changes.
+---@param player integer Player number (slot), from 1.
+---@param class string Class name of the weapon.
+---@param list string The list sprites/LIST.txt without its ending, such as mymod/rifle. Empty for the one of the class.
+function hl.set_weapon_hud(player, class, list) end
 
 ---Runs an event or question of an entity, with or without plugin hooks.
 ---@param ent integer Entity number of the entity. Players use their slot number.

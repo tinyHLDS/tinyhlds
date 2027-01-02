@@ -871,6 +871,7 @@ fn every_action_on_a_player_who_is_not_playing() {
                     ("item", Kind::Text) => text("weapon_ak47"),
                     ("item", _) => int(p),
                     ("weapon", _) => text("weapon_hegrenade"),
+                    ("class", _) => text("weapon_usp"),
                     ("ammo", _) => text("556Nato"),
                     ("team", _) => text("t"),
                     ("model", _) if name == "set_player_model" => text("leet"),
@@ -1066,6 +1067,7 @@ fn good_value(name: &str, arg: &str, kind: Kind, pistol: u16, made: u16, armoury
         ("event", _) if name == "call_class" => text("think"),
         ("field", Kind::Int) => Value::Int(gs_hooks::gamedata::PLAYER_BASE as i32),
         ("field", _) => text("classname"),
+        ("list", _) => text("mymod/rifle"),
         ("ammo", _) => text("45acp"),
         ("weapon", _) if name == "set_clip" => text("weapon_usp"),
         ("weapon", _) => text("weapon_hegrenade"),
@@ -1157,8 +1159,9 @@ fn wrong_by_meaning(name: &str, arg: &str, kind: Kind) -> Vec<(Value, &'static s
         }
         ("set_ammo", "ammo") => texts(&["nothing"], "there is no ammo"),
         ("call_class", "event") => texts(&["x", "respawn"], "can be called"),
-        ("item_info" | "set_item_info", "class") => texts(&["weapon_nothing"], "there is no item"),
+        ("item_info" | "set_item_info" | "set_weapon_hud", "class") => texts(&["weapon_nothing"], "there is no item"),
         ("item_info" | "set_item_info", "field") => texts(&["cost"], "has no field"),
+        ("set_weapon_hud", "list") => texts(&["a b", "../x"], "is not a name"),
         ("set_item_info", "value") => ints(&[0, 255], "1 to 254"),
         ("set_clip", "weapon") => texts(&["weapon_nothing"], "has no"),
         ("set_ammo" | "set_clip", "count") => ints(&[-1, 256], "0 to 255"),
@@ -1427,6 +1430,19 @@ fn item_info_changes_the_class_and_tells_the_clients() {
     let last = lists.next_back().expect("a WeaponList");
     // The ammo slot, the carry limit, no second ammo, the HUD slot from 0.
     assert_eq!(&last.2[12..16], [33, 255, 255, 1]);
+    // Another list for one client: the same numbers under its name, and back.
+    let own = last.2.clone();
+    w.eng.sent.clear();
+    for list in ["mymod/pistol", ""] {
+        let to = Value::Int(i32::from(CT));
+        w.ran("set_weapon_hud", vec![to, usp(), text(list)]);
+    }
+    w.drain();
+    let told: Vec<_> = (w.eng.sent.iter())
+        .filter(|m| m.0 == gs_hooks::surface::MsgDest::One(CT))
+        .map(|m| m.2.clone())
+        .collect();
+    assert_eq!(told, [[b"mymod/pistol\0", &own[11..]].concat(), own]);
 }
 
 /// The settings that wait for a spawn are bounded, the oldest out first. Renaming objects

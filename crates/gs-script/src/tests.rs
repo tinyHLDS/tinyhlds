@@ -26,6 +26,8 @@ mod kit;
 mod peers;
 /// touchlog.lua written in Rust, to compare it with.
 mod touchlog;
+/// `hl.ui` but for what needs the real game: marks and screens are in tinyhlds/tests/ui.rs.
+mod ui;
 
 type Lines = Arc<Mutex<Vec<String>>>;
 

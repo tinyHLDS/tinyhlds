@@ -496,7 +496,7 @@ function hl.send_message(player, name, data, opts)
     need(type(o[1]) == "number" and type(o[2]) == "number" and type(o[3]) == "number",
       "send_message: " .. reach .. " needs origin = {x, y, z}")
   end
-  return core.send(player, id < 64 and id or info(id).name, data, opts and opts.listen or false,
+  return core.send(player, id < 64 and id or info(id).name, data, opts and opts.listen,
     reach and REACH[reach], o[1], o[2], o[3])
 end
 
